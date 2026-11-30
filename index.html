@@ -6146,6 +6146,48 @@ html[data-theme="soft"] .qd-dualwrap canvas,html[data-theme="soft"] .qd-fo canva
 .qmc-nasT b{color:var(--text)}
 .qmc-nas input{width:130px}
 .qmc-nas .qmc-sdim{flex:1 1 100%;font-size:10.5px}
+
+/* --- v4: ringkasan sederhana & mode Sederhana/Lengkap --- */
+.qmc-panel[data-view="simple"] .qmc-pro{display:none!important}
+.qmc-sum{padding:16px 16px 14px;border-color:color-mix(in srgb,var(--gold) 35%,var(--line2))}
+.qmc-sm-top{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center}
+.qmc-sm-arrow{flex:0 0 auto;width:64px;height:64px;border-radius:16px;display:grid;place-items:center;font:800 36px var(--fh);border:1px solid var(--line2);background:var(--surface2);color:var(--muted)}
+.qmc-sm-arrow.up{color:var(--green);background:var(--green-soft);border-color:color-mix(in srgb,var(--green) 50%,transparent)}
+.qmc-sm-arrow.dn{color:var(--red);background:var(--red-soft);border-color:color-mix(in srgb,var(--red) 50%,transparent)}
+.qmc-sm-arrow.flat{color:var(--amber)}
+.qmc-sm-head{flex:1 1 280px;min-width:0}
+.qmc-sm-k{font:700 9.5px var(--fm);letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+.qmc-sm-t{margin-top:3px;font:800 19px/1.25 var(--fh);color:var(--text)}
+.qmc-sm-s{margin-top:5px;font:600 12px/1.5 var(--fm);color:var(--muted)}
+.qmc-sm-conf{flex:0 0 auto;padding:8px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--surface2);text-align:center;min-width:112px}
+.qmc-sm-conf span{display:block;font:700 9px var(--fm);letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.qmc-sm-conf b{display:block;margin-top:3px;font:800 15px var(--fh);color:var(--amber)}
+.qmc-sm-conf.c-Tinggi b{color:var(--green)}.qmc-sm-conf.c-Rendah b{color:var(--muted)}
+.qmc-sm-bar{display:flex;margin:14px 0 6px;height:30px;border-radius:9px;overflow:hidden;border:1px solid var(--line2);font:700 11px var(--fm)}
+.qmc-sm-bar i{display:flex;align-items:center;padding:0 10px;font-style:normal;white-space:nowrap;overflow:hidden;min-width:0}
+.qmc-sm-bar i.up{background:color-mix(in srgb,var(--green) 38%,transparent);color:var(--text)}
+.qmc-sm-bar i.dn{background:color-mix(in srgb,var(--red) 38%,transparent);color:var(--text);justify-content:flex-end}
+.qmc-sm-t2{margin:14px 0 6px;font:700 12px var(--fh);letter-spacing:.05em;color:var(--text)}
+.qmc-sm-t2 small{font:600 10.5px var(--fm);letter-spacing:0;color:var(--muted)}
+.qmc-ladw{overflow-x:auto}
+.qmc-lad{display:grid;grid-template-columns:1.5fr 1fr .8fr 1.6fr 1.5fr;gap:8px;align-items:center;padding:6px 6px;border-bottom:1px solid var(--line);font:600 11.5px var(--fm);color:var(--muted);min-width:520px}
+.qmc-lad b{color:var(--text)}
+.qmc-lad.u .qmc-lad-l{color:var(--green)}.qmc-lad.d .qmc-lad-l{color:var(--red)}
+.qmc-lad-b{position:relative;height:12px;border-radius:6px;background:var(--surface3);overflow:hidden}
+.qmc-lad-b i{position:absolute;inset:0 auto 0 0;width:var(--w);border-radius:6px}
+.qmc-lad.u .qmc-lad-b i{background:color-mix(in srgb,var(--green) 70%,transparent)}
+.qmc-lad.d .qmc-lad-b i{background:color-mix(in srgb,var(--red) 70%,transparent)}
+.qmc-lad-p em{font-style:normal;color:var(--muted);font-weight:500;margin-left:4px}
+.qmc-lad.now{display:flex;justify-content:space-between;background:color-mix(in srgb,var(--gold) 14%,transparent);border:1px dashed color-mix(in srgb,var(--gold) 55%,transparent);border-radius:8px;color:var(--gold);font-weight:700;margin:3px 0}
+.qmc-lad.now b{color:var(--gold)}
+.qmc-sm-say{margin:10px 0 0;padding-left:18px;font-size:12px;line-height:1.6;color:var(--muted)}
+.qmc-sm-say b{color:var(--text)}
+.qmc-sm-trust{display:flex;flex-wrap:wrap;gap:6px}
+.qmc-tr{font:600 11px/1.4 var(--fm);padding:5px 10px;border-radius:9px;border:1px solid var(--line2);color:var(--muted)}
+.qmc-tr.good{color:var(--green);border-color:color-mix(in srgb,var(--green) 45%,transparent)}
+.qmc-tr.warn{color:var(--amber);border-color:color-mix(in srgb,var(--amber) 45%,transparent)}
+.qmc-tr.bad{color:var(--red);border-color:color-mix(in srgb,var(--red) 45%,transparent)}
+@media (max-width:820px){.qmc-sm-t{font-size:16.5px}.qmc-sm-arrow{width:52px;height:52px;font-size:28px}.qmc-sm-conf{min-width:0;width:100%}}
 </style>
 
 </head>
@@ -18041,15 +18083,17 @@ window.__QMC_CORE = CORE;
 const BAR = $('qmcBar'), PANEL = $('qmcPanel'), VIEW = $('view-qdom');
 if (!BAR || !PANEL || !VIEW) return;
 
-const DEF = { mode: 'classic', pair: 'gold', H: 24, N: ML ? 1000 : 2000, bias: 50, vol: 1, zone: true, sess: true, paths: false, slk: 1.2, rr: 1.5, hist: 60, rp: 'touch', planMode: 'hide', cpE: 0, cpS: 0, cpT: 0, lvIso: true, lvZone: true, lvLiq: true, lvGrid: false, lvKey: false, lvCustom: true, grid: '0.5,1,2', trkAuto: true, trf: 'pair', autoCal: true, pip: 0.1, scanT: '50,100,200,300,500', scanP: '0.25,0.5,1,2', scanN: '25,50,100,150,200', ptSize: 1, nasK: 0, scDir: false };
+const DEF = { mode: 'classic', pair: 'gold', H: 24, N: ML ? 1000 : 2000, bias: 50, vol: 1, zone: true, sess: true, paths: false, slk: 1.2, rr: 1.5, hist: 60, rp: 'touch', planMode: 'hide', cpE: 0, cpS: 0, cpT: 0, lvIso: true, lvZone: true, lvLiq: true, lvGrid: false, lvKey: false, lvCustom: true, grid: '0.5,1,2', trkAuto: true, trf: 'pair', autoCal: true, pip: 0.1, scanT: '50,100,200,300,500', scanP: '0.25,0.5,1,2', scanN: '25,50,100,150,200', ptSize: 1, nasK: 0, scDir: false, view: 'simple' };
 const C = {}; Object.keys(DEF).forEach(k => { C[k] = LS(k, DEF[k]); });
 const OK = { H: [12, 24, 48, 96, 240, 480], N: [500, 1000, 2000, 5000], hist: [40, 60, 100] };
 if (C.mode !== 'mc') C.mode = 'classic'; if (C.pair !== 'nas') C.pair = 'gold';
 Object.keys(OK).forEach(k => { C[k] = +C[k]; if (!OK[k].includes(C[k])) C[k] = DEF[k]; });
 if (!['touch', 'final', 'off'].includes(C.rp)) C.rp = 'touch'; if (!['hide', 'auto', 'custom'].includes(C.planMode)) C.planMode = 'hide'; if (C.trf !== 'all') C.trf = 'pair';
 C.bias = clamp(+C.bias || 0, 0, 100); C.vol = clamp(+C.vol || 1, 0.6, 1.6); C.slk = clamp(+C.slk || 1.2, 0.4, 4); C.rr = clamp(+C.rr || 1.5, 0.8, 5);
-['cpE', 'cpS', 'cpT'].forEach(k => { C[k] = +C[k] > 0 ? +C[k] : 0; }); ['paths', 'lvIso', 'lvZone', 'lvLiq', 'lvGrid', 'lvKey', 'lvCustom', 'trkAuto', 'zone', 'sess'].forEach(k => { C[k] = !!C[k]; }); C.grid = String(C.grid || DEF.grid); C.autoCal = C.autoCal !== false; C.scDir = !!C.scDir; C.pip = +C.pip > 0 ? clamp(+C.pip, 0.001, 10) : 0.1; C.scanT = String(C.scanT || DEF.scanT); C.scanP = String(C.scanP || DEF.scanP); C.scanN = String(C.scanN || DEF.scanN); C.ptSize = +C.ptSize > 0 ? clamp(+C.ptSize, 0.001, 1000) : 1; C.nasK = +C.nasK > 0 ? +C.nasK : 0;
+['cpE', 'cpS', 'cpT'].forEach(k => { C[k] = +C[k] > 0 ? +C[k] : 0; }); ['paths', 'lvIso', 'lvZone', 'lvLiq', 'lvGrid', 'lvKey', 'lvCustom', 'trkAuto', 'zone', 'sess'].forEach(k => { C[k] = !!C[k]; }); C.grid = String(C.grid || DEF.grid); C.autoCal = C.autoCal !== false; C.scDir = !!C.scDir; C.pip = +C.pip > 0 ? clamp(+C.pip, 0.001, 10) : 0.1; C.scanT = String(C.scanT || DEF.scanT); C.scanP = String(C.scanP || DEF.scanP); C.scanN = String(C.scanN || DEF.scanN); C.ptSize = +C.ptSize > 0 ? clamp(+C.ptSize, 0.001, 1000) : 1; C.nasK = +C.nasK > 0 ? +C.nasK : 0; if (C.view !== 'pro') C.view = 'simple';
 const save = () => Object.keys(DEF).forEach(k => SS(k, C[k]));
+if (LS('ver', 1) < 2) { C.bias = 25; SS('ver', 2); SS('bias', 25); } /* v2: bobot bias arah diturunkan (uji tracker: tebakan arah belum terbukti) */
+const PM = () => C.view === 'simple' ? 'hide' : C.planMode;
 let CU = LS('custom', {}); if (!CU || typeof CU !== 'object' || Array.isArray(CU)) CU = {}; const saveCU = () => SS('custom', CU);
 const TR = { snaps: LS('track', []) }; if (!Array.isArray(TR.snaps)) TR.snaps = []; TR.snaps = TR.snaps.filter(s => s && Array.isArray(s.L) && s.t0 && s.H && s.dt); const saveTR = () => SS('track', TR.snaps);
 const KN = ['iso', 'zone', 'liq', 'grid', 'key', 'custom', 'plan'], KL = { iso: 'Level peluang', zone: 'Zona SnD', liq: 'Likuiditas', grid: 'Grid ATR', key: 'High/Low', custom: 'Kustom', plan: 'Rencana' };
@@ -18075,10 +18119,11 @@ PANEL.innerHTML = `
   <div class="qmc-hrow">
     <div class="qmc-id"><b id="qmcSym">—</b><span class="qmc-tag" id="qmcTfTag">—</span><em id="qmcPx">—</em><span class="qmc-live wait" id="qmcLive">◌ Memuat…</span><span class="qmc-wk" id="qmcWk" hidden></span></div>
     <div class="qmc-ctls">
+      <div class="qd-seg sm" id="qmcView" role="group" aria-label="Tampilan"><button type="button" data-v="simple" title="Ringkas &amp; mudah dipahami">🧭 Sederhana</button><button type="button" data-v="pro" title="Semua alat &amp; pengaturan">🛠 Lengkap</button></div>
       <div class="qd-seg" id="qmcTf" role="group" aria-label="Timeframe"><button data-v="1m">1m</button><button data-v="5m">5m</button><button data-v="15m">15m</button><button data-v="1h">1h</button><button data-v="4h">4h</button></div>
       <label class="qmc-fld"><span>Horizon</span><select id="qmcH" class="xin"><option value="12">12 candle</option><option value="24">24 candle</option><option value="48">48 candle</option><option value="96">96 candle</option><option value="240">240 candle</option><option value="480">480 candle</option></select></label>
       <button type="button" class="btn ghost qmc-ib" id="qmcRe" title="Acak ulang jalur simulasi (seed baru)">🎲 Simulasi ulang</button>
-      <button type="button" class="btn ghost qmc-ib" id="qmcSetBtn" aria-expanded="false">⚙ Pengaturan</button>
+      <button type="button" class="btn ghost qmc-ib qmc-pro" id="qmcSetBtn" aria-expanded="false">⚙ Pengaturan</button>
     </div>
   </div>
   <div class="qmc-nas" id="qmcNas" hidden>
@@ -18088,7 +18133,7 @@ PANEL.innerHTML = `
     <button type="button" class="btn ghost qmc-ib" id="qmcNasOff">Pakai harga QQQ</button>
     <span class="qmc-sdim" id="qmcNasSt"></span>
   </div>
-  <div class="qmc-drawer" id="qmcDr" hidden>
+  <div class="qmc-drawer qmc-pro" id="qmcDr" hidden>
     <label class="qmc-dr"><span>Jumlah simulasi</span><select id="qmcN" class="xin"><option value="500">500</option><option value="1000">1.000</option><option value="2000">2.000</option><option value="5000">5.000 (berat)</option></select></label>
     <label class="qmc-dr"><span>Bobot bias data <b id="qmcBiasL"></b></span><input id="qmcBias" type="range" min="0" max="100" step="5"></label>
     <label class="qmc-dr"><span>Skala volatilitas <b id="qmcVolL"></b></span><input id="qmcVol" type="range" min="0.6" max="1.6" step="0.05"></label>
@@ -18105,12 +18150,13 @@ PANEL.innerHTML = `
     <div class="qmc-dr qmc-dfoot"><button type="button" class="btn ghost" id="qmcReset">Reset default</button></div>
   </div>
 </section>
-<div class="qmc-kpis" id="qmcK"></div>
+<section class="card qmc-sum" id="qmcSumCard"><div id="qmcSum"></div></section>
+<div class="qmc-kpis qmc-pro" id="qmcK"></div>
 <section class="card qmc-chartcard">
   <div class="qmc-box" id="qmcBox"><canvas id="qmcCv" aria-label="Chart peluang sentuh level Monte Carlo"></canvas></div>
   <div class="qmc-legend"><span><i class="lg fan90"></i>Rentang 90%</span><span><i class="lg fan50"></i>Rentang 50%</span><span><i class="lg med"></i>Median</span><span><i class="lg mean"></i>Rata-rata</span><span><i class="lg dem"></i>Demand</span><span><i class="lg sup"></i>Supply</span><span>Garis level = <b>% peluang tersentuh</b> dalam horizon</span></div>
 </section>
-<section class="card qmc-c qmc-wide" id="qmcScanCard">
+<section class="card qmc-c qmc-wide qmc-pro" id="qmcScanCard">
   <div class="qmc-h">🔭 Pemindai peluang pips/poin <small id="qmcScSub">multi-horizon · M15 &amp; H1 sendiri, tidak tergantung TF chart</small></div>
   <div class="qmc-trctl">
     <label class="qmc-dr qmc-scin"><span id="qmcScTL">Target (pip)</span><input id="qmcScT" class="xin" type="text" inputmode="decimal" autocomplete="off"></label>
@@ -18119,7 +18165,7 @@ PANEL.innerHTML = `
   </div>
   <div id="qmcSc" class="qmc-sc qmc-sc-sc"></div>
 </section>
-<details class="card qmc-lvctl" id="qmcLvCtl" open>
+<details class="card qmc-lvctl qmc-pro" id="qmcLvCtl" open>
   <summary>🎚 Level &amp; rencana yang digambar <small>tujuan utama: peluang harga menyentuh level</small></summary>
   <div class="qmc-lvbody">
     <div class="qmc-lvt">Level yang dihitung</div>
@@ -18155,13 +18201,13 @@ PANEL.innerHTML = `
     </div>
   </div>
 </details>
-<section class="card qmc-c qmc-wide"><div class="qmc-h">🧲 Peluang harga menyentuh level <small id="qmcLvSub"></small></div><div id="qmcLv" class="qmc-sc qmc-sc-lv"></div></section>
-<div class="qmc-cols">
+<section class="card qmc-c qmc-wide qmc-pro"><div class="qmc-h">🧲 Peluang harga menyentuh level <small id="qmcLvSub"></small></div><div id="qmcLv" class="qmc-sc qmc-sc-lv"></div></section>
+<div class="qmc-cols qmc-pro">
   <section class="card qmc-c"><div class="qmc-h">🎯 Arah &amp; rencana</div><div id="qmcSig" class="qmc-sc"></div></section>
   <section class="card qmc-c"><div class="qmc-h">📍 Ekspektasi harga berikutnya</div><div id="qmcExp" class="qmc-sc"></div></section>
   <section class="card qmc-c qmc-wide"><div class="qmc-h">🧪 Data yang diolah &amp; uji historis</div><div id="qmcData" class="qmc-sc"></div></section>
 </div>
-<section class="card qmc-c qmc-wide">
+<section class="card qmc-c qmc-wide qmc-pro">
   <div class="qmc-h">✅ Akurasi live · Before / After <small id="qmcTrN"></small></div>
   <div class="qmc-trctl">
     <label class="qmc-ck2"><input id="qmcTrAuto" type="checkbox"> Catat otomatis tiap beberapa candle</label>
@@ -18172,7 +18218,7 @@ PANEL.innerHTML = `
   </div>
   <div id="qmcTr" class="qmc-sc qmc-sc-tr"></div>
 </section>
-<details class="card qmc-how"><summary>Cara kerja &amp; cara membaca</summary><div>
+<details class="card qmc-how qmc-pro"><summary>Cara kerja &amp; cara membaca</summary><div>
 <p><b>Tujuan.</b> Mode ini menjawab satu pertanyaan: <i>berapa peluang harga menyentuh level X dalam N candle ke depan?</i> Setiap garis di chart diberi persentase peluang tersentuh (termasuk wick). Entry/SL/TP hanya opsional.</p>
 <p><b>Sumber data.</b> Candle Binance (OHLC, volume, taker buy), ATR, tekanan buyer/seller (order book + arus taker), zona Supply/Demand beserta peluang tahan, dan likuiditas EQH/EQL dari mesin Quantum DOM pair yang dipilih.</p>
 <p><b>Model.</b> Volatilitas dari EWMA return + estimator high-low, kembali ke rata-rata jangka panjang. Kejutan harga di-<i>bootstrap</i> dari residu historis pair itu (ekor tebal ikut). Drift kecil dari bias data (tekanan 40%, tren EMA 30%, momentum 30%) yang meluruh. Zona SnD bisa memantulkan atau ditembus jalur sesuai peluang tahannya. Ekstrem intrabar disimulasikan agar peluang sentuh tidak diremehkan.</p>
@@ -18192,8 +18238,9 @@ function syncControls() {
   BAR.querySelectorAll('#qmcPair button').forEach(b => b.classList.toggle('on', b.dataset.v === C.pair));
   q('qmcTgs').querySelectorAll('button').forEach(b => b.classList.toggle('on', !!C[b.dataset.k]));
   q('qmcPm').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === C.planMode));
+  PANEL.dataset.view = C.view; q('qmcView').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === C.view));
   q('qmcTrF').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === C.trf));
-  q('qmcCpf').hidden = C.planMode !== 'custom'; q('qmcPick').classList.toggle('on', ST.pick);
+  q('qmcCpf').hidden = PM() !== 'custom'; q('qmcPick').classList.toggle('on', ST.pick);
   const set = (id, v) => { const e = q(id); if (e && document.activeElement !== e) e.value = v > 0 ? String(v) : ''; }; set('qmcCpE', C.cpE); set('qmcCpS', C.cpS); set('qmcCpT', C.cpT);
   const gi = q('qmcGrid'); if (document.activeElement !== gi) gi.value = C.grid;
   const pi = q('qmcPip'); if (document.activeElement !== pi) pi.value = C.pip; const pt = q('qmcPt'); if (pt && document.activeElement !== pt) pt.value = C.ptSize; q('qmcAC').checked = !!C.autoCal; q('qmcScDir').classList.toggle('on', !!C.scDir);
@@ -18225,6 +18272,7 @@ q('qmcPaths').onchange = e => { C.paths = e.target.checked; changed(false); };
 q('qmcRe').onclick = () => { ST.seedBump = (ST.seedBump + 1) % 100000; ST.key = ''; ST.dirty = true; };
 q('qmcReset').onclick = () => { Object.keys(DEF).forEach(k => { if (!['mode', 'pair', 'planMode', 'cpE', 'cpS', 'cpT', 'lvIso', 'lvZone', 'lvLiq', 'lvGrid', 'lvKey', 'lvCustom', 'grid', 'trkAuto', 'trf'].includes(k)) C[k] = DEF[k]; }); changed(); };
 q('qmcSetBtn').onclick = () => { const d = q('qmcDr'), o = d.hidden; d.hidden = !o; q('qmcSetBtn').setAttribute('aria-expanded', String(o)); };
+q('qmcView').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.v === C.view) return; C.view = b.dataset.v; changed(false); setTimeout(() => { ST.dirty = true; }, 50); });
 q('qmcTgs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; C[b.dataset.k] = !C[b.dataset.k]; changed(false); });
 q('qmcGrid').onchange = e => { const v = String(e.target.value || '').split(/[,;\s]+/).map(Number).filter(x => x >= 0.1 && x <= 10).slice(0, 6); C.grid = v.length ? v.join(',') : DEF.grid; if (v.length) C.lvGrid = true; changed(false); };
 q('qmcPm').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; C.planMode = b.dataset.v; changed(false); });
@@ -18279,18 +18327,19 @@ function levelsFor(S, Q) {
   [0.5, 1, 2].forEach(k => { gridX.push(mk('grid', 'grid', `+${k} ATR`, px + k * A)); gridX.push(mk('grid', 'grid', `−${k} ATR`, px - k * A)); });
   if (nh > 5) { let hh = -Infinity, ll = Infinity; for (let i = Q.c.length - nh; i < Q.c.length; i++) { if (Q.c[i].h > hh) hh = Q.c[i].h; if (Q.c[i].l < ll) ll = Q.c[i].l; } if (hh > px + 0.05 * A) key.push(mk('key', 'key', `High ${nh} candle`, hh)); if (ll < px - 0.05 * A) key.push(mk('key', 'key', `Low ${nh} candle`, ll)); }
   (CU[Q.sym] || []).forEach((c, i) => cust.push(mk('custom', 'custom', c.l || 'Level kustom', c.p, { ci: i })));
-  if (C.planMode === 'custom') { const e = C.cpE > 0 ? C.cpE : null; if (e) plan.push(mk('plen', 'plan', 'Entry', e)); if (C.cpS > 0) plan.push(mk('plsl', 'plan', 'SL', C.cpS)); if (C.cpT > 0) plan.push(mk('pltp', 'plan', 'TP', C.cpT)); }
-  else if (C.planMode === 'auto') { const b = bestPlan(); if (b && grade(b) !== 'N') { plan.push(mk('plen', 'plan', `${b.side} entry`, b.entry)); plan.push(mk('plsl', 'plan', 'SL', b.sl)); plan.push(mk('pltp', 'plan', 'TP', b.tp)); } }
-  const show = [...(C.lvIso ? iso : []), ...(C.lvZone ? zone : []), ...(C.lvLiq ? liq : []), ...(C.lvGrid ? grid : []), ...(C.lvKey ? key : []), ...(C.lvCustom ? cust : []), ...plan].filter(l => Number.isFinite(l.p) && l.p > 0 && Math.abs(l.p - px) > 1e-9);
-  const extra = [...(C.lvIso ? [] : iso), ...(C.lvGrid ? [] : gridX)].filter(l => Number.isFinite(l.p) && l.p > 0 && Math.abs(l.p - px) > 1e-9);
+  if (PM() === 'custom') { const e = C.cpE > 0 ? C.cpE : null; if (e) plan.push(mk('plen', 'plan', 'Entry', e)); if (C.cpS > 0) plan.push(mk('plsl', 'plan', 'SL', C.cpS)); if (C.cpT > 0) plan.push(mk('pltp', 'plan', 'TP', C.cpT)); }
+  else if (PM() === 'auto') { const b = bestPlan(); if (b && grade(b) !== 'N') { plan.push(mk('plen', 'plan', `${b.side} entry`, b.entry)); plan.push(mk('plsl', 'plan', 'SL', b.sl)); plan.push(mk('pltp', 'plan', 'TP', b.tp)); } }
+  const on = k => C.view === 'simple' ? (k === 'lvIso' || k === 'lvCustom') : !!C[k];
+  const show = [...(on('lvIso') ? iso : []), ...(on('lvZone') ? zone : []), ...(on('lvLiq') ? liq : []), ...(on('lvGrid') ? grid : []), ...(on('lvKey') ? key : []), ...(on('lvCustom') ? cust : []), ...plan].filter(l => Number.isFinite(l.p) && l.p > 0 && Math.abs(l.p - px) > 1e-9);
+  const extra = [...(on('lvIso') ? [] : iso), ...(on('lvGrid') ? [] : gridX)].filter(l => Number.isFinite(l.p) && l.p > 0 && Math.abs(l.p - px) > 1e-9);
   return { show: show.slice(0, 48), extra };
 }
 function derive() {
   const S = ST.sim, api = ST.api; if (!S || !api) return; const Q = api.Q;
-  ST.plans = C.planMode === 'auto' ? mcPlans(S, C.slk, C.rr) : []; ST.cplan = null; ST.cerr = '';
-  if (C.planMode === 'custom') { const e = C.cpE > 0 ? C.cpE : S.px0, sl = C.cpS, tp = C.cpT; if (sl > 0 && tp > 0) { const buy = tp > e; if (buy ? sl < e : sl > e) ST.cplan = evalPlan(S, buy ? 'BUY' : 'SELL', e, sl, tp); else ST.cerr = 'SL harus berada di sisi berlawanan dari TP terhadap entry.'; } else ST.cerr = 'Isi SL dan TP (entry boleh kosong = harga pasar).'; }
+  ST.plans = PM() === 'auto' ? mcPlans(S, C.slk, C.rr) : []; ST.cplan = null; ST.cerr = '';
+  if (PM() === 'custom') { const e = C.cpE > 0 ? C.cpE : S.px0, sl = C.cpS, tp = C.cpT; if (sl > 0 && tp > 0) { const buy = tp > e; if (buy ? sl < e : sl > e) ST.cplan = evalPlan(S, buy ? 'BUY' : 'SELL', e, sl, tp); else ST.cerr = 'SL harus berada di sisi berlawanan dari TP terhadap entry.'; } else ST.cerr = 'Isi SL dan TP (entry boleh kosong = harga pasar).'; }
   ST.cls = null; const sg = Q.sig;
-  if (C.planMode !== 'hide' && sg && sg.plan && sg.plan.tps && sg.plan.tps[0] && ['READY', 'WATCH', 'APPROACH'].includes(sg.state)) { const r = evalPlan(S, sg.plan.side, sg.plan.entry, sg.plan.sl, sg.plan.tps[0].p); if (r) ST.cls = Object.assign(r, { state: sg.state, score: sg.score, grade: sg.grade }); }
+  if (PM() !== 'hide' && sg && sg.plan && sg.plan.tps && sg.plan.tps[0] && ['READY', 'WATCH', 'APPROACH'].includes(sg.state)) { const r = evalPlan(S, sg.plan.side, sg.plan.entry, sg.plan.sl, sg.plan.tps[0].p); if (r) ST.cls = Object.assign(r, { state: sg.state, score: sg.score, grade: sg.grade }); }
   ST.ac = getAC(); const L = levelsFor(S, Q);
   L.show.forEach(l => { Object.assign(l, levelStats(S, l.p)); l.pr = l.pt; if (ST.ac && ST.ac.on) { l.pt = calP(l.pt, ST.ac); l.p1 = calP(l.p1, ST.ac); l.p2 = calP(l.p2, ST.ac); } });
   L.extra.forEach(l => { l.pt = touch(S, l.p); l.pr = l.pt; }); ST.lv = L.show; ST.lvExtra = L.extra;
@@ -18442,7 +18491,8 @@ function trackStats(f) {
   const yb = n ? sy / n : 0, b0 = yb * (1 - yb), brier = n ? sb / n : null; let ece = 0; bins.forEach(b => { if (b.n) ece += b.n * Math.abs(b.sp / b.n - b.sy / b.n); }); if (n) ece /= n;
   return { R, n, bins, kd, brier, skill: b0 > 0 && brier != null ? 1 - brier / b0 : null, sp: n ? sp / n : null, sy: n ? yb : null, ece: n ? ece : null, bn, c50: bn ? c50 / bn : null, c90: bn ? c90 / bn : null, err: bn ? err / bn : null, dn, dir: dn ? dh / dn : null };
 }
-function paintTrack() {
+function paintTrack() { paintTrack0(); try { paintSummary(); } catch (e) { console.error('qmc sum', e); } }
+function paintTrack0() {
   const el = q('qmcTr'); if (!el) return; const sym = ST.api ? ST.api.Q.sym : '', f = C.trf === 'pair' ? (s => s.s === sym) : (() => true), st = trackStats(f), pend = TR.snaps.filter(s => !s.r && f(s)), now = Date.now();
   q('qmcTrN').textContent = `· ${st.R.length} dinilai · ${pend.length} menunggu`;
   if (!st.R.length) { const nx = pend.reduce((m, s) => Math.min(m, s.t0 + s.H * s.dt), Infinity); setH(el, `<div class="qmc-sub">Belum ada prediksi yang selesai dinilai. ${C.trkAuto ? 'Pencatatan otomatis aktif — prediksi pertama dinilai setelah horizonnya lewat' + (Number.isFinite(nx) ? ` (paling cepat ${hhmm(nx)} WIB, ${nx > now ? 'sekitar ' + durTxt(nx - now) + ' lagi' : 'segera'})` : '') + '.' : 'Aktifkan “Catat otomatis” atau tekan “Catat sekarang”.'} Halaman harus tetap terbuka (atau dibuka lagi sebelum data candle lama habis) agar prediksi bisa dinilai.</div>`); return; }
@@ -18506,10 +18556,10 @@ function paintCards() {
   const planRow = (p, tag) => !p ? '' : `<div class="qmc-r qmc-r7"><b class="${p.side === 'BUY' ? 'pos' : 'neg'}">${tag || p.side}</b><span>${f2(p.entry)}</span><span class="neg">${f2(p.sl)}</span><span class="pos">${f2(p.tp)}</span><span>${pc(p.pTP)}</span><span>${pc(p.pSL)}</span><b class="${p.ev >= 0 ? 'pos' : 'neg'}">${sgn(p.ev)}R</b></div>`;
   const th = `<div class="qmc-r qmc-r7 qmc-th"><span>Sisi</span><span>Entry</span><span>SL</span><span>TP</span><span>P(TP)</span><span>P(SL)</span><span>EV</span></div>`;
   let body = '';
-  if (C.planMode === 'hide') body = `<div class="qmc-sub">Rencana entry / SL / TP disembunyikan — fokus pada peluang sentuh level. Pilih <b>Otomatis</b> atau <b>Custom</b> di “Level &amp; rencana yang digambar” bila ingin menguji rencana.</div>`;
+  if (PM() === 'hide') body = `<div class="qmc-sub">Rencana entry / SL / TP disembunyikan — fokus pada peluang sentuh level. Pilih <b>Otomatis</b> atau <b>Custom</b> di “Level &amp; rencana yang digambar” bila ingin menguji rencana.</div>`;
   else {
-    if (C.planMode === 'auto') { const best = bestPlan(), gr = grade(best); body += `<div class="qmc-vd ${gr !== 'N' ? best.side : 'N'}"><span class="qmc-badge ${gr !== 'N' ? best.side : 'N'}">${gr !== 'N' ? `${best.side === 'BUY' ? '▲ BUY' : '▼ SELL'} · ${gr === 'A' ? 'KUAT' : 'SEDANG'}` : 'NETRAL'}</span><em>${gr !== 'N' ? `EV ${sgn(best.ev)}R · P(TP) ${pc(best.pTP)}` : 'Tidak ada edge statistik yang jelas'}</em></div><div class="qmc-tw">${th}${ST.plans.map(p => planRow(p)).join('')}</div><div class="qmc-sub">SL ${C.slk.toFixed(1)}×ATR, TP ${C.rr.toFixed(1)}R, masuk di harga pasar. Bila SL dan TP tersentuh di candle yang sama, SL dianggap lebih dulu.</div>`; }
-    if (C.planMode === 'custom') { const c = ST.cplan; body += c ? `<div class="qmc-vd ${c.side}"><span class="qmc-badge ${c.side}">${c.side === 'BUY' ? '▲ BUY' : '▼ SELL'} custom</span><em>EV ${sgn(c.ev)}R ± ${c.se.toFixed(2)} · RR ${c.rr.toFixed(2)}</em></div><div class="qmc-tw">${th}${planRow(c, c.side)}</div><div class="qmc-sub">${c.pFill < 0.995 ? `Peluang entry terisi ${pc(c.pFill)} · ` : 'Entry di harga pasar · '}P(TP) ${pc(c.pTP)} · P(SL) ${pc(c.pSL)} · belum selesai di akhir horizon ${pc(c.pOpen)}.</div>` : `<div class="qmc-sub">${esc(ST.cerr || 'Isi SL dan TP di “Level & rencana yang digambar”.')}</div>`; }
+    if (PM() === 'auto') { const best = bestPlan(), gr = grade(best); body += `<div class="qmc-vd ${gr !== 'N' ? best.side : 'N'}"><span class="qmc-badge ${gr !== 'N' ? best.side : 'N'}">${gr !== 'N' ? `${best.side === 'BUY' ? '▲ BUY' : '▼ SELL'} · ${gr === 'A' ? 'KUAT' : 'SEDANG'}` : 'NETRAL'}</span><em>${gr !== 'N' ? `EV ${sgn(best.ev)}R · P(TP) ${pc(best.pTP)}` : 'Tidak ada edge statistik yang jelas'}</em></div><div class="qmc-tw">${th}${ST.plans.map(p => planRow(p)).join('')}</div><div class="qmc-sub">SL ${C.slk.toFixed(1)}×ATR, TP ${C.rr.toFixed(1)}R, masuk di harga pasar. Bila SL dan TP tersentuh di candle yang sama, SL dianggap lebih dulu.</div>`; }
+    if (PM() === 'custom') { const c = ST.cplan; body += c ? `<div class="qmc-vd ${c.side}"><span class="qmc-badge ${c.side}">${c.side === 'BUY' ? '▲ BUY' : '▼ SELL'} custom</span><em>EV ${sgn(c.ev)}R ± ${c.se.toFixed(2)} · RR ${c.rr.toFixed(2)}</em></div><div class="qmc-tw">${th}${planRow(c, c.side)}</div><div class="qmc-sub">${c.pFill < 0.995 ? `Peluang entry terisi ${pc(c.pFill)} · ` : 'Entry di harga pasar · '}P(TP) ${pc(c.pTP)} · P(SL) ${pc(c.pSL)} · belum selesai di akhir horizon ${pc(c.pOpen)}.</div>` : `<div class="qmc-sub">${esc(ST.cerr || 'Isi SL dan TP di “Level & rencana yang digambar”.')}</div>`; }
     if (ST.cls) { const c = ST.cls; body += `<div class="qmc-sub">Uji sinyal klasik — ${c.side} ${c.state === 'READY' ? 'SIAP' : c.state === 'WATCH' ? 'PANTAU' : 'MENDEKATI'}${c.grade ? ' · ' + esc(c.grade) : ''} · skor ${c.score}${c.pFill < 0.995 ? ` · entry terisi ${pc(c.pFill)}` : ''}</div><div class="qmc-tw">${planRow(c)}</div><div class="qmc-sub">${c.ev >= 0.08 ? '✓ Simulasi mendukung rencana klasik.' : c.ev < 0 ? '✕ Simulasi tidak mendukung rencana klasik (EV negatif).' : '◐ Dukungan simulasi lemah (EV mendekati nol).'}</div>`; }
   }
   setH(q('qmcSig'), `<div class="qmc-vd N"><span class="qmc-badge ${dir === 'NAIK' ? 'BUY' : dir === 'TURUN' ? 'SELL' : 'N'}">Arah: ${dir}</span><em>peluang naik ${pc(pUp)} · median ${sgn(mdA)} ATR @+${H}c</em></div><ul class="qmc-why">${why.map(w => `<li>${esc(w)}</li>`).join('')}</ul>${body}`);
@@ -18535,6 +18585,40 @@ function paintCards() {
   setH(q('qmcCust'), cu.length ? cu.map((c, i) => { const l = ST.lv.find(x => x.kind === 'custom' && x.ci === i); return `<span class="qmc-cchip"><i class="qmc-dot d-custom"></i><b>${esc(c.l || 'Level')}</b> ${f2(c.p)}${l ? ` · <em>${pc(l.pt)}</em>` : ''}<button type="button" data-i="${i}" aria-label="Hapus level">×</button></span>`; }).join('') : `<span class="qmc-sub">Belum ada level kustom untuk ${esc(Q.sym)}.</span>`);
   paintTrack();
 }
+
+/* ---------- Ringkasan sederhana (bahasa awam) ---------- */
+function wordP(p) { return p >= 0.7 ? 'sangat mungkin' : p >= 0.4 ? 'mungkin' : p >= 0.15 ? 'kecil kemungkinan' : 'sangat kecil'; }
+function paintSummary() {
+  const el = q('qmcSum'); if (!el) return; const S = ST.sim, api = ST.api;
+  if (!S || !api) { setH(el, `<div class="qmc-sub">${esc(ST.msg || 'Menunggu data…')}</div>`); return; }
+  const Q = api.Q, H = S.H, px = S.px0, A = S.atr, ac = ST.ac, dur = durTxt(H * S.dt), pUp = S.pUp[H], med = S.p50[H], str = Math.abs(pUp - 0.5);
+  const st = trackStats(s => s.s === Q.sym && s.f === Q.tf), dirProven = st.dn >= 30 && st.dir >= 0.6, dirBad = st.dn >= 20 && st.dir < 0.52;
+  const dir = pUp >= 0.57 ? 'up' : pUp <= 0.43 ? 'dn' : 'flat';
+  let conf = str >= 0.12 ? 'Sedang' : 'Rendah'; if (dirProven && str >= 0.08) conf = 'Tinggi'; if (dirBad || st.dn < 20) conf = conf === 'Tinggi' ? 'Sedang' : 'Rendah'; if (dir === 'flat') conf = 'Rendah';
+  const iso = (t, up) => isoLevel(S, calInv(t, ac), up), u50 = iso(0.5, true), d50 = iso(0.5, false);
+  const head = dir === 'up' ? `Cenderung NAIK, area tujuan sekitar ${f2(med)}` : dir === 'dn' ? `Cenderung TURUN, area tujuan sekitar ${f2(med)}` : `Cenderung SIDEWAYS di sekitar ${f2(S.p25[H])} – ${f2(S.p75[H])}`;
+  const icon = dir === 'up' ? '↗' : dir === 'dn' ? '↘' : '↔';
+  const sub = `Dalam ${dur} ke depan: separuh simulasi berakhir di ${f2(S.p25[H])} – ${f2(S.p75[H])}, dan 9 dari 10 berakhir di ${f2(S.p05[H])} – ${f2(S.p95[H])}.`;
+  /* peta tujuan */
+  const lad = []; [[0.75, 'terdekat'], [0.5, 'realistis'], [0.25, 'jauh'], [0.10, 'ekstrem']].forEach(([t, w]) => { lad.push({ price: iso(t, true), p: t, up: true, lab: `Naik · ${w}` }); lad.push({ price: iso(t, false), p: t, up: false, lab: `Turun · ${w}` }); });
+  ST.lv.filter(l => l.kind === 'custom').forEach(l => lad.push({ price: l.p, p: l.pt, up: l.up, lab: l.label || 'Level Anda' }));
+  const L = lad.filter(l => Math.abs(l.price - px) > 1e-9).sort((a, b) => b.price - a.price); let rows = '', shown = false;
+  const nowR = `<div class="qmc-lad now"><span>▶ Harga sekarang</span><b>${f2(px)}</b></div>`;
+  L.forEach(l => { if (!shown && l.price < px) { rows += nowR; shown = true; } rows += `<div class="qmc-lad ${l.up ? 'u' : 'd'}"><span class="qmc-lad-l">${l.up ? '▲' : '▼'} ${esc(l.lab)}</span><b>${f2(l.price)}</b><span class="qmc-lad-d">${distTxt(Math.abs(l.price - px), px, Q.sym)}</span><span class="qmc-lad-b"><i style="--w:${(clamp(l.p, 0, 1) * 100).toFixed(0)}%"></i></span><span class="qmc-lad-p"><b>${pc(l.p)}</b> <em>${wordP(l.p)}</em></span></div>`; }); if (!shown) rows += nowR;
+  /* pergerakan besar (pemindai) */
+  let big = ''; const R = SCN.res; if (R && SCN.sym === Q.sym) { const r = R.rows.find(x => x.t.v === 100) || R.rows[Math.min(1, R.rows.length - 1)]; if (r) { const ci = SC_COLS.findIndex(c => c[0] === '4 jam'); if (ci >= 0) big = `Gerakan besar: peluang harga menyentuh ±${r.t.lab} dalam 4 jam ≈ <b>${pc(r.any[ci])}</b> (salah satu arah).`; } }
+  /* rapor alat */
+  const cell = (ok, txt) => `<span class="qmc-tr ${ok}">${txt}</span>`;
+  const lvTxt = st.n >= 100 ? (Math.abs(st.sp - st.sy) <= 0.05 ? cell('good', `Peluang level: prediksi ${pc(st.sp)} vs nyata ${pc(st.sy)} — cukup akurat`) : cell('warn', `Peluang level: prediksi ${pc(st.sp)} vs nyata ${pc(st.sy)} — ${st.sp > st.sy ? 'agak optimis' : 'agak pesimis'}`)) : cell('na', `Peluang level: belum cukup riwayat (${st.n}/100 level)`);
+  const dirTxt = st.dn >= 20 ? (dirProven ? cell('good', `Tebakan arah: ${pc(st.dir)} benar (n=${st.dn}) — mulai terbukti`) : cell(dirBad ? 'bad' : 'warn', `Tebakan arah: ${pc(st.dir)} benar (n=${st.dn}) — belum terbukti, jangan dijadikan satu-satunya dasar`)) : cell('na', `Tebakan arah: belum cukup riwayat (${st.dn}/20)`);
+  const bandTxt = st.bn >= 12 ? cell(st.c90 >= 0.8 ? 'good' : 'warn', `Rentang 90% tepat ${pc(st.c90)} (n=${st.bn})`) : cell('na', 'Rentang: menunggu riwayat');
+  setH(el, `<div class="qmc-sm-top"><div class="qmc-sm-arrow ${dir}">${icon}</div><div class="qmc-sm-head"><div class="qmc-sm-k">KESIMPULAN · ${esc(Q.sym)} · ${dur} ke depan</div><div class="qmc-sm-t">${head}</div><div class="qmc-sm-s">${sub}</div></div><div class="qmc-sm-conf c-${conf}"><span>Keyakinan arah</span><b>${conf}</b></div></div>
+    <div class="qmc-sm-bar" title="Dari ${S.N.toLocaleString('id-ID')} simulasi"><i class="up" style="width:${(pUp * 100).toFixed(1)}%">${pc(pUp)} berakhir DI ATAS ${f2(px)}</i><i class="dn" style="width:${((1 - pUp) * 100).toFixed(1)}%">${pc(1 - pUp)} DI BAWAH</i></div>
+    <div class="qmc-sm-t2">🗺 Peta tujuan harga <small>— peluang harga <b>menyentuh</b> tiap level dalam ${dur}</small></div><div class="qmc-ladw">${rows}</div>
+    <ul class="qmc-sm-say"><li>Level realistis (peluang 50%): di atas <b>${f2(u50)}</b> (${distTxt(u50 - px, px, Q.sym)}), di bawah <b>${f2(d50)}</b> (${distTxt(px - d50, px, Q.sym)}).</li>${big ? `<li>${big}</li>` : ''}<li>Makin jauh levelnya, makin kecil peluang tersentuh. Ini <b>simulasi ${S.N.toLocaleString('id-ID')} kemungkinan jalur harga</b> dari data pasar terbaru, bukan ramalan pasti.</li></ul>
+    <div class="qmc-sm-t2">🧪 Seberapa bisa dipercaya? <small>— dinilai dari prediksi sebelumnya yang sudah terbukti</small></div><div class="qmc-sm-trust">${lvTxt}${bandTxt}${dirTxt}</div>
+    <div class="qmc-sub">Paling berguna untuk melihat <b>seberapa jauh harga realistis bergerak</b> dan <b>peluang menyentuh level</b> — bukan untuk menebak arah saja. Selalu pasang SL.</div>`);
+}
 q('qmcLv').addEventListener('click', e => { const r = e.target.closest('[data-id]'); if (!r) return; ST.hl = ST.hl === r.dataset.id ? null : r.dataset.id; ST.dirty = true; try { paintCards(); } catch (x) { } });
 
 /* ---------- kepala (harga live, status feed) ---------- */
@@ -18546,6 +18630,8 @@ function paintHead() {
   let st = 'wait', tx = '◌ Memuat…'; if (Q.err) { st = 'bad'; tx = '✕ Gagal memuat'; } else if (Q.stale) { st = 'warn'; tx = '◐ Feed senyap'; } else if (Q.wsOk && Date.now() - (Q.lastMsg || 0) < 15000) { st = 'ok'; tx = '● Live'; } else if (Q.c && Q.c.length) { st = 'warn'; tx = '◐ Polling'; }
   if (l.className !== 'qmc-live ' + st) l.className = 'qmc-live ' + st; if (l.textContent !== tx) l.textContent = tx;
   q('qmcTf').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === Q.tf));
+  const DTMS = { '1m': 60e3, '5m': 300e3, '15m': 900e3, '1h': 3600e3, '4h': 14400e3 }[Q.tf]; if (DTMS) q('qmcH').querySelectorAll('option').forEach(o => { const t = `${o.value} candle · ${durTxt(+o.value * DTMS)}`; if (o.textContent !== t) o.textContent = t; });
+  if (!ST.sim) paintSummary();
   const nr = q('qmcNas'), isQ = /^QQQ/i.test(Q.sym); if (nr) { nr.hidden = !isQ; if (isQ) { const k = DK(Q.sym), st = k > 1 ? `Aktif: 1 QQQ = ${k.toFixed(2)} poin NAS100 · NAS100 ≈ ${(Q.px * k).toFixed(1)}. Samakan ulang bila selisih mulai terasa (rasio berubah pelan).` : 'Belum disamakan — angka masih dalam harga QQQ.'; const se = q('qmcNasSt'); if (se.textContent !== st) se.textContent = st; } }
   const tl = q('qmcScTL'), want = isGold(Q.sym) ? 'Target (pip, pisah koma)' : 'Target (poin, pisah koma)'; if (tl && tl.textContent !== want) { tl.textContent = want; syncControls(); }
   const wk = q('qmcWk'), wn = weekendNote(Q.sym); if (wk) { wk.hidden = !wn; if (wn && wk.textContent !== '⏸ Akhir pekan — pasar emas tutup') { wk.textContent = '⏸ Akhir pekan — pasar emas tutup'; wk.title = wn; } }
@@ -18579,12 +18665,12 @@ function draw() {
   g.globalAlpha = .05; g.fillStyle = col.cyan; g.fillRect(x0, pt, xe - x0, ph); g.globalAlpha = 1;
   g.strokeStyle = col.muted; g.globalAlpha = .55; g.setLineDash([3, 4]); g.beginPath(); g.moveTo(Math.round(x0) + .5, pt); g.lineTo(Math.round(x0) + .5, pt + ph); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
   /* zona SnD (kotak) */
-  S.zones.forEach(z => { if (!C.lvZone && !C.zone) return; if (z.top < lo || z.bot > hi) return; const c0 = z.tier === 'M' ? col.amber : z.sup ? col.red : col.green, y1 = Y(z.top), y2 = Y(z.bot), h = Math.max(2, y2 - y1); g.globalAlpha = .1; g.fillStyle = c0; g.fillRect(left, y1, plotW, h); g.globalAlpha = .5; g.strokeStyle = c0; g.lineWidth = 1; g.strokeRect(left + .5, y1 + .5, plotW - 1, h - 1); g.globalAlpha = .9; g.fillStyle = c0; g.font = '700 ' + (fs - .5) + 'px sans-serif'; g.fillText(`${z.sup ? 'SUPPLY' : 'DEMAND'} · tahan ${z.hold}%`, left + 4, Math.max(pt + 9, y1 + 10)); g.globalAlpha = 1; });
+  S.zones.forEach(z => { if (C.view === 'simple' || (!C.lvZone && !C.zone)) return; if (z.top < lo || z.bot > hi) return; const c0 = z.tier === 'M' ? col.amber : z.sup ? col.red : col.green, y1 = Y(z.top), y2 = Y(z.bot), h = Math.max(2, y2 - y1); g.globalAlpha = .1; g.fillStyle = c0; g.fillRect(left, y1, plotW, h); g.globalAlpha = .5; g.strokeStyle = c0; g.lineWidth = 1; g.strokeRect(left + .5, y1 + .5, plotW - 1, h - 1); g.globalAlpha = .9; g.fillStyle = c0; g.font = '700 ' + (fs - .5) + 'px sans-serif'; g.fillText(`${z.sup ? 'SUPPLY' : 'DEMAND'} · tahan ${z.hold}%`, left + 4, Math.max(pt + 9, y1 + 10)); g.globalAlpha = 1; });
   /* pita kepercayaan */
   const band = (a, b, al, c0) => { g.beginPath(); g.moveTo(x0, Y(px)); for (let t = 1; t <= H; t++) g.lineTo(X(nh - 1 + t), Y(S[b][t])); for (let t = H; t >= 1; t--) g.lineTo(X(nh - 1 + t), Y(S[a][t])); g.closePath(); g.globalAlpha = al; g.fillStyle = c0; g.fill(); g.globalAlpha = 1; };
   band('p05', 'p95', .10, col.cyan); band('p25', 'p75', .18, col.cyan);
   ['p05', 'p95'].forEach(k => { g.beginPath(); g.moveTo(x0, Y(px)); for (let t = 1; t <= H; t++) g.lineTo(X(nh - 1 + t), Y(S[k][t])); g.globalAlpha = .45; g.strokeStyle = col.cyan; g.lineWidth = 1; g.setLineDash([3, 3]); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; });
-  if (C.paths) { const ns = ML ? 20 : 40, stp = Math.max(1, Math.floor(S.N / ns)); g.lineWidth = 1; for (let p = 0; p < S.N && p / stp < ns; p += stp) { const b = p * S.W1; g.beginPath(); g.moveTo(x0, Y(px)); for (let t = 1; t <= H; t++) g.lineTo(X(nh - 1 + t), Y(S.mat[b + t])); g.globalAlpha = .12; g.strokeStyle = S.mat[b + H] >= px ? col.green : col.red; g.stroke(); } g.globalAlpha = 1; }
+  if (C.paths && C.view !== 'simple') { const ns = ML ? 20 : 40, stp = Math.max(1, Math.floor(S.N / ns)); g.lineWidth = 1; for (let p = 0; p < S.N && p / stp < ns; p += stp) { const b = p * S.W1; g.beginPath(); g.moveTo(x0, Y(px)); for (let t = 1; t <= H; t++) g.lineTo(X(nh - 1 + t), Y(S.mat[b + t])); g.globalAlpha = .12; g.strokeStyle = S.mat[b + H] >= px ? col.green : col.red; g.stroke(); } g.globalAlpha = 1; }
   g.beginPath(); g.moveTo(x0, Y(px)); for (let t = 1; t <= H; t++) g.lineTo(X(nh - 1 + t), Y(S.mean[t])); g.strokeStyle = col.muted; g.lineWidth = 1.2; g.setLineDash([5, 4]); g.stroke(); g.setLineDash([]);
   g.beginPath(); g.moveTo(x0, Y(px)); for (let t = 1; t <= H; t++) g.lineTo(X(nh - 1 + t), Y(S.p50[t])); g.strokeStyle = col.gold; g.lineWidth = 2.2; g.stroke();
   hist.forEach((k, i) => { const x = X(i), up = k.c >= k.o, c0 = up ? col.green : col.red, bw = Math.max(1, cw * .66); g.strokeStyle = c0; g.fillStyle = c0; g.lineWidth = 1; g.beginPath(); g.moveTo(x, Y(k.h)); g.lineTo(x, Y(k.l)); g.stroke(); const y1 = Y(Math.max(k.o, k.c)), y2 = Y(Math.min(k.o, k.c)); g.fillRect(x - bw / 2, y1, bw, Math.max(1, y2 - y1)); });
