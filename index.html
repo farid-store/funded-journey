@@ -6115,6 +6115,30 @@ html[data-theme="soft"] .qd-dualwrap canvas,html[data-theme="soft"] .qd-fo canva
 .qmc-cc.n{color:var(--red);border-color:color-mix(in srgb,var(--red) 35%,transparent)}
 .qmc-box{touch-action:pan-y}
 @media (max-width:820px){.qmc-datag{grid-template-columns:1fr}.qmc-kv3{grid-template-columns:repeat(2,minmax(0,1fr))}.qmc-lvrow .qmc-dr{flex-basis:140px}}
+
+/* --- v3: pemindai pips, pip, kalibrasi --- */
+.qmc-wk{font:700 10.5px var(--fm);padding:2px 9px;border-radius:999px;border:1px solid color-mix(in srgb,var(--amber) 50%,transparent);color:var(--amber);cursor:help;white-space:nowrap}
+.qmc-wk[hidden]{display:none}
+.qmc-warn{margin-bottom:8px;padding:8px 10px;border-radius:9px;border:1px solid color-mix(in srgb,var(--amber) 45%,transparent);background:color-mix(in srgb,var(--amber) 9%,transparent);color:var(--amber);font:600 11px var(--fm);line-height:1.5}
+.qmc-sc-sc{max-height:560px}
+.qmc-scin{min-width:200px;flex:1 1 200px;max-width:320px}
+.qmc-sdim{color:var(--muted);font-weight:500}
+.qmc-sg{display:grid;grid-template-columns:1.5fr repeat(8,minmax(64px,1fr));gap:4px;min-width:760px;align-items:stretch}
+.qmc-sh{font:700 9.5px var(--fm);letter-spacing:.08em;text-transform:uppercase;color:var(--faint);padding:4px 2px;text-align:center}
+.qmc-sh:first-child{text-align:left}
+.qmc-sl{display:flex;flex-direction:column;justify-content:center;padding:4px 6px;font:600 11px var(--fm);color:var(--muted);min-width:0}
+.qmc-sl b{color:var(--text);font-size:12px}
+.qmc-sl em{font-style:normal;font-weight:600;font-size:10.5px;color:var(--muted)}
+.qmc-sl em.pos{color:var(--green)}.qmc-sl em.neg{color:var(--red)}
+.qmc-sl small{font-size:9.5px;color:var(--faint)}
+.qmc-hc{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 3px;border-radius:7px;font:700 12px var(--fm);color:var(--text);background:color-mix(in srgb,var(--cyan) var(--p),transparent);border:1px solid var(--line)}
+.qmc-hc.any{background:color-mix(in srgb,var(--gold) var(--p),transparent)}
+.qmc-hc.up{background:color-mix(in srgb,var(--green) var(--p),transparent)}
+.qmc-hc.dn{background:color-mix(in srgb,var(--red) var(--p),transparent)}
+.qmc-hc small{font:600 9px var(--fm);color:var(--muted);margin-top:1px}
+.qmc-hc small.dv{color:var(--amber)}
+.qmc-r8 span small{display:block;font:600 9.5px var(--fm);color:var(--faint)}
+@media (max-width:820px){.qmc-scin{max-width:none}}
 </style>
 
 </head>
@@ -17762,14 +17786,24 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&am
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function gauss(rng) { let u = 0; while (u === 0) u = rng(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(6.283185307179586 * rng()); }
 const sessOf = t => { const h = new Date(t).getUTCHours(); return h < 8 ? 0 : h < 13 ? 1 : 2; };
-const RHO = 0.965; /* kecepatan volatilitas kembali ke rata-rata jangka panjang */
+const rhoOf = dt => Math.pow(0.5, dt / (8 * 3600e3)); /* volatilitas kembali ke rata-rata jangka panjang, half-life 8 jam */
+const bucketOf = t => { const d = new Date(t); return d.getUTCDay() * 24 + d.getUTCHours(); }; /* jam-dalam-minggu (UTC) */
+const volSd = Hmin => clamp(0.18 + 0.10 * Math.log2(1 + Hmin / 30), 0.18, 0.5); /* ketidakpastian rezim volatilitas: makin panjang horizon makin lebar */
+const blockLen = H => H >= 6 ? clamp(Math.round(H / 3), 3, 10) : 1; /* block bootstrap: menjaga autokorelasi & klaster volatilitas */
+/* pola volatilitas per jam-dalam-minggu dari candle H1 (termasuk pembukaan pasar Senin) */
+function buildHow(c) {
+  const n = c.length; if (n < 24 * 10) return null; const sA = new Float64Array(168), nA = new Uint16Array(168); let tot = 0, m = 0;
+  for (let i = 1; i < n; i++) { const a = Math.abs(Math.log(c[i].c / c[i - 1].c)); if (!(a >= 0)) continue; const b = bucketOf(c[i].t); sA[b] += a; nA[b]++; tot += a; m++; }
+  const mean = tot / Math.max(1, m), out = new Float32Array(168);
+  for (let b = 0; b < 168; b++) { if (nA[b] < 2 || !(mean > 0)) { out[b] = 1; continue; } const ratio = (sA[b] / nA[b]) / mean, w = nA[b] / (nA[b] + 2); out[b] = clamp(Math.pow(Math.max(ratio, 1e-3), w), 0.15, 8); }
+  return out;
+}
 
 /* ---------- 1. Olah data -> parameter model ---------- */
 function prep(Q, o) {
   const all = Q && Q.c; if (!all || all.length < 80 || !(Q.px > 0)) return null;
-  const closed = all.slice(0, -1), c = closed.slice(-Math.min(closed.length, 700)), n = c.length, m = n - 1;
-  const ds = []; for (let i = Math.max(1, n - 40); i < n; i++) ds.push(c[i].t - c[i - 1].t); ds.sort((a, b) => a - b);
-  const dt = ds[ds.length >> 1] || 60000, live = all[all.length - 1];
+  const closed = all.slice(0, -1), ds = []; for (let i = Math.max(1, closed.length - 40); i < closed.length; i++) ds.push(closed[i].t - closed[i - 1].t); ds.sort((a, b) => a - b);
+  const dt = ds[ds.length >> 1] || 60000, live = all[all.length - 1], c = closed.slice(-Math.min(closed.length, dt <= 300000 ? 1500 : 1000)), n = c.length, m = n - 1;
   const r = new Float64Array(m), pk = new Float64Array(m);
   for (let i = 1; i < n; i++) { r[i - 1] = Math.log(c[i].c / c[i - 1].c); const hl = Math.log(c[i].h / Math.max(c[i].l, 1e-12)); pk[i - 1] = hl * hl / (4 * Math.LN2); }
   /* volatilitas: EWMA close-to-close + Parkinson (high-low), digabung */
@@ -17777,7 +17811,7 @@ function prep(Q, o) {
   const sf = new Float64Array(m), zr = []; let sumR2 = 0, sumPk = 0;
   for (let i = 0; i < m; i++) {
     const s = Math.max(0.6 * Math.sqrt(v), 0.5 * Math.sqrt(v) + 0.5 * Math.sqrt(u)); sf[i] = s;
-    if (i >= 20 && s > 0) zr.push(clamp(r[i] / s, -6, 6));
+    if (i >= 20 && s > 0) zr.push(clamp(r[i] / s, -10, 10));
     v = lam * v + (1 - lam) * r[i] * r[i]; u = lam * u + (1 - lam) * pk[i]; sumR2 += r[i] * r[i]; sumPk += pk[i];
   }
   if (zr.length < 40) return null;
@@ -17811,13 +17845,14 @@ function prep(Q, o) {
 
 /* parameter per langkah (volatilitas + drift) */
 function steps(P, o) {
-  const H = o.H, sig = new Float32Array(H + 1), mu = new Float32Array(H + 1), now = Date.now();
+  const H = o.H, sig = new Float32Array(H + 1), mu = new Float32Array(H + 1), now = Date.now(), rho = rhoOf(P.dt);
   const f1 = clamp((P.liveT + P.dt - now) / P.dt, 0.15, 1); /* sisa waktu candle berjalan */
   const k = 0.12 * clamp(o.bias / 100, 0, 1), mu0 = P.bias * k * P.sig0, tau = Math.max(4, H);
-  const s0 = P.sm[sessOf(P.liveT)] || 1;
+  let sessFn = () => 1;
+  if (o.sess && o.how && P.dt <= 4 * 3600e3) { const m0 = o.how[bucketOf(P.liveT)] || 1; sessFn = t => clamp((o.how[bucketOf(P.liveT + (t - 1) * P.dt)] || 1) / m0, 0.2, 12); }
+  else if (o.sess && P.smOk) { const s0 = P.sm[sessOf(P.liveT)] || 1; sessFn = t => P.sm[sessOf(P.liveT + (t - 1) * P.dt)] / s0; }
   for (let t = 1; t <= H; t++) {
-    const sess = o.sess && P.smOk ? (P.sm[sessOf(P.liveT + (t - 1) * P.dt)] / s0) : 1;
-    let sg = Math.sqrt(P.sLR * P.sLR + (P.sig0 * P.sig0 - P.sLR * P.sLR) * Math.pow(RHO, t - 1)) * sess * o.vol;
+    let sg = Math.sqrt(P.sLR * P.sLR + (P.sig0 * P.sig0 - P.sLR * P.sLR) * Math.pow(rho, t - 1)) * sessFn(t) * o.vol;
     let mm = mu0 * Math.exp(-(t - 1) / tau);
     if (t === 1) { sg *= Math.sqrt(f1); mm *= f1; }
     sig[t] = sg; mu[t] = mm;
@@ -17843,13 +17878,14 @@ function simZones(Q, px, atr, H, sig0) {
 function simulate(P, o, zones) {
   const H = o.H, N = o.N, W1 = H + 1, px0 = P.px, st = steps(P, o);
   const mat = new Float32Array(N * W1), hi = new Float32Array(N * W1), lo = new Float32Array(N * W1), pmax = new Float32Array(N), pmin = new Float32Array(N);
-  const rng = mulberry32(o.seed >>> 0), zc = P.zc, nz = zc.length, Z = o.zone ? zones : [], zn = Z.length, used = new Uint8Array(zn || 1), lx0 = Math.log(px0);
+  const rng = mulberry32(o.seed >>> 0), zc = P.zc, nz = zc.length, Z = o.zone ? zones : [], zn = Z.length, used = new Uint8Array(zn || 1), lx0 = Math.log(px0), BL = blockLen(H), vs = volSd(H * P.dt / 60000);
   for (let p = 0; p < N; p++) {
     const b = p * W1; mat[b] = px0; hi[b] = px0; lo[b] = px0;
-    let x = lx0, prev = px0, mx = px0, mn = px0; const vm = Math.exp(0.18 * gauss(rng) - 0.0162);
+    let x = lx0, prev = px0, mx = px0, mn = px0, bl = 0, bi = 0; const vm = Math.exp(vs * gauss(rng) - vs * vs / 2);
     if (zn) used.fill(0);
     for (let t = 1; t <= H; t++) {
-      const sg = st.sig[t] * vm; let x1 = x + st.mu[t] + sg * zc[(rng() * nz) | 0], p1 = Math.exp(x1);
+      if (bl <= 0) { bi = (rng() * nz) | 0; bl = BL; } const zz = zc[bi]; if (++bi >= nz) bi = 0; bl--;
+      const sg = st.sig[t] * vm; let x1 = x + st.mu[t] + sg * zz, p1 = Math.exp(x1);
       for (let k = 0; k < zn; k++) {
         const z = Z[k];
         if (z.sup) { if (prev < z.bot && p1 >= z.bot) { const thru = p1 > z.top, ph = z.ph * (used[k] ? 0.6 : 1) * (thru ? 0.5 : 1); used[k] = 1; if (rng() < ph) { p1 = z.bot - 0.5 * Math.min(p1 - z.bot, z.top - z.bot); x1 = Math.log(p1); } } }
@@ -17924,13 +17960,13 @@ function levelStats(S, L) {
 
 /* ---------- 4. Uji historis walk-forward (kalibrasi model pada data yang sama) ---------- */
 function calibrate(P, H) {
-  const { m, sf, r, zc, sLR, c, atrA, emaA, tb, vv } = P, rng = mulberry32(20260101 + H), NP = ML ? 150 : 250, step = Math.max(2, Math.round(H / 6)), sims = new Float32Array(NP), sg = new Float64Array(H);
+  const { m, sf, r, zc, sLR, c, atrA, emaA, tb, vv } = P, rng = mulberry32(20260101 + H), NP = ML ? 150 : 250, step = Math.max(2, Math.round(H / 6)), sims = new Float32Array(NP), sg = new Float64Array(H), rho = rhoOf(P.dt), BL = blockLen(H), vs = volSd(H * P.dt / 60000);
   let n = 0, c50 = 0, c90 = 0, dn = 0, dh = 0, ups = 0;
   for (let i0 = 60; i0 + H <= m && n < 220; i0 += step) {
     let real = 0; for (let k = 0; k < H; k++) real += r[i0 + k];
     const poolN = Math.max(30, Math.min(zc.length, i0 - 20)), s0 = sf[i0];
-    for (let t = 0; t < H; t++) sg[t] = Math.sqrt(sLR * sLR + (s0 * s0 - sLR * sLR) * Math.pow(RHO, t));
-    for (let p = 0; p < NP; p++) { const vm = Math.exp(0.18 * gauss(rng) - 0.0162); let s = 0; for (let t = 0; t < H; t++) s += sg[t] * vm * zc[(rng() * poolN) | 0]; sims[p] = s; }
+    for (let t = 0; t < H; t++) sg[t] = Math.sqrt(sLR * sLR + (s0 * s0 - sLR * sLR) * Math.pow(rho, t));
+    for (let p = 0; p < NP; p++) { const vm = Math.exp(vs * gauss(rng) - vs * vs / 2); let s = 0, bl = 0, bi = 0; for (let t = 0; t < H; t++) { if (bl <= 0) { bi = (rng() * poolN) | 0; bl = BL; } s += sg[t] * vm * zc[bi]; if (++bi >= poolN) bi = 0; bl--; } sims[p] = s; }
     sims.sort(); const q = pp => sims[Math.min(NP - 1, Math.round(pp * (NP - 1)))];
     n++; if (real >= q(.25) && real <= q(.75)) c50++; if (real >= q(.05) && real <= q(.95)) c90++; if (real > 0) ups++;
     /* arah: bias yang tersedia di masa lalu (taker candle + tren EMA + momentum) */
@@ -17942,27 +17978,76 @@ function calibrate(P, H) {
   return n >= 12 ? { n, c50: c50 / n, c90: c90 / n, dn, dir: dn ? dh / dn : null, base: ups / n } : null;
 }
 
-const CORE = { prep, steps, simZones, simulate, summarize, evalPlan, mcPlans, grade, touch, isoLevel, levelStats, above, calibrate, mulberry32 };
+
+/* ---------- 5. Pemindai multi-horizon (peluang gerak N pips dalam beberapa jam) ---------- */
+function simulateScan(P, o, cps) {
+  const H = o.H, N = o.N, px0 = P.px, st = steps(P, o), rng = mulberry32(o.seed >>> 0), zc = P.zc, nz = zc.length, BL = blockLen(H), vs = volSd(H * P.dt / 60000), K = cps.length;
+  const mx = cps.map(() => new Float32Array(N)), mn = cps.map(() => new Float32Array(N)), lx0 = Math.log(px0);
+  for (let p = 0; p < N; p++) {
+    let x = lx0, rmax = px0, rmin = px0, bl = 0, bi = 0, ci = 0; const vm = Math.exp(vs * gauss(rng) - vs * vs / 2);
+    for (let t = 1; t <= H; t++) {
+      if (bl <= 0) { bi = (rng() * nz) | 0; bl = BL; } const zz = zc[bi]; if (++bi >= nz) bi = 0; bl--;
+      const sg = st.sig[t] * vm, x1 = x + st.mu[t] + sg * zz, d = x1 - x, s2 = 2 * sg * sg, A = Math.sqrt(d * d - s2 * Math.log(rng() || 1e-12)), B = Math.sqrt(d * d - s2 * Math.log(rng() || 1e-12));
+      const h = Math.exp((x + x1 + A) / 2), l = Math.exp((x + x1 - B) / 2); if (h > rmax) rmax = h; if (l < rmin) rmin = l; x = x1;
+      while (ci < K && cps[ci] === t) { mx[ci][p] = rmax; mn[ci][p] = rmin; ci++; }
+    }
+  }
+  return { N, H, px0, cps, mx, mn, dt: P.dt, atr: P.atr, sig0: P.sig0, f1: st.f1 };
+}
+/* peluang menyentuh +T / -T / salah satu, per checkpoint (T dalam satuan harga) */
+function scanProb(Sc, T) {
+  const K = Sc.cps.length, up = new Float64Array(K), dn = new Float64Array(K), an = new Float64Array(K), U = Sc.px0 + T, D = Sc.px0 - T, N = Sc.N;
+  for (let c = 0; c < K; c++) { const a = Sc.mx[c], b = Sc.mn[c]; let u = 0, d = 0, e = 0; for (let p = 0; p < N; p++) { const x = a[p] >= U, y = b[p] <= D; if (x) u++; if (y) d++; if (x || y) e++; } up[c] = u / N; dn[c] = d / N; an[c] = e / N; }
+  return { up, dn, any: an };
+}
+/* uji historis walk-forward: peluang yang diprediksi model vs frekuensi nyata pada candle yang sama */
+function backtestScan(P, o, cps, Ts) {
+  const { c, m, sf, zc, sLR, dt } = P, H = o.H, K = cps.length, nT = Ts.length, NP = ML ? 120 : 200, rng = mulberry32(777 + H), BL = blockLen(H), vs = volSd(H * dt / 60000), rho = rhoOf(dt), how = o.sess ? o.how : null;
+  const mk = () => Ts.map(() => new Float64Array(K)), pr = { up: mk(), dn: mk(), any: mk() }, ob = { up: mk(), dn: mk(), any: mk() };
+  const mxA = cps.map(() => new Float32Array(NP)), mnA = cps.map(() => new Float32Array(NP)), sg = new Float64Array(H + 1), rmx = new Float64Array(H + 1), rmn = new Float64Array(H + 1);
+  let n = 0; const stepO = Math.max(2, Math.round(H / 8));
+  for (let i0 = 60; i0 + H <= m; i0 += stepO) {
+    const px0 = c[i0].c, poolN = Math.max(30, Math.min(zc.length, i0 - 20)), s0 = sf[i0], m0 = how ? (how[bucketOf(c[i0].t + dt)] || 1) : 1;
+    for (let t = 1; t <= H; t++) sg[t] = Math.sqrt(sLR * sLR + (s0 * s0 - sLR * sLR) * Math.pow(rho, t - 1)) * (how ? clamp((how[bucketOf(c[i0].t + t * dt)] || 1) / m0, 0.2, 12) : 1) * o.vol;
+    for (let p = 0; p < NP; p++) {
+      let x = 0, rmax = 0, rmin = 0, bl = 0, bi = 0, ci = 0; const vm = Math.exp(vs * gauss(rng) - vs * vs / 2);
+      for (let t = 1; t <= H; t++) {
+        if (bl <= 0) { bi = (rng() * poolN) | 0; bl = BL; } const zz = zc[bi]; if (++bi >= poolN) bi = 0; bl--;
+        const s = sg[t] * vm, x1 = x + s * zz, d = x1 - x, s2 = 2 * s * s, A = Math.sqrt(d * d - s2 * Math.log(rng() || 1e-12)), B = Math.sqrt(d * d - s2 * Math.log(rng() || 1e-12));
+        const h = (x + x1 + A) / 2, l = (x + x1 - B) / 2; if (h > rmax) rmax = h; if (l < rmin) rmin = l; x = x1;
+        while (ci < K && cps[ci] === t) { mxA[ci][p] = Math.exp(rmax) * px0; mnA[ci][p] = Math.exp(rmin) * px0; ci++; }
+      }
+    }
+    let hmax = -Infinity, lmin = Infinity; rmx[0] = rmn[0] = 0; for (let t = 1; t <= H; t++) { if (c[i0 + t].h > hmax) hmax = c[i0 + t].h; if (c[i0 + t].l < lmin) lmin = c[i0 + t].l; rmx[t] = hmax - px0; rmn[t] = px0 - lmin; }
+    for (let ti = 0; ti < nT; ti++) { const T = Ts[ti]; for (let k = 0; k < K; k++) { let u = 0, d = 0, e = 0; const a = mxA[k], b = mnA[k], U = px0 + T, D = px0 - T; for (let p = 0; p < NP; p++) { const x = a[p] >= U, y = b[p] <= D; if (x) u++; if (y) d++; if (x || y) e++; }
+      pr.up[ti][k] += u / NP; pr.dn[ti][k] += d / NP; pr.any[ti][k] += e / NP; const ru = rmx[cps[k]] >= T, rd = rmn[cps[k]] >= T; ob.up[ti][k] += ru ? 1 : 0; ob.dn[ti][k] += rd ? 1 : 0; ob.any[ti][k] += ru || rd ? 1 : 0; } }
+    n++;
+  }
+  if (n < 12) return null; const norm = o2 => o2.map(a => Array.from(a, v => v / n));
+  return { n, pr: { up: norm(pr.up), dn: norm(pr.dn), any: norm(pr.any) }, ob: { up: norm(ob.up), dn: norm(ob.dn), any: norm(ob.any) } };
+}
+
+const CORE = { prep, steps, simZones, simulate, summarize, evalPlan, mcPlans, grade, touch, isoLevel, levelStats, above, calibrate, mulberry32, buildHow, simulateScan, scanProb, backtestScan, bucketOf, rhoOf, volSd, blockLen };
 window.__QMC_CORE = CORE;
 
 /* ======================== UI ======================== */
 const BAR = $('qmcBar'), PANEL = $('qmcPanel'), VIEW = $('view-qdom');
 if (!BAR || !PANEL || !VIEW) return;
 
-const DEF = { mode: 'classic', pair: 'gold', H: 24, N: ML ? 1000 : 2000, bias: 50, vol: 1, zone: true, sess: true, paths: false, slk: 1.2, rr: 1.5, hist: 60, rp: 'touch', planMode: 'hide', cpE: 0, cpS: 0, cpT: 0, lvIso: true, lvZone: true, lvLiq: true, lvGrid: false, lvKey: false, lvCustom: true, grid: '0.5,1,2', trkAuto: true, trf: 'pair' };
+const DEF = { mode: 'classic', pair: 'gold', H: 24, N: ML ? 1000 : 2000, bias: 50, vol: 1, zone: true, sess: true, paths: false, slk: 1.2, rr: 1.5, hist: 60, rp: 'touch', planMode: 'hide', cpE: 0, cpS: 0, cpT: 0, lvIso: true, lvZone: true, lvLiq: true, lvGrid: false, lvKey: false, lvCustom: true, grid: '0.5,1,2', trkAuto: true, trf: 'pair', autoCal: true, pip: 0.1, scanT: '50,100,200,300,500', scanP: '0.25,0.5,1,2', scDir: false };
 const C = {}; Object.keys(DEF).forEach(k => { C[k] = LS(k, DEF[k]); });
-const OK = { H: [12, 24, 48, 96], N: [500, 1000, 2000, 5000], hist: [40, 60, 100] };
+const OK = { H: [12, 24, 48, 96, 240, 480], N: [500, 1000, 2000, 5000], hist: [40, 60, 100] };
 if (C.mode !== 'mc') C.mode = 'classic'; if (C.pair !== 'nas') C.pair = 'gold';
 Object.keys(OK).forEach(k => { C[k] = +C[k]; if (!OK[k].includes(C[k])) C[k] = DEF[k]; });
 if (!['touch', 'final', 'off'].includes(C.rp)) C.rp = 'touch'; if (!['hide', 'auto', 'custom'].includes(C.planMode)) C.planMode = 'hide'; if (C.trf !== 'all') C.trf = 'pair';
 C.bias = clamp(+C.bias || 0, 0, 100); C.vol = clamp(+C.vol || 1, 0.6, 1.6); C.slk = clamp(+C.slk || 1.2, 0.4, 4); C.rr = clamp(+C.rr || 1.5, 0.8, 5);
-['cpE', 'cpS', 'cpT'].forEach(k => { C[k] = +C[k] > 0 ? +C[k] : 0; }); ['paths', 'lvIso', 'lvZone', 'lvLiq', 'lvGrid', 'lvKey', 'lvCustom', 'trkAuto', 'zone', 'sess'].forEach(k => { C[k] = !!C[k]; }); C.grid = String(C.grid || DEF.grid);
+['cpE', 'cpS', 'cpT'].forEach(k => { C[k] = +C[k] > 0 ? +C[k] : 0; }); ['paths', 'lvIso', 'lvZone', 'lvLiq', 'lvGrid', 'lvKey', 'lvCustom', 'trkAuto', 'zone', 'sess'].forEach(k => { C[k] = !!C[k]; }); C.grid = String(C.grid || DEF.grid); C.autoCal = C.autoCal !== false; C.scDir = !!C.scDir; C.pip = +C.pip > 0 ? clamp(+C.pip, 0.001, 10) : 0.1; C.scanT = String(C.scanT || DEF.scanT); C.scanP = String(C.scanP || DEF.scanP);
 const save = () => Object.keys(DEF).forEach(k => SS(k, C[k]));
 let CU = LS('custom', {}); if (!CU || typeof CU !== 'object' || Array.isArray(CU)) CU = {}; const saveCU = () => SS('custom', CU);
 const TR = { snaps: LS('track', []) }; if (!Array.isArray(TR.snaps)) TR.snaps = []; TR.snaps = TR.snaps.filter(s => s && Array.isArray(s.L) && s.t0 && s.H && s.dt); const saveTR = () => SS('track', TR.snaps);
 const KN = ['iso', 'zone', 'liq', 'grid', 'key', 'custom', 'plan'], KL = { iso: 'Level peluang', zone: 'Zona SnD', liq: 'Likuiditas', grid: 'Grid ATR', key: 'High/Low', custom: 'Kustom', plan: 'Rencana' };
 
-const ST = { api: null, sim: null, P: null, plans: [], cplan: null, cerr: '', cls: null, lv: [], lvExtra: [], cal: null, calKey: '', key: '', lastCalc: 0, seedBump: 0, hover: null, dirty: true, msg: '', hl: null, pick: false, geom: null };
+const ST = { ac: null, api: null, sim: null, P: null, plans: [], cplan: null, cerr: '', cls: null, lv: [], lvExtra: [], cal: null, calKey: '', key: '', lastCalc: 0, seedBump: 0, hover: null, dirty: true, msg: '', hl: null, pick: false, geom: null };
 const isGold = s => /^(XAU|PAXG)/.test(s || ''), isNas = s => /^(QQQ|NAS|NDX|US100|NQ)/i.test(s || '');
 function instFor(pair) { const L = window.__QDI || []; return L.find(a => pair === 'gold' ? isGold(a.Q.sym) : isNas(a.Q.sym)) || L[pair === 'gold' ? 0 : 1] || L[0] || null; }
 const active = () => VIEW.classList.contains('active') && !document.hidden && C.mode === 'mc';
@@ -17980,10 +18065,10 @@ const setH = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; 
 PANEL.innerHTML = `
 <section class="card qmc-head">
   <div class="qmc-hrow">
-    <div class="qmc-id"><b id="qmcSym">—</b><span class="qmc-tag" id="qmcTfTag">—</span><em id="qmcPx">—</em><span class="qmc-live wait" id="qmcLive">◌ Memuat…</span></div>
+    <div class="qmc-id"><b id="qmcSym">—</b><span class="qmc-tag" id="qmcTfTag">—</span><em id="qmcPx">—</em><span class="qmc-live wait" id="qmcLive">◌ Memuat…</span><span class="qmc-wk" id="qmcWk" hidden></span></div>
     <div class="qmc-ctls">
       <div class="qd-seg" id="qmcTf" role="group" aria-label="Timeframe"><button data-v="1m">1m</button><button data-v="5m">5m</button><button data-v="15m">15m</button><button data-v="1h">1h</button><button data-v="4h">4h</button></div>
-      <label class="qmc-fld"><span>Horizon</span><select id="qmcH" class="xin"><option value="12">12 candle</option><option value="24">24 candle</option><option value="48">48 candle</option><option value="96">96 candle</option></select></label>
+      <label class="qmc-fld"><span>Horizon</span><select id="qmcH" class="xin"><option value="12">12 candle</option><option value="24">24 candle</option><option value="48">48 candle</option><option value="96">96 candle</option><option value="240">240 candle</option><option value="480">480 candle</option></select></label>
       <button type="button" class="btn ghost qmc-ib" id="qmcRe" title="Acak ulang jalur simulasi (seed baru)">🎲 Simulasi ulang</button>
       <button type="button" class="btn ghost qmc-ib" id="qmcSetBtn" aria-expanded="false">⚙ Pengaturan</button>
     </div>
@@ -17999,6 +18084,8 @@ PANEL.innerHTML = `
     <label class="qmc-dr qmc-ck"><span>Zona SnD menahan / ditembus</span><input id="qmcZone" type="checkbox"></label>
     <label class="qmc-dr qmc-ck"><span>Pola volatilitas sesi</span><input id="qmcSess" type="checkbox"></label>
     <label class="qmc-dr qmc-ck"><span>Gambar jalur sampel</span><input id="qmcPaths" type="checkbox"></label>
+    <label class="qmc-dr"><span>Ukuran 1 pip emas (USD)</span><input id="qmcPip" class="xin" type="number" min="0.001" max="10" step="0.01"></label>
+    <label class="qmc-dr qmc-ck"><span>Kalibrasi otomatis dari riwayat</span><input id="qmcAC" type="checkbox"></label>
     <div class="qmc-dr qmc-dfoot"><button type="button" class="btn ghost" id="qmcReset">Reset default</button></div>
   </div>
 </section>
@@ -18006,6 +18093,15 @@ PANEL.innerHTML = `
 <section class="card qmc-chartcard">
   <div class="qmc-box" id="qmcBox"><canvas id="qmcCv" aria-label="Chart peluang sentuh level Monte Carlo"></canvas></div>
   <div class="qmc-legend"><span><i class="lg fan90"></i>Rentang 90%</span><span><i class="lg fan50"></i>Rentang 50%</span><span><i class="lg med"></i>Median</span><span><i class="lg mean"></i>Rata-rata</span><span><i class="lg dem"></i>Demand</span><span><i class="lg sup"></i>Supply</span><span>Garis level = <b>% peluang tersentuh</b> dalam horizon</span></div>
+</section>
+<section class="card qmc-c qmc-wide" id="qmcScanCard">
+  <div class="qmc-h">🔭 Pemindai peluang pips <small id="qmcScSub">multi-horizon · M15 &amp; H1 sendiri, tidak tergantung TF chart</small></div>
+  <div class="qmc-trctl">
+    <label class="qmc-dr qmc-scin"><span id="qmcScTL">Target (pip)</span><input id="qmcScT" class="xin" type="text" inputmode="decimal" autocomplete="off"></label>
+    <button type="button" class="qmc-tg" id="qmcScDir" title="Tampilkan peluang naik &amp; turun terpisah">↕ Detail arah</button>
+    <button type="button" class="btn ghost qmc-ib" id="qmcScRe">↻ Muat ulang data</button>
+  </div>
+  <div id="qmcSc" class="qmc-sc qmc-sc-sc"></div>
 </section>
 <details class="card qmc-lvctl" id="qmcLvCtl" open>
   <summary>🎚 Level &amp; rencana yang digambar <small>tujuan utama: peluang harga menyentuh level</small></summary>
@@ -18024,7 +18120,7 @@ PANEL.innerHTML = `
     </div>
     <div class="qmc-lvt">Tambah level kustom</div>
     <div class="qmc-lvrow qmc-add">
-      <input id="qmcLvIn" class="xin" type="text" inputmode="decimal" placeholder="harga, +12, -8, atau +0.3%" autocomplete="off">
+      <input id="qmcLvIn" class="xin" type="text" inputmode="decimal" placeholder="harga, +12, -8, +0.3% atau +100p (pip)" autocomplete="off">
       <input id="qmcLvLb" class="xin" type="text" placeholder="label (opsional)" autocomplete="off">
       <button type="button" class="btn ghost qmc-ib" id="qmcLvAdd">＋ Tambah</button>
       <button type="button" class="btn ghost qmc-ib" id="qmcPick" title="Aktifkan lalu klik/tap di chart untuk menaruh level di harga itu">📍 Klik chart</button>
@@ -18084,6 +18180,8 @@ function syncControls() {
   q('qmcCpf').hidden = C.planMode !== 'custom'; q('qmcPick').classList.toggle('on', ST.pick);
   const set = (id, v) => { const e = q(id); if (e && document.activeElement !== e) e.value = v > 0 ? String(v) : ''; }; set('qmcCpE', C.cpE); set('qmcCpS', C.cpS); set('qmcCpT', C.cpT);
   const gi = q('qmcGrid'); if (document.activeElement !== gi) gi.value = C.grid;
+  const pi = q('qmcPip'); if (document.activeElement !== pi) pi.value = C.pip; q('qmcAC').checked = !!C.autoCal; q('qmcScDir').classList.toggle('on', !!C.scDir);
+  const st = q('qmcScT'); if (st && document.activeElement !== st) st.value = ST.api && !isGold(ST.api.Q.sym) ? C.scanP : C.scanT;
 }
 function changed(recalc = true) { save(); syncControls(); if (recalc) { ST.key = ''; ST.cal = null; ST.calKey = ''; } else relevel(); ST.dirty = true; }
 function relevel() { if (!ST.sim) return; try { derive(); paintCards(); } catch (e) { console.error('qmc relevel', e); } ST.dirty = true; }
@@ -18118,10 +18216,16 @@ const num = s => { s = String(s == null ? '' : s).trim(); if (/\d,\d{3}(\.|$)/.t
 [['qmcCpE', 'cpE'], ['qmcCpS', 'cpS'], ['qmcCpT', 'cpT']].forEach(([id, k]) => { q(id).onchange = e => { C[k] = num(e.target.value); changed(false); }; });
 q('qmcTrF').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; C.trf = b.dataset.v; changed(false); paintTrack(); });
 q('qmcTrAuto').onchange = e => { C.trkAuto = e.target.checked; save(); };
+q('qmcPip').onchange = e => { C.pip = clamp(+e.target.value || 0.1, 0.001, 10); SCN.key = ''; changed(false); };
+q('qmcAC').onchange = e => { C.autoCal = e.target.checked; AC.key = ''; changed(false); };
+q('qmcScDir').onclick = () => { C.scDir = !C.scDir; save(); syncControls(); paintScan(); };
+q('qmcScRe').onclick = () => scanLoad(true);
+q('qmcScT').onchange = e => { const v = String(e.target.value || '').split(/[,;\s]+/).map(Number).filter(x => x > 0 && x < 100000).slice(0, 6).join(','); if (!v) { syncControls(); return; } if (ST.api && !isGold(ST.api.Q.sym)) C.scanP = v; else C.scanT = v; SCN.key = ''; SCN.btKey = ''; save(); syncControls(); scanCompute(); };
 
 /* level kustom */
 function parseLv(s, px) {
   s = String(s || '').trim(); if (!s) return null; if (/\d,\d{3}(\.|$)/.test(s)) s = s.replace(/,/g, ''); else s = s.replace(',', '.');
+  const mp = s.match(/^([+-])\s*([0-9]*\.?[0-9]+)\s*(?:pips?|p)$/i); if (mp) { const v = parseFloat(mp[2]) * (C.pip > 0 ? C.pip : 0.1); return mp[1] === '+' ? px + v : px - v; }
   const m = s.match(/^([+-])\s*([0-9]*\.?[0-9]+)\s*(%?)$/); if (m) { const d = parseFloat(m[2]), v = m[3] ? px * d / 100 : d; return m[1] === '+' ? px + v : px - v; }
   const v = parseFloat(s); return v > 0 && /^[0-9]*\.?[0-9]+$/.test(s) ? v : null;
 }
@@ -18133,7 +18237,7 @@ function addCustom(price, label) {
 function setMsg(t) { const m = q('qmcLvMsg'); m.textContent = t || ''; if (t) setTimeout(() => { if (m.textContent === t) m.textContent = ''; }, 4500); }
 q('qmcLvAdd').onclick = () => {
   const api = ST.api; if (!api || !api.Q.px) { setMsg('Data harga belum siap.'); return; } const v = parseLv(q('qmcLvIn').value, api.Q.px);
-  if (!v || v <= 0) { setMsg('Format tidak dikenali. Contoh: 4120.5 · +12 · -8 · +0.3%'); return; }
+  if (!v || v <= 0) { setMsg('Format tidak dikenali. Contoh: 4120.5 · +12 · -8 · +0.3% · +100p'); return; }
   if (addCustom(v, q('qmcLvLb').value)) { q('qmcLvIn').value = ''; q('qmcLvLb').value = ''; }
 };
 q('qmcLvIn').addEventListener('keydown', e => { if (e.key === 'Enter') q('qmcLvAdd').click(); });
@@ -18148,7 +18252,7 @@ function gridList(str) { return String(str || '').split(/[,;\s]+/).map(Number).f
 function levelsFor(S, Q) {
   const px = S.px0, A = S.atr, nh = Math.min(C.hist, Q.c.length), mk = (cls, kind, label, price, ex) => Object.assign({ cls, kind, label, p: price, up: price > px, near: true, id: kind + '|' + price.toFixed(4) }, ex || {});
   const iso = [], zone = [], liq = [], grid = [], gridX = [], key = [], cust = [], plan = [];
-  [0.75, 0.5, 0.25, 0.1].forEach(t => { const u = isoLevel(S, t, true), d = isoLevel(S, t, false); if (u > px) iso.push(mk('iso', 'iso', `Peluang ${Math.round(t * 100)}% ↑`, u, { tgt: t })); if (d < px) iso.push(mk('iso', 'iso', `Peluang ${Math.round(t * 100)}% ↓`, d, { tgt: t })); });
+  [0.75, 0.5, 0.25, 0.1].forEach(t => { const rt = calInv(t, ST.ac), u = isoLevel(S, rt, true), d = isoLevel(S, rt, false); if (u > px) iso.push(mk('iso', 'iso', `Peluang ${Math.round(t * 100)}% ↑`, u, { tgt: t })); if (d < px) iso.push(mk('iso', 'iso', `Peluang ${Math.round(t * 100)}% ↓`, d, { tgt: t })); });
   S.zones.forEach(z => { const near = z.sup ? z.bot : z.top, far = z.sup ? z.top : z.bot, nm = `${z.sup ? 'Supply' : 'Demand'} ${z.tier === 'M' ? 'M' : 'S'}`, cls = z.tier === 'M' ? 'zm' : z.sup ? 'sup' : 'dem';
     zone.push(mk(cls, 'zone', `${nm} · tepi ${z.sup ? 'bawah' : 'atas'} (tahan ${z.hold}%)`, near, { sup: z.sup, hold: z.hold })); zone.push(mk(cls, 'zone', `${nm} · tepi ${z.sup ? 'atas' : 'bawah'} (tembus)`, far, { sup: z.sup, near: false })); });
   ((Q.ana && Q.ana.liq && Q.ana.liq.open) || []).filter(o => o.price > 0).sort((a, b) => Math.abs(a.price - px) - Math.abs(b.price - px)).slice(0, 6).forEach(o => liq.push(mk('liq', 'liq', `${o.type} ${o.kind}`, o.price)));
@@ -18168,7 +18272,9 @@ function derive() {
   if (C.planMode === 'custom') { const e = C.cpE > 0 ? C.cpE : S.px0, sl = C.cpS, tp = C.cpT; if (sl > 0 && tp > 0) { const buy = tp > e; if (buy ? sl < e : sl > e) ST.cplan = evalPlan(S, buy ? 'BUY' : 'SELL', e, sl, tp); else ST.cerr = 'SL harus berada di sisi berlawanan dari TP terhadap entry.'; } else ST.cerr = 'Isi SL dan TP (entry boleh kosong = harga pasar).'; }
   ST.cls = null; const sg = Q.sig;
   if (C.planMode !== 'hide' && sg && sg.plan && sg.plan.tps && sg.plan.tps[0] && ['READY', 'WATCH', 'APPROACH'].includes(sg.state)) { const r = evalPlan(S, sg.plan.side, sg.plan.entry, sg.plan.sl, sg.plan.tps[0].p); if (r) ST.cls = Object.assign(r, { state: sg.state, score: sg.score, grade: sg.grade }); }
-  const L = levelsFor(S, Q); L.show.forEach(l => Object.assign(l, levelStats(S, l.p))); L.extra.forEach(l => { l.pt = touch(S, l.p); }); ST.lv = L.show; ST.lvExtra = L.extra;
+  ST.ac = getAC(); const L = levelsFor(S, Q);
+  L.show.forEach(l => { Object.assign(l, levelStats(S, l.p)); l.pr = l.pt; if (ST.ac && ST.ac.on) { l.pt = calP(l.pt, ST.ac); l.p1 = calP(l.p1, ST.ac); l.p2 = calP(l.p2, ST.ac); } });
+  L.extra.forEach(l => { l.pt = touch(S, l.p); l.pr = l.pt; }); ST.lv = L.show; ST.lvExtra = L.extra;
 }
 
 /* ---------- hitung ---------- */
@@ -18191,11 +18297,100 @@ function compute() {
   paintCards(); ST.dirty = true;
 }
 
+/* ---------- pip, kalibrasi otomatis, pemindai multi-horizon ---------- */
+const pipOf = sym => isGold(sym) ? (C.pip > 0 ? C.pip : 0.1) : 0;
+function distTxt(d, px, sym) { const pp = pipOf(sym); return pp ? `${Math.round(d / pp).toLocaleString('id-ID')} pip` : `${(d / px * 100).toFixed(2)}%`; }
+function weekendNote(sym) {
+  if (!isGold(sym)) return ''; const d = new Date(), dow = d.getUTCDay(), h = d.getUTCHours(), closed = dow === 6 || (dow === 0 && h < 22) || (dow === 5 && h >= 22);
+  return closed ? 'Akhir pekan: pasar emas global tutup, volatilitas sangat rendah. Lonjakan saat pembukaan (Minggu 22:00 UTC = Senin 05:00 WIB) tidak bisa diprediksi dari data akhir pekan; model hanya memperkirakannya lewat pola jam-per-minggu dari 42 hari terakhir.' : '';
+}
+/* Platt scaling: logit(p') = a + b·logit(p), dilatih dari level yang sudah dinilai di tracker (ridge ke identitas) */
+const AC = { key: '', v: null };
+const logit = p => { p = clamp(p, 0.002, 0.998); return Math.log(p / (1 - p)); };
+const calP = (p, ac) => (!ac || !ac.on) ? p : 1 / (1 + Math.exp(-(ac.a + ac.b * logit(p))));
+const calInv = (p, ac) => (!ac || !ac.on) ? p : clamp(1 / (1 + Math.exp(-((logit(p) - ac.a) / ac.b))), 0.002, 0.998);
+function getAC() {
+  const api = ST.api; if (!api || !C.autoCal) return null; const sym = api.Q.sym, tf = api.Q.tf, res = TR.snaps.filter(s => s.r && s.s === sym && s.f === tf), key = sym + '|' + tf + '|' + res.length;
+  if (AC.key === key && AC.v) return AC.v; AC.key = key;
+  const xs = [], ys = []; res.forEach(s => s.L.forEach((l, i) => { xs.push(logit(l[1])); ys.push(s.r.h[i] ? 1 : 0); })); const n = xs.length;
+  if (n < 120 || res.length < 4) return AC.v = { on: false, n, snaps: res.length };
+  let a = 0, b = 1; const lam = 40;
+  for (let it = 0; it < 60; it++) {
+    let ga = lam * a, gb = lam * (b - 1), Haa = lam, Hab = 0, Hbb = lam;
+    for (let i = 0; i < n; i++) { const p = 1 / (1 + Math.exp(-(a + b * xs[i]))), w = p * (1 - p) + 1e-9, e = p - ys[i]; ga += e; gb += e * xs[i]; Haa += w; Hab += w * xs[i]; Hbb += w * xs[i] * xs[i]; }
+    const det = Haa * Hbb - Hab * Hab; if (!(Math.abs(det) > 1e-12)) break; const da = (Hbb * ga - Hab * gb) / det, db = (-Hab * ga + Haa * gb) / det; a -= da; b -= db; if (Math.abs(da) + Math.abs(db) < 1e-7) break;
+  }
+  return AC.v = { on: true, a: clamp(a, -1.5, 1.5), b: clamp(b, 0.3, 1.5), n, snaps: res.length };
+}
+
+/* Pemindai: simulasi pada candle M15 (≤12 jam) dan H1 (24–48 jam), pola volatilitas jam-per-minggu, uji historis */
+const SCN = { sym: '', k15: null, k1h: null, how: null, at: 0, loading: false, err: '', res: null, key: '', calcAt: 0, bt: null, btKey: '', btBusy: false };
+const SC_COLS = [['30 mnt', 'A', 2], ['1 jam', 'A', 4], ['2 jam', 'A', 8], ['4 jam', 'A', 16], ['8 jam', 'A', 32], ['12 jam', 'A', 48], ['24 jam', 'B', 24], ['48 jam', 'B', 48]];
+const SC_A = SC_COLS.filter(c => c[1] === 'A').map(c => c[2]), SC_B = SC_COLS.filter(c => c[1] === 'B').map(c => c[2]);
+const toC = (rows, ofs) => rows.map(k => ({ t: +k[0], o: +k[1] + ofs, h: +k[2] + ofs, l: +k[3] + ofs, c: +k[4] + ofs, v: +k[5], tb: +k[9] }));
+async function fjs(url) { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 12000); try { const r = await fetch(url, { signal: ac.signal }); return await r.json(); } finally { clearTimeout(tm); } }
+async function getKl(api, itv) {
+  const sym = api.Q.sym, first = api.Q.host === 'spot' ? 'spot' : 'fut', order = [first, first === 'fut' ? 'spot' : 'fut'], base = { fut: 'https://fapi.binance.com/fapi/v1/', spot: 'https://api.binance.com/api/v3/' }; let last;
+  for (const h of order) { try { const d = await fjs(`${base[h]}klines?symbol=${sym}&interval=${itv}&limit=1000`); if (Array.isArray(d) && d.length > 100) return d; last = new Error((d && d.msg) || 'respon tidak valid'); } catch (e) { last = e; } }
+  throw last || new Error('gagal memuat');
+}
+async function scanLoad(force) {
+  const api = ST.api; if (!api || SCN.loading) return; if (!force && SCN.sym === api.Q.sym && Date.now() - SCN.at < 300000) return;
+  SCN.loading = true; paintScan();
+  try {
+    const sym = api.Q.sym, [a, b] = await Promise.all([getKl(api, '15m'), getKl(api, '1h')]); if (!ST.api || ST.api.Q.sym !== sym) return;
+    SCN.sym = sym; SCN.k15 = a; SCN.k1h = b; SCN.at = Date.now(); SCN.err = ''; SCN.key = ''; SCN.btKey = ''; SCN.how = buildHow(b.slice(0, -1).map(k => ({ t: +k[0], c: +k[4] })));
+  } catch (e) { SCN.err = String((e && e.message) || e); SCN.at = Date.now() - 240000; /* coba lagi ±1 menit */ }
+  finally { SCN.loading = false; scanCompute(); paintScan(); }
+}
+function scanTargets(api) {
+  const px = api.Q.px, gold = isGold(api.Q.sym), pp = pipOf(api.Q.sym), raw = String(gold ? C.scanT : C.scanP).split(/[,;\s]+/).map(Number).filter(x => x > 0).slice(0, 6);
+  return raw.map(v => gold ? { v, T: v * pp, lab: v + ' pip', sub: '$' + (v * pp).toFixed(v * pp >= 10 ? 0 : 1) } : { v, T: px * v / 100, lab: v + '%', sub: '$' + (px * v / 100).toFixed(2) });
+}
+function scanCompute() {
+  const api = ST.api; if (!api || !SCN.k15 || !SCN.k1h || SCN.sym !== api.Q.sym || !(api.Q.px > 0)) return;
+  const ofs = api.Q.ofs || 0, now = Date.now(), tg = scanTargets(api); if (!tg.length) return;
+  const l15 = SCN.k15[SCN.k15.length - 2][0], l1h = SCN.k1h[SCN.k1h.length - 2][0];
+  const key = [SCN.sym, l15, l1h, C.vol, C.bias, C.sess ? 1 : 0, C.pip, tg.map(t => t.v).join(','), Math.round(ofs * 100), SCN.how ? 1 : 0].join('|');
+  if (key === SCN.key && now - SCN.calcAt < 30000) return;
+  const pq = { px: api.Q.px, emaN: 50, str: api.Q.str }, o = { N: ML ? 800 : 2000, bias: C.bias, vol: C.vol, sess: C.sess, how: SCN.how, seed: (l15 / 1000 | 0) ^ 0x51ed27 };
+  const PA = prep(Object.assign({ c: toC(SCN.k15, ofs) }, pq), o), PB = prep(Object.assign({ c: toC(SCN.k1h, ofs) }, pq), o); if (!PA || !PB) { SCN.err = 'Data TF besar belum cukup.'; return; }
+  const oA = Object.assign({ H: 48 }, o), oB = Object.assign({ H: 48 }, o), ScA = simulateScan(PA, oA, SC_A), ScB = simulateScan(PB, oB, SC_B);
+  const rows = tg.map(t => { const a = scanProb(ScA, t.T), b = scanProb(ScB, t.T); return { t, up: [...a.up, ...b.up], dn: [...a.dn, ...b.dn], any: [...a.any, ...b.any] }; });
+  SCN.res = { rows, px: api.Q.px, sigA: PA.sig0, sigB: PB.sig0, atrA: PA.atr, nA: PA.m, nB: PB.m, how: !!SCN.how, bias: PB.bias, t: now }; SCN.key = key; SCN.calcAt = now; SCN.err = '';
+  const bk = [SCN.sym, l15, l1h, C.vol, C.sess ? 1 : 0, tg.map(t => t.T.toFixed(3)).join(','), SCN.how ? 1 : 0].join('#');
+  if (bk !== SCN.btKey && !SCN.btBusy) { SCN.btKey = bk; SCN.btBusy = true; SCN.bt = null; setTimeout(() => { try { const Ts = tg.map(t => t.T), bA = backtestScan(PA, oA, SC_A, Ts), bB = backtestScan(PB, oB, SC_B, Ts); SCN.bt = bA || bB ? { A: bA, B: bB } : null; } catch (e) { console.error('qmc bt', e); } SCN.btBusy = false; paintScan(); }, 80); }
+  paintScan();
+}
+function paintScan() {
+  const el = q('qmcSc'); if (!el) return; const api = ST.api; if (!api) return; const sym = api.Q.sym, gold = isGold(sym);
+  q('qmcScTL').textContent = gold ? 'Target (pip, pisah koma)' : 'Target (% harga, pisah koma)';
+  if (!SCN.res || SCN.sym !== sym) { setH(el, `<div class="qmc-sub">${SCN.loading ? 'Memuat candle M15 &amp; H1 dari Binance…' : SCN.err ? 'Gagal memuat data TF besar: ' + esc(SCN.err) + ' — mencoba lagi otomatis.' : 'Menunggu data…'}</div>`); return; }
+  const R = SCN.res, bt = SCN.bt, A = R.atrA, wk = weekendNote(sym), n1 = SC_A.length;
+  const mapc = SC_COLS.map((c, i) => ({ layer: c[1], k: c[1] === 'A' ? SC_COLS.slice(0, i).filter(d => d[1] === 'A').length : SC_COLS.slice(0, i).filter(d => d[1] === 'B').length }));
+  const hist = (kind, ti, ci) => { if (!bt) return null; const m = mapc[ci], b = m.layer === 'A' ? bt.A : bt.B; return b ? b.ob[kind][ti][m.k] : null; };
+  const cell = (p, h, kind) => `<span class="qmc-hc ${kind}" style="--p:${Math.round(clamp(p, 0, 1) * 72)}%">${pc(p)}${h != null ? `<small class="${Math.abs(p - h) > 0.12 ? 'dv' : ''}">nyata ${pc(h)}</small>` : ''}</span>`;
+  let grid = `<div class="qmc-sg"><span class="qmc-sh">Target</span>${SC_COLS.map(c => `<span class="qmc-sh">${c[0]}</span>`).join('')}`;
+  R.rows.forEach((r, ti) => {
+    const sub = `${r.t.sub} · ${(r.t.T / A).toFixed(1)} ATR M15`, lab = (k, t) => `<span class="qmc-sl"><b>${t}</b><small>${sub}</small></span>`;
+    grid += lab('any', `${r.t.lab} <em>↕ salah satu</em>`) + r.any.map((p, ci) => cell(p, hist('any', ti, ci), 'any')).join('');
+    if (C.scDir) { grid += lab('up', `${r.t.lab} <em class="pos">↑ naik</em>`) + r.up.map((p, ci) => cell(p, hist('up', ti, ci), 'up')).join(''); grid += lab('dn', `${r.t.lab} <em class="neg">↓ turun</em>`) + r.dn.map((p, ci) => cell(p, hist('dn', ti, ci), 'dn')).join(''); }
+  }); grid += '</div>';
+  const key = R.rows.find(r => r.t.v === 100) || R.rows[Math.min(1, R.rows.length - 1)], ix = [1, 3, 5, 6];
+  const t50 = R.rows.map(r => { const i = r.any.findIndex(p => p >= 0.5); return `<span class="qmc-kd"><b>${r.t.lab}</b> 50% dalam ${i < 0 ? '&gt; 48 jam' : SC_COLS[i][0]}</span>`; }).join('');
+  let ev = ''; if (bt) { let sp = 0, so = 0, nn = 0, nW = 0; ['A', 'B'].forEach(L => { const b = bt[L]; if (!b) return; nW = Math.max(nW, b.n); b.pr.any.forEach((row, ti) => row.forEach((p, k) => { sp += p; so += b.ob.any[ti][k]; nn++; })); }); if (nn) ev = `Uji historis walk-forward (model sama dijalankan mundur pada ${bt.A ? bt.A.n : 0} titik M15 ≈ 10 hari &amp; ${bt.B ? bt.B.n : 0} titik H1 ≈ 42 hari): rata-rata prediksi <b>${pc(sp / nn)}</b> vs frekuensi nyata <b>${pc(so / nn)}</b> — ${Math.abs(sp - so) / nn <= 0.04 ? '✓ sejalan' : sp > so ? '⚠ model cenderung optimis (peluang terlalu tinggi)' : '⚠ model cenderung pesimis (peluang terlalu rendah)'}. Sel bertanda oranye = prediksi vs nyata berselisih &gt; 12 poin.`; } else ev = SCN.btBusy || !bt ? 'Uji historis sedang dihitung…' : '';
+  setH(el, `${wk ? `<div class="qmc-warn">⏸ ${esc(wk)}</div>` : ''}<div class="qmc-sub">Peluang <b>harga menyentuh ±${key.t.lab}</b> (termasuk wick) dari harga sekarang <b>${f2(R.px)}</b>: ${ix.map(i => `${SC_COLS[i][0]} <b>${pc(key.any[i])}</b>`).join(' · ')} <span class="qmc-sdim">(salah satu arah)</span></div>
+    <div class="qmc-tw">${grid}</div><div class="qmc-kds">${t50}</div>
+    <div class="qmc-sub">${ev}</div>
+    <div class="qmc-sub qmc-sdim">Data: ${R.nA} candle M15 &amp; ${R.nB} candle H1 · σ M15 ${pc(R.sigA, 3)}/candle · σ H1 ${pc(SCN.res.sigB, 3)}/jam · ${R.how ? 'pola volatilitas jam-per-minggu aktif' : 'pola jam-per-minggu belum tersedia'} · bias data ${sgn(R.bias)}. Kolom 30 mnt–12 jam memakai M15, 24–48 jam memakai H1. Berita high-impact tidak dimodelkan.</div>`);
+}
+setInterval(() => { if (C.mode !== 'mc' || !VIEW.classList.contains('active') || document.hidden) return; try { scanLoad(false); scanCompute(); } catch (e) { console.error('qmc scan', e); } }, 5000);
+
 /* ---------- Before / After tracker ---------- */
 const KC = { iso: 0, sup: 1, dem: 1, zm: 1, liq: 2, grid: 3, key: 4, custom: 5, plen: 6, plsl: 6, pltp: 6 };
 function trackLog(S, P, Q, force) {
   const live = Q.c[Q.c.length - 1], dup = TR.snaps.some(s => s.s === Q.sym && s.f === Q.tf && s.H === S.H && s.t0 === S.t0); if (dup) return false;
-  const L = []; ST.lv.concat(ST.lvExtra).forEach(l => { if (!(l.pt >= 0)) return; if (l.p > S.px0 ? l.p <= live.h : l.p >= live.l) return; /* sudah tersentuh di candle berjalan sebelum prediksi */ L.push([+l.p.toFixed(5), +l.pt.toFixed(3), KC[l.cls] == null ? 3 : KC[l.cls]]); });
+  const L = []; ST.lv.concat(ST.lvExtra).forEach(l => { if (!(l.pt >= 0)) return; if (l.p > S.px0 ? l.p <= live.h : l.p >= live.l) return; /* sudah tersentuh di candle berjalan sebelum prediksi */ L.push([+l.p.toFixed(5), +(l.pr != null ? l.pr : l.pt).toFixed(3), KC[l.cls] == null ? 3 : KC[l.cls]]); });
   if (!L.length) return false; const H = S.H;
   TR.snaps.push({ s: Q.sym, f: Q.tf, H, dt: S.dt, t0: S.t0, ts: Date.now(), px: S.px0, a: S.atr, ofs: Q.ofs || 0, b: [S.p05[H], S.p25[H], S.p50[H], S.p75[H], S.p95[H]].map(v => +v.toFixed(5)), u: +S.pUp[H].toFixed(3), L, r: null });
   if (TR.snaps.length > 300) { const i = TR.snaps.findIndex(s => s.r); TR.snaps.splice(i >= 0 ? i : 0, 1); } saveTR(); return true;
@@ -18261,7 +18456,7 @@ function paintCards() {
   /* KPI */
   const cand = ST.lv.filter(l => l.near && ['zone', 'liq', 'custom', 'key', 'plan'].includes(l.kind)), pool = cand.length ? cand : ST.lv;
   const upL = pool.filter(l => l.up).sort((a, b) => a.p - b.p)[0], dnL = pool.filter(l => !l.up).sort((a, b) => b.p - a.p)[0];
-  const lvK = (t, l, cl) => [t, l ? f2(l.p) : '—', l ? `${l.label} · sentuh <b>${pc(l.pt)}</b> · ${(Math.abs(l.p - px) / A).toFixed(1)} ATR` : 'tidak ada level aktif', cl];
+  const lvK = (t, l, cl) => [t, l ? f2(l.p) : '—', l ? `${l.label} · sentuh <b>${pc(l.pt)}</b> · ${(Math.abs(l.p - px) / A).toFixed(1)} ATR · ${distTxt(Math.abs(l.p - px), px, Q.sym)}` : 'tidak ada level aktif', cl];
   const kp = [
     ['Harga sekarang', f2(px), `${Q.sym} · ${Q.tf} · ATR ${f2(A)}`, ''],
     [`Ekspektasi +${H} candle`, f2(med), `median · ${sgn(mdA)} ATR (${sgn((med / px - 1) * 100)}%) · ≈ ${durTxt(H * S.dt)}`, dcls],
@@ -18276,10 +18471,13 @@ function paintCards() {
   const lv = ST.lv.slice().sort((a, b) => b.p - a.p); let rowsH = '', shown = false;
   const nowRow = `<div class="qmc-now"><span>▶ Harga sekarang</span><b>${f2(px)}</b></div>`;
   lv.forEach(l => { if (!shown && l.p < px) { rowsH += nowRow; shown = true; }
-    rowsH += `<div class="qmc-r qmc-r8 ${ST.hl === l.id ? 'hl' : ''}" data-id="${esc(l.id)}"><span class="qmc-lbl" title="${esc(l.label)}"><i class="qmc-dot d-${DOT[l.cls] || 'grid'}"></i>${esc(l.label)}</span><b>${f2(l.p)}</b><span>${l.up ? '+' : '−'}${(Math.abs(l.p - px) / A).toFixed(2)} ATR</span><span>${pc(l.p1)}</span><span>${pc(l.p2)}</span><span class="qmc-pb"><i style="--w:${(l.pt * 100).toFixed(0)}%"></i><em>${pc(l.pt)}</em></span><span>${l.tMed ? `+${l.tMed}c · ${durTxt(l.tMed * S.dt)}` : '—'}</span><span>${pc(l.pClose)}</span></div>`; });
+    rowsH += `<div class="qmc-r qmc-r8 ${ST.hl === l.id ? 'hl' : ''}" data-id="${esc(l.id)}"><span class="qmc-lbl" title="${esc(l.label)}"><i class="qmc-dot d-${DOT[l.cls] || 'grid'}"></i>${esc(l.label)}</span><b>${f2(l.p)}</b><span>${l.up ? '+' : '−'}${(Math.abs(l.p - px) / A).toFixed(2)} ATR<small>${distTxt(Math.abs(l.p - px), px, Q.sym)}</small></span><span>${pc(l.p1)}</span><span>${pc(l.p2)}</span><span class="qmc-pb"><i style="--w:${(l.pt * 100).toFixed(0)}%"></i><em>${pc(l.pt)}</em></span><span>${l.tMed ? `+${l.tMed}c · ${durTxt(l.tMed * S.dt)}` : '—'}</span><span>${pc(l.pClose)}</span></div>`; });
   if (!shown) rowsH += nowRow;
-  q('qmcLvSub').textContent = `· dalam +${H} candle (≈ ${durTxt(H * S.dt)}) · ${lv.length} level · klik baris untuk menyorot di chart`;
-  setH(q('qmcLv'), lv.length ? `<div class="qmc-tw"><div class="qmc-r qmc-r8 qmc-th"><span>Level</span><span>Harga</span><span>Jarak</span><span>Sentuh +${k1}c</span><span>Sentuh +${k2}c</span><span>Sentuh +${H}c</span><span>Median waktu</span><span>Close lewat</span></div>${rowsH}</div><div class="qmc-sub">Sentuh = peluang harga menyentuh level (termasuk wick). Median waktu = kapan biasanya tersentuh bila memang tersentuh. Close lewat = peluang candle <i>ditutup</i> melewati level di akhir horizon.</div>` : `<div class="qmc-sub">Tidak ada level yang dipilih. Aktifkan salah satu level di “Level &amp; rencana yang digambar”.</div>`);
+  let sh2 = 0; for (let t = 1; t <= H; t++) sh2 += S.sigPath[t] * S.sigPath[t]; const sigH = Math.sqrt(sh2) * px, pp = pipOf(Q.sym), ac = ST.ac;
+  const hint = pp ? ` · 1σ horizon ≈ ${distTxt(sigH, px, Q.sym)} (100 pip = ${(100 * pp / sigH).toFixed(1)}σ)` : ` · 1σ horizon ≈ ${distTxt(sigH, px, Q.sym)}`;
+  const acs = !C.autoCal ? '' : ac && ac.on ? ` · kalibrasi otomatis AKTIF (n=${ac.n})` : ` · kalibrasi otomatis menunggu data (${ac ? ac.n : 0}/120 level)`;
+  q('qmcLvSub').textContent = `· dalam +${H} candle (≈ ${durTxt(H * S.dt)})${hint}${acs} · ${lv.length} level`;
+  setH(q('qmcLv'), lv.length ? `<div class="qmc-tw"><div class="qmc-r qmc-r8 qmc-th"><span>Level</span><span>Harga</span><span>Jarak</span><span>Sentuh +${k1}c</span><span>Sentuh +${k2}c</span><span>Sentuh +${H}c</span><span>Median waktu</span><span>Close lewat</span></div>${rowsH}</div>${pp && 100 * pp > 4 * sigH ? `<div class="qmc-sub" style="color:var(--amber)">⚠ Horizon ${H} candle (≈ ${durTxt(H * S.dt)}) terlalu pendek untuk 100 pip (= ${(100 * pp / sigH).toFixed(1)}σ). Gunakan <b>Pemindai peluang pips</b> di atas atau horizon yang lebih panjang.</div>` : ''}<div class="qmc-sub">Sentuh = peluang harga menyentuh level (termasuk wick). Median waktu = kapan biasanya tersentuh bila memang tersentuh. Close lewat = peluang candle <i>ditutup</i> melewati level di akhir horizon.</div>` : `<div class="qmc-sub">Tidak ada level yang dipilih. Aktifkan salah satu level di “Level &amp; rencana yang digambar”.</div>`);
 
   /* arah & rencana */
   const cm = P.comp, why = [];
@@ -18306,7 +18504,7 @@ function paintCards() {
   const cb = (v, nom) => { const d = v - nom; return `${pc(v)} <small class="${Math.abs(d) <= .07 ? 'pos' : 'neg'}">(target ${pc(nom)})</small>`; };
   const calTxt = cal === undefined ? '<div class="qmc-sub">Menghitung uji historis…</div>' : !cal ? '<div class="qmc-sub">Uji historis belum bisa dihitung (candle kurang untuk horizon ini).</div>' :
     `<div class="qmc-kv">${g('Uji walk-forward', cal.n + ' titik')}${g('Pita 50% tercakup', cb(cal.c50, .5))}${g('Pita 90% tercakup', cb(cal.c90, .9))}${g('Arah bias benar (|bias| ≥ 0,35)', cal.dir == null ? '—' : `${pc(cal.dir)} <small>(n=${cal.dn}, naik ${pc(cal.base)})</small>`)}</div><div class="qmc-sub">${cal.c90 < .82 ? '⚠ Pita 90% sering terlampaui di data historis — model cenderung meremehkan risiko; naikkan skala volatilitas.' : cal.c90 > .97 ? 'Pita 90% terlalu lebar di data historis — boleh turunkan skala volatilitas.' : '✓ Pita probabilitas cukup terkalibrasi pada data historis pair ini.'} ${cal.dn && cal.dn < 30 ? 'Sampel arah masih kecil — jangan terlalu dipercaya.' : ''}</div>`;
-  setH(q('qmcData'), `<div class="qmc-datag"><div><div class="qmc-kv">${g('Candle terpakai', P.m + ' (' + Q.tf + ')')}${g('σ model / σ jangka panjang', `${pc(P.sig0, 3)} / ${pc(P.sLR, 3)}`)}${g('Skew · kurtosis residu', `${sgn(P.sk)} · ${sgn(P.ku, 1)}`)}${g('Simulasi · horizon', `${S.N.toLocaleString('id-ID')} · ${H} candle`)}${g('Pola sesi', P.smOk ? `Asia ×${P.sm[0].toFixed(2)} · LDN ×${P.sm[1].toFixed(2)} · NY ×${P.sm[2].toFixed(2)}` : 'tidak dipakai (TF besar / data kurang)')}${g('Zona dalam simulasi', S.zones.length ? S.zones.length + (C.zone ? '' : ' (dimatikan)') : '0')}</div>
+  setH(q('qmcData'), `<div class="qmc-datag"><div><div class="qmc-kv">${g('Candle terpakai', P.m + ' (' + Q.tf + ')')}${g('σ model / σ jangka panjang', `${pc(P.sig0, 3)} / ${pc(P.sLR, 3)}`)}${g('Skew · kurtosis residu', `${sgn(P.sk)} · ${sgn(P.ku, 1)}`)}${g('Simulasi · horizon', `${S.N.toLocaleString('id-ID')} · ${H} candle`)}${g('Pola sesi', P.smOk ? `Asia ×${P.sm[0].toFixed(2)} · LDN ×${P.sm[1].toFixed(2)} · NY ×${P.sm[2].toFixed(2)}` : 'tidak dipakai (TF besar / data kurang)')}${g('Zona dalam simulasi', S.zones.length ? S.zones.length + (C.zone ? '' : ' (dimatikan)') : '0')}${g('Kalibrasi otomatis', !C.autoCal ? 'mati' : ST.ac && ST.ac.on ? `aktif · a=${ST.ac.a.toFixed(2)} · b=${ST.ac.b.toFixed(2)} (n=${ST.ac.n})` : `menunggu data (${ST.ac ? ST.ac.n : 0}/120 level)`)}${g('Pola volatilitas', SCN.how ? 'jam-per-minggu (H1 42 hari)' : P.smOk ? 'sesi Asia/London/NY' : 'tidak dipakai')}</div>
     <div class="qmc-sub">Komponen bias (−1 … +1)</div>
     <div class="qmc-bi"><span>${cm.hasStr ? 'Tekanan buyer/seller' : 'Taker candle'}</span>${bar(cm.press)}<b>${sgn(cm.press)}</b></div>
     <div class="qmc-bi"><span>Tren vs EMA</span>${bar(cm.trend)}<b>${sgn(cm.trend)}</b></div>
@@ -18329,6 +18527,7 @@ function paintHead() {
   let st = 'wait', tx = '◌ Memuat…'; if (Q.err) { st = 'bad'; tx = '✕ Gagal memuat'; } else if (Q.stale) { st = 'warn'; tx = '◐ Feed senyap'; } else if (Q.wsOk && Date.now() - (Q.lastMsg || 0) < 15000) { st = 'ok'; tx = '● Live'; } else if (Q.c && Q.c.length) { st = 'warn'; tx = '◐ Polling'; }
   if (l.className !== 'qmc-live ' + st) l.className = 'qmc-live ' + st; if (l.textContent !== tx) l.textContent = tx;
   q('qmcTf').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === Q.tf));
+  const wk = q('qmcWk'), wn = weekendNote(Q.sym); if (wk) { wk.hidden = !wn; if (wn && wk.textContent !== '⏸ Akhir pekan — pasar emas tutup') { wk.textContent = '⏸ Akhir pekan — pasar emas tutup'; wk.title = wn; } }
   BAR.querySelectorAll('#qmcPair button').forEach(x => { const inst = instFor(x.dataset.v), s = inst ? inst.Q.sym : ''; const sm = x.querySelector('small'); if (sm && sm.textContent !== s) sm.textContent = s; });
 }
 
