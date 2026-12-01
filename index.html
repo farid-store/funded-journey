@@ -6214,6 +6214,73 @@ html[data-theme="soft"] .qd-dualwrap canvas,html[data-theme="soft"] .qd-fo canva
 .qmc-rxc i{font-style:normal;font-weight:800}
 .qmc-rxc i.pos{color:var(--green)}.qmc-rxc i.neg{color:var(--red)}
 @media (max-width:820px){.qmc-meter{flex:1 1 100%}}
+
+/* --- v6: layout proporsional (ringkasan, meter, peta tujuan) --- */
+.qmc-sum{padding:16px}
+.qmc-sm-top{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px 18px;align-items:stretch}
+.qmc-sm-lh{display:flex;gap:14px;align-items:center;min-width:0;flex:none;padding:2px 0}
+.qmc-sm-head{min-width:0}
+.qmc-meter{flex:none;width:auto;max-width:none;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.qmc-mt{display:flex;flex-direction:column;gap:1px}
+.qmc-mt span{flex:none;font:700 9.5px var(--fm);letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.qmc-mv{display:flex;align-items:baseline;gap:9px}
+.qmc-mt b{min-width:0;text-align:left;font:800 30px/1.1 var(--fh);color:var(--text)}
+.qmc-mt em{font:700 12px var(--fm);font-style:normal;color:var(--amber)}
+.qmc-mbar{margin:7px 0 6px}
+.qmc-rx{margin:12px 0 0;padding:9px 12px;border:1px dashed var(--line2);border-radius:10px;background:color-mix(in srgb,var(--surface2) 70%,transparent);display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+.qmc-rxh{flex:0 0 auto}
+.qmc-rxl{display:flex;flex-direction:row;flex-wrap:wrap;gap:4px 18px;margin:0;flex:1 1 320px}
+.qmc-rxn{flex:1 1 100%;font:600 10.5px var(--fm);color:var(--faint)}
+.qmc-sm-bar{margin:12px 0 4px}
+.qmc-sm-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:6px 24px;align-items:start;margin-top:6px}
+.qmc-sm-col{min-width:0}
+.qmc-sm-t2{margin:12px 0 7px}
+.qmc-sm-col>.qmc-sm-t2:first-child{margin-top:8px}
+.qmc-lad{grid-template-columns:minmax(118px,1.25fr) 82px 66px minmax(64px,1fr) 118px;gap:10px;min-width:0;padding:7px 4px}
+.qmc-lad.now{min-width:0}
+.qmc-lad-p{white-space:nowrap}
+.qmc-lad-p em{display:inline}
+.qmc-ladw{overflow-x:auto}
+.qmc-sm-say{margin:2px 0 0;padding-left:17px}
+.qmc-sm-say li{margin-bottom:3px}
+.qmc-sm-trust{flex-direction:column;align-items:flex-start;gap:5px}
+.qmc-sm-trust .qmc-tr{display:block;width:100%}
+@media (max-width:1100px){.qmc-sm-top{grid-template-columns:minmax(0,1fr) 300px}.qmc-sm-grid{grid-template-columns:1fr}.qmc-sm-col>.qmc-sm-t2:first-child{margin-top:12px}}
+@media (max-width:820px){.qmc-sm-top{grid-template-columns:1fr}.qmc-meter{width:100%}.qmc-lad{grid-template-columns:minmax(104px,1.2fr) 74px 58px minmax(54px,.9fr) 104px;font-size:11px;gap:8px}.qmc-rx{padding:8px 10px}}
+
+/* --- v7: baris peta tujuan 3 kolom (label+harga | bar | persen+kata) --- */
+.qmc-lad{grid-template-columns:minmax(150px,1.3fr) minmax(70px,1fr) 104px;gap:12px;align-items:center;padding:6px 4px}
+.qmc-lad-l{display:flex;flex-direction:column;gap:1px;min-width:0;font:700 11.5px var(--fm)}
+.qmc-lad-l small{font:600 10.5px var(--fm);color:var(--muted)}
+.qmc-lad-l small b{color:var(--text)}
+.qmc-lad-p{display:flex;flex-direction:column;align-items:flex-end;gap:0;white-space:nowrap;text-align:right}
+.qmc-lad-p b{font:800 13px var(--fm);color:var(--text)}
+.qmc-lad-p em{font:600 10px var(--fm);font-style:normal;color:var(--muted);margin:0}
+.qmc-lad.now{display:flex;padding:5px 10px}
+@media (max-width:820px){.qmc-lad{grid-template-columns:minmax(120px,1.2fr) minmax(48px,.8fr) 92px;gap:8px}}
+
+.qmc-lad{grid-template-columns:minmax(138px,.85fr) minmax(80px,1.5fr) 104px}
+@media (max-width:820px){.qmc-lad{grid-template-columns:minmax(116px,1fr) minmax(48px,1fr) 92px}}
+
+/* --- v8: perapian mobile --- */
+.qmc-bs{display:none}
+.qmc-rxh small{display:inline-block;max-width:100%;overflow-wrap:anywhere}
+.qmc-rx,.qmc-rxl,.qmc-rxc{min-width:0;overflow-wrap:anywhere}
+.qmc-sm-bar i b{font-weight:800}
+@media (max-width:820px){
+  .qmc-bl{display:none}.qmc-bs{display:inline}
+  .qmc-sm-arrow{width:44px;height:44px;font-size:24px;border-radius:12px}
+  .qmc-sm-lh{gap:10px}
+  .qmc-rxh{flex:1 1 100%}.qmc-rxl{flex:1 1 100%;flex-direction:column;gap:3px}
+  .qmc-lad{grid-template-columns:minmax(126px,1.1fr) minmax(44px,.9fr) 88px}
+  .qmc-sm-t{font-size:15.5px}
+}
+
+/* --- v9: input tidak melebar berlebihan --- */
+.qmc-lvrow>.qmc-dr{max-width:320px}
+.qmc-cpf>.qmc-dr{max-width:220px}
+.qmc-scin{max-width:260px}
+.qmc-lvrow.qmc-add>input{max-width:none}
 </style>
 
 </head>
@@ -18180,12 +18247,12 @@ PANEL.innerHTML = `
   <div class="qmc-sm-top">
     <div class="qmc-sm-lh" id="qmcSumTop"></div>
     <div class="qmc-meter" id="qmcMeter" data-lv="lo">
-      <div class="qmc-mt"><span id="qmcMtK">Keyakinan arah</span><b id="qmcMtP">—</b><em id="qmcMtW"></em></div>
+      <div class="qmc-mt"><span id="qmcMtK">Keyakinan arah</span><div class="qmc-mv"><b id="qmcMtP">—</b><em id="qmcMtW"></em></div></div>
       <div class="qmc-mbar" title="Indeks gabungan: simulasi Monte Carlo + perilaku zona (respect/break) + rapor tebakan"><i id="qmcMtF" style="--w:0%"></i><u></u><u></u></div>
       <div class="qmc-mparts" id="qmcMtParts"></div>
-      <div class="qmc-rx" id="qmcRx"></div>
     </div>
   </div>
+  <div class="qmc-rx" id="qmcRx"></div>
   <div id="qmcSum"></div>
 </section>
 <div class="qmc-kpis qmc-pro" id="qmcK"></div>
@@ -18691,12 +18758,12 @@ function paintMeter() {
   q('qmcMtW').textContent = word; q('qmcMtK').textContent = m.dir === 'flat' ? 'Keyakinan skenario SIDEWAYS' : 'Keyakinan arah ' + (m.dir === 'up' ? 'NAIK' : 'TURUN');
   setH(q('qmcMtParts'), `<span title="Seberapa tegas simulasi Monte Carlo condong ke satu arah">MC ${(m.e1 * 100).toFixed(0)}%</span><span title="Seberapa mendukung perilaku zona SnD/SnR di depan harga">Zona ${(m.e2 * 100).toFixed(0)}%</span><span title="Rapor tebakan arah dari tracker (netral 50% bila belum cukup riwayat)">Rapor ${(m.e3 * 100).toFixed(0)}%</span>${m.evidence ? '' : '<span class="w" title="Riwayat reaksi &amp; tebakan masih sedikit sehingga indeks dibatasi maks 62%">data awal · maks 62%</span>'}${m.why ? `<small>${esc(m.why)}</small>` : ''}`);
   const rx = m.rx, T = rx.T, f = (o, nm) => o.n ? `<span class="qmc-rxc"><b>${nm}</b> respect <i class="${(o.R + o.RF) / o.n >= 0.5 ? 'pos' : 'neg'}">${pc((o.R + o.RF) / o.n)}</i> (${o.R + o.RF}/${o.n}) · FVG ${o.RF} · break ${o.B + o.BI} (IFVG ${o.BI})</span>` : `<span class="qmc-rxc"><b>${nm}</b> belum ada sentuhan</span>`;
-  setH(q('qmcRx'), `<div class="qmc-rxh">🔎 Catatan reaksi live <small>${esc(rx.scope)} · mencatat diam-diam tiap harga menyentuh zona</small></div><div class="qmc-rxl">${f(rx.K.D, 'SnD')}${f(rx.K.R, 'SnR')}<span class="qmc-rxc"><b>Dipantau</b> ${rx.pend} sentuhan menunggu hasil</span></div>${T.n ? '' : '<div class="qmc-sub">Belum ada sentuhan zona yang selesai dinilai. Biarkan halaman terbuka — catatan terkumpul sendiri dan keyakinan akan makin tajam.</div>'}`);
+  setH(q('qmcRx'), `<div class="qmc-rxh">🔎 Catatan reaksi live <small>${esc(rx.scope)} · mencatat diam-diam tiap harga menyentuh zona</small></div><div class="qmc-rxl">${f(rx.K.D, 'SnD')}${f(rx.K.R, 'SnR')}<span class="qmc-rxc"><b>Dipantau</b> ${rx.pend} sentuhan menunggu hasil</span></div>${T.n ? '' : '<div class="qmc-rxn">Belum ada sentuhan zona yang selesai dinilai — biarkan halaman terbuka, catatan terkumpul sendiri dan keyakinan makin tajam.</div>'}`);
 }
 setInterval(() => { if (C.mode === 'mc' && VIEW.classList.contains('active') && !document.hidden) { try { paintMeter(); } catch (e) { console.error('qmc meter', e); } } }, 1000);
 
 /* ---------- Ringkasan sederhana (bahasa awam) ---------- */
-function wordP(p) { return p >= 0.7 ? 'sangat mungkin' : p >= 0.4 ? 'mungkin' : p >= 0.15 ? 'kecil kemungkinan' : 'sangat kecil'; }
+function wordP(p) { return p >= 0.7 ? 'sangat mungkin' : p >= 0.4 ? 'mungkin' : p >= 0.15 ? 'kecil' : 'sangat kecil'; }
 function paintSummary() {
   const el = q('qmcSum'); if (!el) return; const S = ST.sim, api = ST.api;
   if (!S || !api) { setH(q('qmcSumTop'), `<div class="qmc-sm-head"><div class="qmc-sm-k">KESIMPULAN</div><div class="qmc-sm-t">Menunggu data…</div><div class="qmc-sm-s">${esc(ST.msg || '')}</div></div>`); setH(el, ''); return; }
@@ -18712,7 +18779,7 @@ function paintSummary() {
   ST.lv.filter(l => l.kind === 'custom').forEach(l => lad.push({ price: l.p, p: l.pt, up: l.up, lab: l.label || 'Level Anda' }));
   const L = lad.filter(l => Math.abs(l.price - px) > 1e-9).sort((a, b) => b.price - a.price); let rows = '', shown = false;
   const nowR = `<div class="qmc-lad now"><span>▶ Harga sekarang</span><b>${f2(px)}</b></div>`;
-  L.forEach(l => { if (!shown && l.price < px) { rows += nowR; shown = true; } rows += `<div class="qmc-lad ${l.up ? 'u' : 'd'}"><span class="qmc-lad-l">${l.up ? '▲' : '▼'} ${esc(l.lab)}</span><b>${f2(l.price)}</b><span class="qmc-lad-d">${distTxt(Math.abs(l.price - px), px, Q.sym)}</span><span class="qmc-lad-b"><i style="--w:${(clamp(l.p, 0, 1) * 100).toFixed(0)}%"></i></span><span class="qmc-lad-p"><b>${pc(l.p)}</b> <em>${wordP(l.p)}</em></span></div>`; }); if (!shown) rows += nowR;
+  L.forEach(l => { if (!shown && l.price < px) { rows += nowR; shown = true; } rows += `<div class="qmc-lad ${l.up ? 'u' : 'd'}"><span class="qmc-lad-l">${l.up ? '▲' : '▼'} ${esc(l.lab)}<small><b>${f2(l.price)}</b> · ${distTxt(Math.abs(l.price - px), px, Q.sym)}</small></span><span class="qmc-lad-b"><i style="--w:${(clamp(l.p, 0, 1) * 100).toFixed(0)}%"></i></span><span class="qmc-lad-p"><b>${pc(l.p)}</b><em>${wordP(l.p)}</em></span></div>`; }); if (!shown) rows += nowR;
   /* pergerakan besar (pemindai) */
   let big = ''; const R = SCN.res; if (R && SCN.sym === Q.sym) { const r = R.rows.find(x => x.t.v === 100) || R.rows[Math.min(1, R.rows.length - 1)]; if (r) { const ci = SC_COLS.findIndex(c => c[0] === '4 jam'); if (ci >= 0) big = `Gerakan besar: peluang harga menyentuh ±${r.t.lab} dalam 4 jam ≈ <b>${pc(r.any[ci])}</b> (salah satu arah).`; } }
   /* rapor alat */
@@ -18721,11 +18788,17 @@ function paintSummary() {
   const dirTxt = st.dn >= 20 ? (dirProven ? cell('good', `Tebakan arah: ${pc(st.dir)} benar (n=${st.dn}) — mulai terbukti`) : cell(dirBad ? 'bad' : 'warn', `Tebakan arah: ${pc(st.dir)} benar (n=${st.dn}) — belum terbukti, jangan dijadikan satu-satunya dasar`)) : cell('na', `Tebakan arah: belum cukup riwayat (${st.dn}/20)`);
   const bandTxt = st.bn >= 12 ? cell(st.c90 >= 0.8 ? 'good' : 'warn', `Rentang 90% tepat ${pc(st.c90)} (n=${st.bn})`) : cell('na', 'Rentang: menunggu riwayat');
   setH(q('qmcSumTop'), `<div class="qmc-sm-arrow ${dir}">${icon}</div><div class="qmc-sm-head"><div class="qmc-sm-k">KESIMPULAN · ${esc(Q.sym)} · ${dur} ke depan</div><div class="qmc-sm-t">${head}</div><div class="qmc-sm-s">${sub}</div></div>`); paintMeter();
-  setH(el, `<div class="qmc-sm-bar" title="Dari ${S.N.toLocaleString('id-ID')} simulasi"><i class="up" style="width:${(pUp * 100).toFixed(1)}%">${pc(pUp)} berakhir DI ATAS ${f2(px)}</i><i class="dn" style="width:${((1 - pUp) * 100).toFixed(1)}%">${pc(1 - pUp)} DI BAWAH</i></div>
-    <div class="qmc-sm-t2">🗺 Peta tujuan harga <small>— peluang harga <b>menyentuh</b> tiap level dalam ${dur}</small></div><div class="qmc-ladw">${rows}</div>
-    <ul class="qmc-sm-say"><li>Level realistis (peluang 50%): di atas <b>${f2(u50)}</b> (${distTxt(u50 - px, px, Q.sym)}), di bawah <b>${f2(d50)}</b> (${distTxt(px - d50, px, Q.sym)}).</li>${big ? `<li>${big}</li>` : ''}<li>Makin jauh levelnya, makin kecil peluang tersentuh. Ini <b>simulasi ${S.N.toLocaleString('id-ID')} kemungkinan jalur harga</b> dari data pasar terbaru, bukan ramalan pasti.</li></ul>
-    <div class="qmc-sm-t2">🧪 Seberapa bisa dipercaya? <small>— dinilai dari prediksi sebelumnya yang sudah terbukti</small></div><div class="qmc-sm-trust">${lvTxt}${bandTxt}${dirTxt}</div>
-    <div class="qmc-sub">Paling berguna untuk melihat <b>seberapa jauh harga realistis bergerak</b> dan <b>peluang menyentuh level</b> — bukan untuk menebak arah saja. Selalu pasang SL.</div>`);
+  setH(el, `<div class="qmc-sm-bar" title="Dari ${S.N.toLocaleString('id-ID')} simulasi"><i class="up" style="width:${(pUp * 100).toFixed(1)}%"><b>${pc(pUp)}</b>&nbsp;<span class="qmc-bl">berakhir DI ATAS ${f2(px)}</span><span class="qmc-bs">naik</span></i><i class="dn" style="width:${((1 - pUp) * 100).toFixed(1)}%"><b>${pc(1 - pUp)}</b>&nbsp;<span class="qmc-bl">DI BAWAH</span><span class="qmc-bs">turun</span></i></div>
+    <div class="qmc-sm-grid">
+      <div class="qmc-sm-col"><div class="qmc-sm-t2">🗺 Peta tujuan harga <small>peluang <b>menyentuh</b> level dalam ${dur}</small></div><div class="qmc-ladw">${rows}</div></div>
+      <div class="qmc-sm-col">
+        <div class="qmc-sm-t2">💡 Intinya</div>
+        <ul class="qmc-sm-say"><li>Level realistis (peluang 50%): di atas <b>${f2(u50)}</b> (${distTxt(u50 - px, px, Q.sym)}), di bawah <b>${f2(d50)}</b> (${distTxt(px - d50, px, Q.sym)}).</li>${big ? `<li>${big}</li>` : ''}<li>Makin jauh levelnya, makin kecil peluang tersentuh. Ini <b>simulasi ${S.N.toLocaleString('id-ID')} jalur harga</b> dari data pasar terbaru, bukan ramalan pasti.</li></ul>
+        <div class="qmc-sm-t2">🧪 Seberapa bisa dipercaya? <small>dinilai dari prediksi sebelumnya</small></div>
+        <div class="qmc-sm-trust">${lvTxt}${bandTxt}${dirTxt}</div>
+        <div class="qmc-sub">Paling berguna untuk melihat <b>seberapa jauh harga realistis bergerak</b> dan <b>peluang menyentuh level</b> — bukan untuk menebak arah saja. Selalu pasang SL.</div>
+      </div>
+    </div>`);
 }
 q('qmcLv').addEventListener('click', e => { const r = e.target.closest('[data-id]'); if (!r) return; ST.hl = ST.hl === r.dataset.id ? null : r.dataset.id; ST.dirty = true; try { paintCards(); } catch (x) { } });
 
@@ -18801,7 +18874,7 @@ function draw() {
     if (C.rp === 'touch') {
       const NB = Math.max(24, Math.round(ph / 5)); g.globalAlpha = .13; g.strokeStyle = col.line; g.lineWidth = 1; [0.25, 0.5, 0.75, 1].forEach(f => { g.beginPath(); g.moveTo(hx + f * wmax, pt); g.lineTo(hx + f * wmax, pt + ph); g.stroke(); }); g.globalAlpha = 1;
       for (let b = 0; b < NB; b++) { const pa = lo + (b + 1) / NB * (hi - lo), pb2 = lo + b / NB * (hi - lo), pm = (pa + pb2) / 2, p = Math.abs(pm - px) < (hi - lo) / NB ? 1 : touch(S, pm), w = p * wmax, y1 = Y(pa), y2 = Y(pb2); g.globalAlpha = .55; g.fillStyle = pm >= px ? col.green : col.red; g.fillRect(hx, y1 + .5, w, Math.max(1, y2 - y1 - 1)); }
-      g.globalAlpha = 1; g.fillStyle = col.muted; g.font = (fs - 1) + 'px sans-serif'; g.fillText('Sentuh dlm +' + H + 'c', hx, pt + 8); g.fillText('25 50 75 100%', hx, pt + ph + 11);
+      g.globalAlpha = 1; g.fillStyle = col.muted; g.font = (fs - 1) + 'px sans-serif'; g.fillText('% sentuh', hx, pt + 8); g.fillText('25 50 75 100%', hx, pt + ph + 11);
     } else if (S.term) {
       const NB = Math.max(16, Math.round(ph / 7)), cnt = new Float32Array(NB), st = (hi - lo) / NB; for (let i = 0; i < S.term.length; i++) { const b = Math.floor((S.term[i] - lo) / st); if (b >= 0 && b < NB) cnt[b]++; } let mx = 1; for (let b = 0; b < NB; b++) if (cnt[b] > mx) mx = cnt[b];
       for (let b = 0; b < NB; b++) { if (!cnt[b]) continue; const pm = lo + (b + .5) * st, w = cnt[b] / mx * wmax, y1 = Y(lo + (b + 1) * st), y2 = Y(lo + b * st); g.globalAlpha = .55; g.fillStyle = pm >= px ? col.green : col.red; g.fillRect(hx, y1 + .5, w, Math.max(1, y2 - y1 - 1)); }
