@@ -6306,6 +6306,54 @@ html[data-theme="soft"] .qd-dualwrap canvas,html[data-theme="soft"] .qd-fo canva
 .qmc-cbar i{position:absolute;inset:0 auto 0 0;width:var(--w);border-radius:5px;background:linear-gradient(90deg,var(--gold),var(--amber));transition:width .9s linear}
 .qmc-cyc-r{font:600 10.5px/1.5 var(--fm);color:var(--muted)}
 .qmc-cyc-r:empty{display:none}
+
+/* --- v12: peluang gerak jauh di ringkasan --- */
+.qmc-far{margin-top:6px;padding-top:2px;border-top:1px dashed var(--line2)}
+.qmc-farc{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 8px;font:600 11px var(--fm);color:var(--muted)}
+.qmc-farc input{width:min(320px,100%)}
+.qmc-far-t{border:1px solid var(--line2);border-radius:10px;overflow-x:auto}
+.qmc-far-r{display:grid;grid-template-columns:minmax(120px,1.3fr) repeat(5,minmax(62px,1fr));gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--line);font:600 11.5px var(--fm);color:var(--muted);min-width:520px}
+.qmc-far-r:last-child{border-bottom:0}
+.qmc-far-r b{color:var(--text);display:flex;flex-direction:column;gap:1px}
+.qmc-far-r b small{font:600 9.5px var(--fm);color:var(--faint)}
+.qmc-far-h{font:700 9.5px var(--fm);letter-spacing:.06em;text-transform:uppercase;color:var(--faint);text-align:center}
+.qmc-far-h span:first-child{text-align:left}
+.qmc-fc{display:block;text-align:center;padding:6px 2px;border-radius:7px;border:1px solid var(--line);font:800 12px var(--fm);color:var(--text);background:color-mix(in srgb,var(--gold) var(--p),transparent)}
+.qmc-fc.na{background:none;color:var(--faint);font-weight:600}
+
+/* --- v13: kartu Target trade (satu arah) --- */
+.qmc-minrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:10px 0 0;font:700 11.5px var(--fm);color:var(--text)}
+.qmc-minrow input{width:84px}
+.qmc-minrow small{flex:1 1 260px;font:600 10.5px/1.4 var(--fm);color:var(--faint)}
+.qmc-tg-card{padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--surface2)}
+.qmc-tg-card.u{border-color:color-mix(in srgb,var(--green) 45%,var(--line2))}
+.qmc-tg-card.d{border-color:color-mix(in srgb,var(--red) 45%,var(--line2))}
+.qmc-tg-h{display:flex;align-items:center;gap:14px}
+.qmc-tg-dir{flex:0 0 auto;padding:8px 12px;border-radius:10px;font:800 14px var(--fh);letter-spacing:.04em}
+.qmc-tg-card.u .qmc-tg-dir{color:var(--green);background:var(--green-soft)}
+.qmc-tg-card.d .qmc-tg-dir{color:var(--red);background:var(--red-soft)}
+.qmc-tg-k{font:700 9.5px var(--fm);letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.qmc-tg-pxr{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.qmc-tg-pxr b{font:800 24px var(--fh);color:var(--text)}
+.qmc-tg-pxr em{font:700 13px var(--fm);font-style:normal;color:var(--muted)}
+.qmc-tg-pr{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;margin:10px 0 8px}
+.qmc-tg-pb{position:relative;height:12px;border-radius:7px;background:var(--surface3);overflow:hidden;grid-column:1}
+.qmc-tg-pb i{position:absolute;inset:0 auto 0 0;width:var(--w);border-radius:7px;background:var(--muted)}
+.qmc-tg-pr.good .qmc-tg-pb i{background:var(--green)}.qmc-tg-pr.ok .qmc-tg-pb i{background:var(--amber)}.qmc-tg-pr.bad .qmc-tg-pb i{background:var(--red)}
+.qmc-tg-pr>b{font:800 20px var(--fh);color:var(--text);grid-column:2;grid-row:1}
+.qmc-tg-pr>span{grid-column:1/-1;font:600 11px var(--fm);color:var(--muted)}
+.qmc-tg-kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.qmc-tg-kv>div{padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);min-width:0}
+.qmc-tg-kv span{display:block;font:700 8.5px var(--fm);letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.qmc-tg-kv b{display:block;margin-top:2px;font:700 12px var(--fm);color:var(--text);overflow-wrap:anywhere}
+.qmc-tg-kv b small{font:600 10px var(--fm);color:var(--muted)}
+.qmc-tg-why ul{margin:0;padding-left:17px;font-size:11.5px;line-height:1.55;color:var(--muted)}
+.qmc-tg-why li{margin-bottom:3px}
+.qmc-tg-why b{color:var(--text)}
+.qmc-tg-warn{margin-top:8px;padding:7px 10px;border-radius:8px;border:1px solid color-mix(in srgb,var(--amber) 45%,transparent);background:color-mix(in srgb,var(--amber) 8%,transparent);font:600 11px/1.5 var(--fm);color:var(--amber)}
+.qmc-lad-det{margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.qmc-lad-det>summary{cursor:pointer;font:700 11.5px var(--fh);color:var(--muted)}
+@media (max-width:820px){.qmc-tg-kv{grid-template-columns:repeat(2,minmax(0,1fr))}.qmc-tg-pxr b{font-size:20px}}
 </style>
 
 </head>
@@ -18201,7 +18249,7 @@ window.__QMC_CORE = CORE;
 const BAR = $('qmcBar'), PANEL = $('qmcPanel'), VIEW = $('view-qdom');
 if (!BAR || !PANEL || !VIEW) return;
 
-const DEF = { mode: 'classic', pair: 'gold', H: 24, N: ML ? 1000 : 2000, bias: 50, vol: 1, zone: true, sess: true, paths: false, slk: 1.2, rr: 1.5, hist: 60, rp: 'touch', planMode: 'hide', cpE: 0, cpS: 0, cpT: 0, lvIso: true, lvZone: true, lvLiq: true, lvGrid: false, lvKey: false, lvCustom: true, grid: '0.5,1,2', trkAuto: true, trf: 'pair', autoCal: true, pip: 0.1, scanT: '50,100,200,300,500', scanP: '0.25,0.5,1,2', scanN: '25,50,100,150,200', ptSize: 1, nasK: 0, scDir: false, view: 'simple', dpath: true, lock: true };
+const DEF = { mode: 'classic', pair: 'gold', H: 24, N: ML ? 1000 : 2000, bias: 50, vol: 1, zone: true, sess: true, paths: false, slk: 1.2, rr: 1.5, hist: 60, rp: 'touch', planMode: 'hide', cpE: 0, cpS: 0, cpT: 0, lvIso: true, lvZone: true, lvLiq: true, lvGrid: false, lvKey: false, lvCustom: true, grid: '0.5,1,2', trkAuto: true, trf: 'pair', autoCal: true, pip: 0.1, scanT: '50,100,200,300,500', scanP: '0.25,0.5,1,2', scanN: '25,50,100,150,200', ptSize: 1, nasK: 0, scDir: false, view: 'simple', dpath: true, lock: true, minTgt: 50 };
 const C = {}; Object.keys(DEF).forEach(k => { C[k] = LS(k, DEF[k]); });
 const OK = { N: [500, 1000, 2000, 5000], hist: [40, 60, 100] };
 if (C.mode !== 'mc') C.mode = 'classic'; if (C.pair !== 'nas') C.pair = 'gold';
@@ -18209,7 +18257,7 @@ Object.keys(OK).forEach(k => { C[k] = +C[k]; if (!OK[k].includes(C[k])) C[k] = D
 C.H = Math.round(+C.H); if (!(C.H >= 2 && C.H <= 480)) C.H = DEF.H;
 if (!['touch', 'final', 'off'].includes(C.rp)) C.rp = 'touch'; if (!['hide', 'auto', 'custom'].includes(C.planMode)) C.planMode = 'hide'; if (C.trf !== 'all') C.trf = 'pair';
 C.bias = clamp(+C.bias || 0, 0, 100); C.vol = clamp(+C.vol || 1, 0.6, 1.6); C.slk = clamp(+C.slk || 1.2, 0.4, 4); C.rr = clamp(+C.rr || 1.5, 0.8, 5);
-['cpE', 'cpS', 'cpT'].forEach(k => { C[k] = +C[k] > 0 ? +C[k] : 0; }); ['paths', 'lvIso', 'lvZone', 'lvLiq', 'lvGrid', 'lvKey', 'lvCustom', 'trkAuto', 'zone', 'sess'].forEach(k => { C[k] = !!C[k]; }); C.grid = String(C.grid || DEF.grid); C.autoCal = C.autoCal !== false; C.scDir = !!C.scDir; C.pip = +C.pip > 0 ? clamp(+C.pip, 0.001, 10) : 0.1; C.scanT = String(C.scanT || DEF.scanT); C.scanP = String(C.scanP || DEF.scanP); C.scanN = String(C.scanN || DEF.scanN); C.ptSize = +C.ptSize > 0 ? clamp(+C.ptSize, 0.001, 1000) : 1; C.nasK = +C.nasK > 0 ? +C.nasK : 0; if (C.view !== 'pro') C.view = 'simple'; C.dpath = C.dpath !== false; C.lock = C.lock !== false;
+['cpE', 'cpS', 'cpT'].forEach(k => { C[k] = +C[k] > 0 ? +C[k] : 0; }); ['paths', 'lvIso', 'lvZone', 'lvLiq', 'lvGrid', 'lvKey', 'lvCustom', 'trkAuto', 'zone', 'sess'].forEach(k => { C[k] = !!C[k]; }); C.grid = String(C.grid || DEF.grid); C.autoCal = C.autoCal !== false; C.scDir = !!C.scDir; C.pip = +C.pip > 0 ? clamp(+C.pip, 0.001, 10) : 0.1; C.scanT = String(C.scanT || DEF.scanT); C.scanP = String(C.scanP || DEF.scanP); C.scanN = String(C.scanN || DEF.scanN); C.ptSize = +C.ptSize > 0 ? clamp(+C.ptSize, 0.001, 1000) : 1; C.nasK = +C.nasK > 0 ? +C.nasK : 0; if (C.view !== 'pro') C.view = 'simple'; C.dpath = C.dpath !== false; C.lock = C.lock !== false; C.minTgt = +C.minTgt > 0 ? clamp(+C.minTgt, 1, 5000) : 50;
 const save = () => Object.keys(DEF).forEach(k => SS(k, C[k]));
 if (LS('ver', 1) < 2) { C.bias = 25; SS('ver', 2); SS('bias', 25); } /* v2: bobot bias arah diturunkan (uji tracker: tebakan arah belum terbukti) */
 const PM = () => C.view === 'simple' ? 'hide' : C.planMode;
@@ -18217,7 +18265,7 @@ let CU = LS('custom', {}); if (!CU || typeof CU !== 'object' || Array.isArray(CU
 const TR = { snaps: LS('track', []) }; if (!Array.isArray(TR.snaps)) TR.snaps = []; TR.snaps = TR.snaps.filter(s => s && Array.isArray(s.L) && s.t0 && s.H && s.dt); const saveTR = () => SS('track', TR.snaps);
 const KN = ['iso', 'zone', 'liq', 'grid', 'key', 'custom', 'plan'], KL = { iso: 'Level peluang', zone: 'Zona SnD', liq: 'Likuiditas', grid: 'Grid ATR', key: 'High/Low', custom: 'Kustom', plan: 'Rencana' };
 
-const ST = { cyc: null, lastRes: null, dpPrev: null, dirSt: null, pe: {}, frozen: null, dp: null, ac: null, api: null, sim: null, P: null, plans: [], cplan: null, cerr: '', cls: null, lv: [], lvExtra: [], cal: null, calKey: '', key: '', lastCalc: 0, seedBump: 0, hover: null, dirty: true, msg: '', hl: null, pick: false, geom: null };
+const ST = { tgt: null, tgtKey: '', cyc: null, lastRes: null, dpPrev: null, dirSt: null, pe: {}, frozen: null, dp: null, ac: null, api: null, sim: null, P: null, plans: [], cplan: null, cerr: '', cls: null, lv: [], lvExtra: [], cal: null, calKey: '', key: '', lastCalc: 0, seedBump: 0, hover: null, dirty: true, msg: '', hl: null, pick: false, geom: null };
 const isGold = s => /^(XAU|PAXG)/.test(s || ''), isNas = s => /^(QQQ|NAS|NDX|US100|NQ)/i.test(s || '');
 function instFor(pair) { const L = window.__QDI || []; return L.find(a => pair === 'gold' ? isGold(a.Q.sym) : isNas(a.Q.sym)) || L[pair === 'gold' ? 0 : 1] || L[0] || null; }
 const active = () => VIEW.classList.contains('active') && !document.hidden && C.mode === 'mc';
@@ -18287,7 +18335,13 @@ PANEL.innerHTML = `
     </div>
   </div>
   <div class="qmc-rx" id="qmcRx"></div>
+  <div class="qmc-minrow"><span>🎯 Target minimal</span><input id="qmcMinIn" class="xin" type="number" min="1" max="5000" step="5"><span id="qmcMinU">pip</span><small>prop firm: profit kecil / durasi sangat singkat berisiko kena aturan tick-scalp — sesuaikan dengan aturan Anda</small></div>
   <div id="qmcSum"></div>
+  <div class="qmc-far" id="qmcFarW">
+    <div class="qmc-sm-t2">🎯 Peluang gerak jauh <small id="qmcFarS">peluang menyentuh ±target dari harga prediksi</small></div>
+    <label class="qmc-farc"><span id="qmcFarL">Target (pip, pisah koma)</span><input id="qmcFarIn" class="xin" type="text" inputmode="decimal" autocomplete="off"></label>
+    <div id="qmcFarB"></div>
+  </div>
 </section>
 <div class="qmc-kpis qmc-pro" id="qmcK"></div>
 <section class="card qmc-chartcard">
@@ -18383,7 +18437,7 @@ function syncControls() {
   const set = (id, v) => { const e = q(id); if (e && document.activeElement !== e) e.value = v > 0 ? String(v) : ''; }; set('qmcCpE', C.cpE); set('qmcCpS', C.cpS); set('qmcCpT', C.cpT);
   const gi = q('qmcGrid'); if (document.activeElement !== gi) gi.value = C.grid;
   const pi = q('qmcPip'); if (document.activeElement !== pi) pi.value = C.pip; const pt = q('qmcPt'); if (pt && document.activeElement !== pt) pt.value = C.ptSize; q('qmcAC').checked = !!C.autoCal; q('qmcScDir').classList.toggle('on', !!C.scDir);
-  const st = q('qmcScT'); if (st && document.activeElement !== st) st.value = ST.api && !isGold(ST.api.Q.sym) ? C.scanN : C.scanT;
+  const st = q('qmcScT'), tv = ST.api && !isGold(ST.api.Q.sym) ? C.scanN : C.scanT; if (st && document.activeElement !== st) st.value = tv; const fi = q('qmcFarIn'); if (fi && document.activeElement !== fi) fi.value = tv; const mi = q('qmcMinIn'); if (mi && document.activeElement !== mi) mi.value = C.minTgt;
 }
 function changed(recalc = true) { save(); syncControls(); if (recalc) { ST.key = ''; ST.cal = null; ST.calKey = ''; } else relevel(); ST.dirty = true; }
 function relevel() { if (!ST.sim) return; try { derive(); paintCards(); } catch (e) { console.error('qmc relevel', e); } ST.dirty = true; }
@@ -18430,6 +18484,9 @@ q('qmcPip').onchange = e => { C.pip = clamp(+e.target.value || 0.1, 0.001, 10); 
 q('qmcAC').onchange = e => { C.autoCal = e.target.checked; AC.key = ''; changed(false); };
 q('qmcScDir').onclick = () => { C.scDir = !C.scDir; save(); syncControls(); paintScan(); };
 q('qmcScRe').onclick = () => scanLoad(true);
+const setTargets = raw => { const v = String(raw || '').split(/[,;\s]+/).map(Number).filter(x => x > 0 && x < 100000).slice(0, 6).join(','); if (!v) { syncControls(); return; } if (ST.api && !isGold(ST.api.Q.sym)) C.scanN = v; else C.scanT = v; SCN.key = ''; SCN.btKey = ''; save(); syncControls(); scanCompute(); paintFar(); };
+q('qmcFarIn').onchange = e => setTargets(e.target.value);
+q('qmcMinIn').onchange = e => { C.minTgt = clamp(+e.target.value || 50, 1, 5000); ST.tgtKey = ''; changed(false); };
 q('qmcScT').onchange = e => { const v = String(e.target.value || '').split(/[,;\s]+/).map(Number).filter(x => x > 0 && x < 100000).slice(0, 6).join(','); if (!v) { syncControls(); return; } if (ST.api && !isGold(ST.api.Q.sym)) C.scanN = v; else C.scanT = v; SCN.key = ''; SCN.btKey = ''; save(); syncControls(); scanCompute(); };
 
 /* level kustom */
@@ -18472,7 +18529,8 @@ function levelsFor(S, Q) {
   (CU[Q.sym] || []).forEach((c, i) => cust.push(mk('custom', 'custom', c.l || 'Level kustom', c.p, { ci: i })));
   if (PM() === 'custom') { const e = C.cpE > 0 ? C.cpE : null; if (e) plan.push(mk('plen', 'plan', 'Entry', e)); if (C.cpS > 0) plan.push(mk('plsl', 'plan', 'SL', C.cpS)); if (C.cpT > 0) plan.push(mk('pltp', 'plan', 'TP', C.cpT)); }
   else if (PM() === 'auto') { const b = bestPlan(); if (b && grade(b) !== 'N') { plan.push(mk('plen', 'plan', `${b.side} entry`, b.entry)); plan.push(mk('plsl', 'plan', 'SL', b.sl)); plan.push(mk('pltp', 'plan', 'TP', b.tp)); } }
-  const on = k => C.view === 'simple' ? (k === 'lvIso' || k === 'lvCustom') : !!C[k];
+  const on = k => C.view === 'simple' ? (k === 'lvCustom') : !!C[k];
+  if (ST.tgt && PM() === 'hide') { plan.push(mk('pltp', 'plan', '🎯 Target', ST.tgt.price)); plan.push(mk('plsl', 'plan', 'Batal', ST.tgt.inval)); }
   const show = [...(on('lvIso') ? iso : []), ...(on('lvZone') ? zone : []), ...(on('lvLiq') ? liq : []), ...(on('lvGrid') ? grid : []), ...(on('lvKey') ? key : []), ...(on('lvCustom') ? cust : []), ...plan].filter(l => Number.isFinite(l.p) && l.p > 0 && Math.abs(l.p - px) > 1e-9);
   const extra = [...(on('lvIso') ? [] : iso), ...(on('lvGrid') ? [] : gridX)].filter(l => Number.isFinite(l.p) && l.p > 0 && Math.abs(l.p - px) > 1e-9);
   return { show: show.slice(0, 48), extra };
@@ -18512,7 +18570,9 @@ function derive() {
     ST.dirSt = { key: dk, up }; const pv = ST.dpPrev && ST.dpPrev.key === dk && ST.dpPrev.up === up ? ST.dpPrev : null;
     ST.dp = dirPath(S, up, pv && { med: pv.med, lo: pv.lo, hi: pv.hi, repIdx: pv.repIdx }); ST.dpPrev = ST.dp ? { key: dk, up, med: ST.dp.off.med, lo: ST.dp.off.lo, hi: ST.dp.off.hi, repIdx: ST.dp.repIdx } : null;
   } catch (e) { ST.dp = null; console.error('qmc dirPath', e); }
-  ST.ac = getAC(); const L = levelsFor(S, Q);
+  ST.ac = getAC();
+  try { const tk = [C.lock && ST.cyc ? ST.cyc.at : ST.lastCalc, C.minTgt, SCN.sym === Q.sym && SCN.k15 ? 1 : 0, C.pair, C.pip, C.ptSize, C.nasK, S.H].join('|'); if (!ST.tgt || ST.tgtKey !== tk) { ST.tgt = targetPlan(S, Q); ST.tgtKey = tk; } } catch (e) { ST.tgt = null; console.error('qmc target', e); }
+  const L = levelsFor(S, Q);
   L.show.forEach(l => { Object.assign(l, levelStats(S, l.p)); l.pr = l.pt; if (ST.ac && ST.ac.on) { l.pt = calP(l.pt, ST.ac); l.p1 = calP(l.p1, ST.ac); l.p2 = calP(l.p2, ST.ac); } });
   L.extra.forEach(l => { l.pt = touch(S, l.p); l.pr = l.pt; }); ST.lv = L.show; ST.lvExtra = L.extra;
 }
@@ -18586,7 +18646,7 @@ async function scanLoad(force) {
     const sym = api.Q.sym, [a, b] = await Promise.all([getKl(api, '15m'), getKl(api, '1h')]); if (!ST.api || ST.api.Q.sym !== sym) return;
     SCN.sym = sym; SCN.k15 = a; SCN.k1h = b; SCN.at = Date.now(); SCN.err = ''; SCN.key = ''; SCN.btKey = ''; SCN.how = buildHow(b.slice(0, -1).map(k => ({ t: +k[0], c: +k[4] })));
   } catch (e) { SCN.err = String((e && e.message) || e); SCN.at = Date.now() - 240000; /* coba lagi ±1 menit */ }
-  finally { SCN.loading = false; scanCompute(); paintScan(); }
+  finally { SCN.loading = false; scanCompute(); paintScan(); if (ST.sim) relevel(); }
 }
 function scanTargets(api) {
   const px = api.Q.px, gold = isGold(api.Q.sym), pp = uSize(api.Q.sym), raw = String(gold ? C.scanT : C.scanN).split(/[,;\s]+/).map(Number).filter(x => x > 0).slice(0, 6);
@@ -18624,6 +18684,7 @@ function paintScan() {
   const key = R.rows.find(r => r.t.v === 100) || R.rows[Math.min(1, R.rows.length - 1)], ix = gold ? [2, 4, 6, 7] : [0, 2, 4, 6];
   const t50 = R.rows.map(r => { const i = r.any.findIndex(p => p >= 0.5); return `<span class="qmc-kd"><b>${r.t.lab}</b> 50% dalam ${i < 0 ? '&gt; 48 jam' : SC_COLS[i][0]}</span>`; }).join('');
   let ev = ''; if (bt) { let sp = 0, so = 0, nn = 0, nW = 0; ['A', 'B'].forEach(L => { const b = bt[L]; if (!b) return; nW = Math.max(nW, b.n); b.pr.any.forEach((row, ti) => row.forEach((p, k) => { sp += p; so += b.ob.any[ti][k]; nn++; })); }); if (nn) ev = `Uji historis walk-forward (model sama dijalankan mundur pada ${bt.A ? bt.A.n : 0} titik M15 ≈ 10 hari &amp; ${bt.B ? bt.B.n : 0} titik H1 ≈ 42 hari): rata-rata prediksi <b>${pc(sp / nn)}</b> vs frekuensi nyata <b>${pc(so / nn)}</b> — ${Math.abs(sp - so) / nn <= 0.04 ? '✓ sejalan' : sp > so ? '⚠ model cenderung optimis (peluang terlalu tinggi)' : '⚠ model cenderung pesimis (peluang terlalu rendah)'}. Sel bertanda oranye = prediksi vs nyata berselisih &gt; 12 poin.`; } else ev = SCN.btBusy || !bt ? 'Uji historis sedang dihitung…' : '';
+  try { paintFar(); } catch (e) { }
   setH(el, `${wk ? `<div class="qmc-warn">⏸ ${esc(wk)}</div>` : ''}<div class="qmc-sub">Peluang <b>harga menyentuh ±${key.t.lab}</b> (termasuk wick) dari harga sekarang <b>${f2(R.px)}</b>: ${ix.map(i => `${SC_COLS[i][0]} <b>${pc(key.any[i])}</b>`).join(' · ')} <span class="qmc-sdim">(salah satu arah)</span></div>
     <div class="qmc-tw">${grid}</div><div class="qmc-kds">${t50}</div>
     <div class="qmc-sub">${ev}</div>
@@ -18668,7 +18729,7 @@ function trackStats(f) {
   const yb = n ? sy / n : 0, b0 = yb * (1 - yb), brier = n ? sb / n : null; let ece = 0; bins.forEach(b => { if (b.n) ece += b.n * Math.abs(b.sp / b.n - b.sy / b.n); }); if (n) ece /= n;
   return { R, n, bins, kd, brier, skill: b0 > 0 && brier != null ? 1 - brier / b0 : null, sp: n ? sp / n : null, sy: n ? yb : null, ece: n ? ece : null, bn, c50: bn ? c50 / bn : null, c90: bn ? c90 / bn : null, err: bn ? err / bn : null, dn, dir: dn ? dh / dn : null };
 }
-function paintTrack() { paintTrack0(); try { paintSummary(); } catch (e) { console.error('qmc sum', e); } }
+function paintTrack() { paintTrack0(); try { paintSummary(); paintFar(); } catch (e) { console.error('qmc sum', e); } }
 function paintTrack0() {
   const el = q('qmcTr'); if (!el) return; const sym = ST.api ? ST.api.Q.sym : '', f = C.trf === 'pair' ? (s => s.s === sym) : (() => true), st = trackStats(f), pend = TR.snaps.filter(s => !s.r && f(s)), now = Date.now();
   q('qmcTrN').textContent = `· ${st.R.length} dinilai · ${pend.length} menunggu`;
@@ -18835,6 +18896,80 @@ function paintMeter() {
 }
 setInterval(() => { if (C.mode === 'mc' && VIEW.classList.contains('active') && !document.hidden) { try { paintMeter(); } catch (e) { console.error('qmc meter', e); } } }, 1000);
 
+
+/* ---------- Peluang gerak jauh (≥50 pip): horizon ini + 1/4/12/24 jam ---------- */
+function anyTouch(S, T) { let c = 0; const U = S.px0 + T, D = S.px0 - T; for (let p = 0; p < S.N; p++) if (S.pmax[p] >= U || S.pmin[p] <= D) c++; return c / S.N; }
+function paintFar() {
+  const el = q('qmcFarB'); if (!el) return; const S = ST.sim, api = ST.api; if (!S || !api) { setH(el, ''); return; }
+  const Q = api.Q, gold = isGold(Q.sym); q('qmcFarL').textContent = gold ? 'Target (pip, pisah koma)' : 'Target (poin, pisah koma)';
+  const tg = scanTargets(api); if (!tg.length) { setH(el, ''); return; }
+  const H = S.H, dur = durTxt(H * S.dt), u = uSize(Q.sym), lab = uLab(Q.sym); let sh2 = 0; for (let t = 1; t <= H; t++) sh2 += S.sigPath[t] * S.sigPath[t]; const sigH = Math.sqrt(sh2) * S.px0;
+  const R = SCN.res && SCN.sym === Q.sym ? SCN.res : null, cols = [['1 jam', 2], ['4 jam', 4], ['12 jam', 6], ['24 jam', 7]];
+  const cell = p => p == null ? '<span class="qmc-fc na">…</span>' : `<span class="qmc-fc" style="--p:${Math.round(clamp(p, 0, 1) * 72)}%">${p < 0.005 ? '<1%' : pc(p)}</span>`;
+  const rows = tg.map(t => { const pn = anyTouch(S, t.T), r = R ? R.rows.find(x => Math.abs(x.t.T - t.T) < 1e-9) : null; const k = t.T / sigH; return `<div class="qmc-far-r"><b>${t.lab}<small>${k.toFixed(1)}σ horizon ini</small></b>${cell(pn)}${cols.map(c => cell(r ? r.any[c[1]] : null)).join('')}</div>`; }).join('');
+  setH(el, `<div class="qmc-far-t"><div class="qmc-far-r qmc-far-h"><span>Target ±</span><span>${dur} (horizon ini)</span>${cols.map(c => `<span>${c[0]}</span>`).join('')}</div>${rows}</div><div class="qmc-sub">Dalam ${dur}, gerak normal (1σ) ≈ <b>${distTxt(sigH, S.px0, Q.sym)}</b>.${anyTouch(S, tg[0].T) < 0.1 ? ` Target ${tg[0].lab} berpeluang kecil di horizon ini — itu hasil hitungan, bukan batas model.` : ''} Kolom jam memakai candle M15/H1 dan menunjukkan kapan target besar mulai realistis. Angka = peluang menyentuh ±target (salah satu arah).${R ? '' : ' <i>Memuat data jam dari Binance…</i>'}</div>`);
+}
+
+
+/* ---------- Struktur & Target trade: SnR/SnD + FVG/IFVG (M15/H1 + chart) -> satu target searah ---------- */
+function atrArr(c) { const n = c.length, a = new Float64Array(n); let at = 0; for (let i = 0; i < n; i++) { const tr = i ? Math.max(c[i].h - c[i].l, Math.abs(c[i].h - c[i - 1].c), Math.abs(c[i].l - c[i - 1].c)) : c[i].h - c[i].l; at = i < 14 ? (at * i + tr) / (i + 1) : (at * 13 + tr) / 14; a[i] = at; } return a; }
+function structOf(c, tf) {
+  const n = c.length, out = []; if (n < 30) return out; const at = atrArr(c);
+  for (let i = 2; i < n - 1; i++) {
+    const a = c[i - 2], b = c[i]; let g = null; if (b.l > a.h) g = { dir: 'bull', lo: a.h, hi: b.l }; else if (b.h < a.l) g = { dir: 'bear', lo: b.h, hi: a.l };
+    if (!g || g.hi - g.lo < 0.35 * at[i]) continue;
+    let entered = false, flipped = false;
+    for (let j = i + 1; j < n; j++) { const k = c[j]; if (g.dir === 'bull') { if (k.l <= g.hi) entered = true; if (k.c < g.lo) { flipped = true; break; } } else { if (k.h >= g.lo) entered = true; if (k.c > g.hi) { flipped = true; break; } } }
+    out.push({ kind: flipped ? 'IFVG' : 'FVG', dir: g.dir, lo: g.lo, hi: g.hi, tf, unfilled: !entered, flipped });
+  }
+  for (let i = 3; i < n - 4; i++) {
+    if (c[i].h > Math.max(c[i - 1].h, c[i - 2].h, c[i - 3].h) && c[i].h >= Math.max(c[i + 1].h, c[i + 2].h, c[i + 3].h)) { let sw = false; for (let j = i + 4; j < n; j++) if (c[j].h > c[i].h) { sw = true; break; } if (!sw) out.push({ kind: 'SNR', dir: 'hi', lo: c[i].h, hi: c[i].h, tf }); }
+    if (c[i].l < Math.min(c[i - 1].l, c[i - 2].l, c[i - 3].l) && c[i].l <= Math.min(c[i + 1].l, c[i + 2].l, c[i + 3].l)) { let sw = false; for (let j = i + 4; j < n; j++) if (c[j].l < c[i].l) { sw = true; break; } if (!sw) out.push({ kind: 'SNR', dir: 'lo', lo: c[i].l, hi: c[i].l, tf }); }
+  }
+  return out;
+}
+const HS = { key: '', v: [] };
+function htfStruct(api) {
+  const Q = api.Q, ofs = Q.ofs || 0, ok = SCN.sym === Q.sym, l15 = ok && SCN.k15 ? SCN.k15[SCN.k15.length - 2][0] : 0, l1h = ok && SCN.k1h ? SCN.k1h[SCN.k1h.length - 2][0] : 0, lc = Q.c && Q.c.length > 1 ? Q.c[Q.c.length - 2].t : 0, key = [Q.sym, Q.tf, l15, l1h, lc, Math.round(ofs * 100)].join('|');
+  if (HS.key === key) return HS.v; let v = [];
+  try { if (l15) v = v.concat(structOf(toC(SCN.k15, ofs), 'M15')); if (l1h) v = v.concat(structOf(toC(SCN.k1h, ofs), 'H1')); if (Q.tf !== '15m' && Q.tf !== '1h' && Q.c.length > 60) v = v.concat(structOf(Q.c.slice(-600), String(Q.tf).toUpperCase())); } catch (e) { console.error('qmc struct', e); }
+  HS.key = key; HS.v = v; return v;
+}
+function targetPlan(S, Q) {
+  const api = ST.api, px0 = S.px0, pxL = Q.px > 0 ? Q.px : px0, A = S.atr, u = uSize(Q.sym), lab = uLab(Q.sym), minD = Math.max(1, C.minTgt) * u, ac = ST.ac, rx = rxStats(Q.sym, Q.tf), H = S.H, tfL = String(Q.tf).toUpperCase();
+  const items = [], seen = new Set();
+  (Q.zones || []).concat(Q.all || []).forEach(z => { if (!z || z.broken || !(z.top > z.bot) || seen.has(z.key)) return; seen.add(z.key); const sup = z.type === 'S'; items.push({ kind: 'SND', role: sup ? 'res' : 'sup', lo: z.bot, hi: z.top, hold: Number.isFinite(z.hold) ? Math.round(z.hold) : null, tf: tfL, label: `${sup ? 'Supply' : 'Demand'} ${z.tier === 'M' ? 'M' : 'S'} ${tfL}` }); });
+  ((Q.ana && Q.ana.liq && Q.ana.liq.open) || []).forEach(o => { if (o.price > 0) items.push({ kind: 'SNR', role: o.price > pxL ? 'res' : 'sup', lo: o.price, hi: o.price, tf: tfL, label: `${o.type} ${o.kind}` }); });
+  htfStruct(api).forEach(x => {
+    if (x.kind === 'SNR') items.push({ kind: 'SNR', role: x.dir === 'hi' ? 'res' : 'sup', lo: x.lo, hi: x.hi, tf: x.tf, label: `Swing ${x.dir === 'hi' ? 'high' : 'low'} ${x.tf}` });
+    else if (x.kind === 'FVG' && x.unfilled) { if (x.dir === 'bear' && pxL < x.lo) items.push({ kind: 'FVG', role: 'magnetUp', lo: x.lo, hi: x.hi, tf: x.tf, label: `FVG bearish ${x.tf} belum terisi` }); else if (x.dir === 'bull' && pxL > x.hi) items.push({ kind: 'FVG', role: 'magnetDn', lo: x.lo, hi: x.hi, tf: x.tf, label: `FVG bullish ${x.tf} belum terisi` }); }
+    else if (x.kind === 'IFVG') { if (x.dir === 'bull' && pxL < x.lo) items.push({ kind: 'IFVG', role: 'res', lo: x.lo, hi: x.hi, tf: x.tf, label: `IFVG ${x.tf} (resistance)` }); else if (x.dir === 'bear' && pxL > x.hi) items.push({ kind: 'IFVG', role: 'sup', lo: x.lo, hi: x.hi, tf: x.tf, label: `IFVG ${x.tf} (support)` }); }
+  });
+  const resp = it => { const m = rx.M[it.kind === 'SND' ? 'D' : 'R'][it.role === 'res' ? 'S' : 'D']; return rxResp(m, it.hold != null ? it.hold / 100 : 0.5); };
+  const TB = { SND: 0.9, IFVG: 0.85, FVG: 0.8, SNR: 0.7, MIN: 0.25 };
+  const build = up => {
+    const out = items.filter(it => up ? ((it.role === 'res' || it.role === 'magnetUp') && it.lo >= pxL + minD) : ((it.role === 'sup' || it.role === 'magnetDn') && it.hi <= pxL - minD)).map(it => Object.assign({}, it, { price: up ? it.lo : it.hi }));
+    out.push({ kind: 'MIN', role: 'min', lo: up ? pxL + minD : pxL - minD, hi: up ? pxL + minD : pxL - minD, price: up ? pxL + minD : pxL - minD, tf: '', label: `Jarak minimum ${C.minTgt} ${lab}` });
+    const dirProb = up ? S.pUp[H] : 1 - S.pUp[H];
+    const sup = items.filter(it => up ? ((it.role === 'sup' || it.role === 'magnetDn') && it.hi <= pxL + 0.2 * A && it.hi >= pxL - 4 * A) : ((it.role === 'res' || it.role === 'magnetUp') && it.lo >= pxL - 0.2 * A && it.lo <= pxL + 4 * A)).sort((a, b) => up ? b.hi - a.hi : a.lo - b.lo)[0] || null;
+    const sc = out.map(c => {
+      const p = calP(touch(S, c.price), ac), obs = items.filter(it => (up ? (it.role === 'res' && it.lo > pxL + 0.1 * A && it.lo < c.price - 0.05 * A) : (it.role === 'sup' && it.hi < pxL - 0.1 * A && it.hi > c.price + 0.05 * A))).map(it => ({ it, r: resp(it) })).sort((a, b) => up ? a.it.lo - b.it.lo : b.it.hi - a.it.hi);
+      let clear = 1; obs.forEach(o => { if (o.it.kind !== 'SND') clear *= (1 - 0.5 * o.r); }); /* zona SnD sudah ikut dalam simulasi */
+      return Object.assign(c, { p, obs, clear, score: p * (0.55 + 0.25 * TB[c.kind] + 0.1 * clear + 0.1 * (sup ? 1 : 0)) });
+    }).filter(c => c.p > 0.002).sort((a, b) => b.score - a.score);
+    return { best: sc[0] || null, sup, dirProb };
+  };
+  const U = build(true), D = build(false); if (!U.best && !D.best) return null;
+  const vU = U.best ? U.best.score * (0.85 + 0.3 * U.dirProb) : -1, vD = D.best ? D.best.score * (0.85 + 0.3 * D.dirProb) : -1, pref = ST.dp ? ST.dp.up : S.pUp[H] >= 0.5;
+  let up = vU >= vD; if (U.best && D.best && Math.abs(vU - vD) / Math.max(vU, vD) < 0.12) up = pref; /* selisih tipis: ikut arah garis ekspektasi */
+  const W = up ? U : D, O = up ? D : U, c = W.best, price = c.price;
+  /* level batal (invalidasi): struktur terdekat di belakang harga */
+  const back = items.filter(it => up ? ((it.role === 'sup' || it.role === 'magnetDn') && it.hi < pxL - 0.5 * A && it.hi > pxL - 5 * A) : ((it.role === 'res' || it.role === 'magnetUp') && it.lo > pxL + 0.5 * A && it.lo < pxL + 5 * A)).sort((a, b) => up ? b.hi - a.hi : a.lo - b.lo)[0];
+  let inval = back ? (up ? back.lo - 0.15 * A : back.hi + 0.15 * A) : (up ? pxL - 1.5 * A : pxL + 1.5 * A); if (up ? inval >= px0 : inval <= px0) inval = up ? px0 - 1.5 * A : px0 + 1.5 * A;
+  const plan = (up ? price > px0 : price < px0) ? evalPlan(S, up ? 'BUY' : 'SELL', px0, inval, price) : null, ls = levelStats(S, price), cal = v => calP(v, ac);
+  return { up, price, pips: Math.abs(price - pxL) / u, p: c.p, pRaw: touch(S, price), p1: cal(ls.p1), p2: cal(ls.p2), tMin: ls.tMed ? ls.tMed * S.dt / 60000 : null, kind: c.kind, label: c.label, tf: c.tf, item: c, obs: c.obs.slice(0, 3), support: W.sup, inval, backLabel: back ? back.label : null, plan, dirProb: W.dirProb, alt: O.best ? { up: !up, price: O.best.price, p: O.best.p, label: O.best.label, pips: Math.abs(O.best.price - pxL) / u } : null, lab, minTgt: C.minTgt };
+}
+
 /* ---------- Ringkasan sederhana (bahasa awam) ---------- */
 function wordP(p) { return p >= 0.7 ? 'sangat mungkin' : p >= 0.4 ? 'mungkin' : p >= 0.15 ? 'kecil' : 'sangat kecil'; }
 function paintSummary() {
@@ -18848,7 +18983,7 @@ function paintSummary() {
   const icon = dir === 'up' ? '↗' : dir === 'dn' ? '↘' : '↔';
   const sub = `${win.charAt(0).toUpperCase() + win.slice(1)}: separuh simulasi berakhir di ${f2(S.p25[H])} – ${f2(S.p75[H])}, dan 9 dari 10 berakhir di ${f2(S.p05[H])} – ${f2(S.p95[H])}.`;
   /* peta tujuan */
-  const lad = []; [[0.75, 'terdekat'], [0.5, 'realistis'], [0.25, 'jauh'], [0.10, 'ekstrem']].forEach(([t, w]) => { lad.push({ price: iso(t, true), p: t, up: true, lab: `Naik · ${w}` }); lad.push({ price: iso(t, false), p: t, up: false, lab: `Turun · ${w}` }); });
+  const lad = []; [[0.75, 'terdekat'], [0.5, 'realistis'], [0.25, 'jauh'], [0.10, 'ekstrem'], [0.03, 'sangat jauh']].forEach(([t, w]) => { lad.push({ price: iso(t, true), p: t, up: true, lab: `Naik · ${w}` }); lad.push({ price: iso(t, false), p: t, up: false, lab: `Turun · ${w}` }); });
   ST.lv.filter(l => l.kind === 'custom').forEach(l => lad.push({ price: l.p, p: l.pt, up: l.up, lab: l.label || 'Level Anda' }));
   const dpS = ST.dp;
   const L = lad.filter(l => Math.abs(l.price - pxL) > 1e-9).sort((a, b) => b.price - a.price); let rows = '', shown = false;
@@ -18862,13 +18997,31 @@ function paintSummary() {
   const dirTxt = st.dn >= 20 ? (dirProven ? cell('good', `Tebakan arah: ${pc(st.dir)} benar (n=${st.dn}) — mulai terbukti`) : cell(dirBad ? 'bad' : 'warn', `Tebakan arah: ${pc(st.dir)} benar (n=${st.dn}) — belum terbukti, jangan dijadikan satu-satunya dasar`)) : cell('na', `Tebakan arah: belum cukup riwayat (${st.dn}/20)`);
   const bandTxt = st.bn >= 12 ? cell(st.c90 >= 0.8 ? 'good' : 'warn', `Rentang 90% tepat ${pc(st.c90)} (n=${st.bn})`) : cell('na', 'Rentang: menunggu riwayat');
   setH(q('qmcSumTop'), `<div class="qmc-sm-arrow ${dir}">${icon}</div><div class="qmc-sm-head"><div class="qmc-sm-k">KESIMPULAN · ${esc(Q.sym)} · ${cy ? 'prediksi ' + hhmm(cy.at) + ' → ' + hhmm(cy.end) : dur + ' ke depan'}</div><div class="qmc-sm-t">${head}</div><div class="qmc-sm-s">${sub}</div></div>`); paintMeter();
+
+  const tg = ST.tgt, labU = uLab(Q.sym); let tgtHtml = '';
+  if (tg) {
+    const mc = meterCalc(), rate = tg.p >= 0.6 ? 'peluang bagus' : tg.p >= 0.45 ? 'peluang cukup' : tg.p >= 0.3 ? 'peluang lemah' : 'peluang rendah', rq = tg.p >= 0.6 ? 'good' : tg.p >= 0.45 ? 'ok' : 'bad';
+    const wl = { SND: `zona SnD, tahan ${tg.item.hold != null ? tg.item.hold + '%' : '—'}`, SNR: 'swing SnR yang belum tersapu', FVG: 'gap (imbalance) belum terisi — harga cenderung kembali mengisinya', IFVG: 'FVG yang sudah ditembus kini menjadi level pantul', MIN: 'tidak ada struktur di jarak ini, memakai jarak minimum' }[tg.kind];
+    const why = [`<li><b>Struktur:</b> ${esc(tg.label)} @ ${f2(tg.price)} — ${wl}.</li>`];
+    why.push(tg.obs.length ? `<li><b>Hambatan di jalan:</b> ${tg.obs.map(o => `${esc(o.it.label)} ${f2(o.it.lo)} (menahan ${pc(o.r)})`).join(' · ')}.</li>` : '<li><b>Jalan ke target:</b> tidak ada SnR/IFVG besar yang menghalangi.</li>');
+    why.push(tg.support ? `<li><b>Penyangga di belakang harga:</b> ${esc(tg.support.label)} ${f2(tg.up ? tg.support.hi : tg.support.lo)} — mendukung arah ${tg.up ? 'naik' : 'turun'}.</li>` : '<li><b>Penyangga:</b> belum ada struktur dekat di belakang harga.</li>');
+    why.push(`<li><b>Arah:</b> peluang ${tg.up ? 'naik' : 'turun'} ${pc(tg.dirProb)}${mc ? ` · keyakinan ${mc.pct.toFixed(0)}%` : ''}.${tg.alt ? ` Sisi berlawanan: ${f2(tg.alt.price)} (${pc(tg.alt.p)}) — ${tg.alt.p < tg.p - 0.05 ? 'lebih lemah' : 'sebanding, jangan terlalu yakin'}.` : ''}</li>`);
+    const rrWarn = tg.plan && tg.plan.rr < 1 ? `<div class="qmc-tg-warn">⚠ RR hanya ${tg.plan.rr.toFixed(1)}: level batal (${f2(tg.inval)}) jauh dibanding target — pertimbangkan SL Anda sendiri yang lebih dekat.</div>` : '';
+    const warn = rrWarn + (tg.p < 0.4 ? `<div class="qmc-tg-warn">⚠ Peluang menyentuh target ≥${tg.minTgt} ${labU} dalam ${dur} hanya ${pc(tg.p)}. Untuk target sebesar ini horizon lebih panjang lebih realistis — lihat tabel <b>Peluang gerak jauh</b> (kolom jam) atau perpanjang horizon.</div>` : '');
+    tgtHtml = `<div class="qmc-tg-card ${tg.up ? 'u' : 'd'}"><div class="qmc-tg-h"><span class="qmc-tg-dir">${tg.up ? '▲ NAIK' : '▼ TURUN'}</span><div><div class="qmc-tg-k">TARGET (≥ ${tg.minTgt} ${labU})</div><div class="qmc-tg-pxr"><b>${f2(tg.price)}</b><em>${tg.up ? '+' : '−'}${Math.round(tg.pips)} ${labU}</em></div></div></div>
+      <div class="qmc-tg-pr ${rq}"><div class="qmc-tg-pb"><i style="--w:${(clamp(tg.p, 0, 1) * 100).toFixed(0)}%"></i></div><b>${pc(tg.p)}</b><span>${rate} tersentuh ${win}</span></div>
+      <div class="qmc-tg-kv"><div><span>Waktu median</span><b>${tg.tMin ? '~' + durTxt(tg.tMin * 60000) : '—'}</b></div><div><span>Tercapai sebelum batal</span><b>${tg.plan ? pc(tg.plan.pTP) : '—'}</b></div><div><span>Level batal</span><b>${f2(tg.inval)}<small> ${distTxt(Math.abs(tg.inval - pxL), pxL, Q.sym)}</small></b></div><div><span>RR</span><b>${tg.plan ? tg.plan.rr.toFixed(1) : '—'}</b></div></div>
+      <div class="qmc-tg-why"><div class="qmc-sm-t2" style="margin:8px 0 4px">Kenapa target ini?</div><ul>${why.join('')}</ul></div>${warn}
+      <div class="qmc-sub">Target ≥ ${tg.minTgt} ${labU} membantu menghindari profit kecil / durasi sangat singkat (tick scalping) — tetap cek aturan prop firm Anda.</div></div>`;
+  } else tgtHtml = '<div class="qmc-sub">Target belum bisa dihitung (data struktur belum siap).</div>';
   setH(el, `<div class="qmc-sm-bar" title="Dari ${S.N.toLocaleString('id-ID')} simulasi"><i class="up" style="width:${(pUp * 100).toFixed(1)}%"><b>${pc(pUp)}</b>&nbsp;<span class="qmc-bl">berakhir DI ATAS ${f2(px)}</span><span class="qmc-bs">naik</span></i><i class="dn" style="width:${((1 - pUp) * 100).toFixed(1)}%"><b>${pc(1 - pUp)}</b>&nbsp;<span class="qmc-bl">DI BAWAH</span><span class="qmc-bs">turun</span></i></div>
     <div class="qmc-sm-grid">
-      <div class="qmc-sm-col"><div class="qmc-sm-t2">🗺 Peta tujuan harga <small>peluang <b>menyentuh</b> level dalam ${dur}</small></div><div class="qmc-sm-note">Ini peluang harga <b>menyentuh</b> level, bukan berakhir di sana. Level dekat hampir selalu tersentuh di <b>kedua arah</b> — itu ukuran jarak gerak, bukan arah. Arah dilihat dari <b>Garis ekspektasi</b>${dpS ? ` (sisi ${dpS.up ? 'naik' : 'turun'} ditonjolkan)` : ''}.</div><div class="qmc-ladw">${rows}</div></div>
+      <div class="qmc-sm-col"><div class="qmc-sm-t2" style="margin-top:8px">🎯 Target trade <small>satu arah, struktur SnR/SnD &amp; FVG/IFVG</small></div>${tgtHtml}
+        <details class="qmc-lad-det"><summary>🗺 Peta level kedua arah (opsional)</summary><div class="qmc-sm-note">Peluang <b>menyentuh</b> level, bukan berakhir di sana. Level dekat hampir selalu tersentuh di <b>kedua arah</b> — itu ukuran jarak gerak, bukan arah.</div><div class="qmc-ladw">${rows}</div></details></div>
       <div class="qmc-sm-col">
-        ${dpS ? `<div class="qmc-dp"><div class="qmc-sm-t2" style="margin-top:8px">📈 Garis ekspektasi searah <small>skenario arah dengan peluang terbesar</small></div><div class="qmc-dp-h ${dpS.up ? 'u' : 'd'}"><b>${dpS.up ? '▲ NAIK' : '▼ TURUN'} ${pc(dpS.p)}</b><span>${Math.abs(dpS.p - 0.5) >= 0.07 ? 'cukup condong' : dpS.p < 0.5 ? 'belum tegas — arah ditahan agar garis tidak bolak-balik' : 'belum tegas — selisih tipis'}</span></div><div class="qmc-dp-t">${dpS.marks.map(m => `<div class="qmc-dp-r"><span>${m.m} mnt</span><b>${f2(m.price)}</b><span class="${dpS.up ? 'pos' : 'neg'}">${dpS.up ? '+' : '−'}${distTxt(Math.abs(m.price - px), px, Q.sym)}</span><span>${pc(m.p)} ${dpS.up ? 'di atas' : 'di bawah'}</span></div>`).join('')}</div><div class="qmc-sub">Kurva = harga tengah (median) dari simulasi yang berakhir ${dpS.up ? 'naik' : 'turun'}; garis tipis = satu jalur representatif. Ini <b>skenario</b>, bukan ramalan pasti — makin tipis selisih peluangnya, makin lemah. Garis diperhalus &amp; arahnya tidak berbalik kecuali selisih peluang &gt; 2,5 poin; gunakan <b>🔒 Kunci garis</b> untuk membekukannya dan membandingkan dengan harga nyata.</div></div>` : ''}
+        ${dpS ? `<div class="qmc-dp"><div class="qmc-sm-t2" style="margin-top:8px">📈 Garis ekspektasi searah <small>skenario arah dengan peluang terbesar</small></div><div class="qmc-dp-h ${dpS.up ? 'u' : 'd'}"><b>${dpS.up ? '▲ NAIK' : '▼ TURUN'} ${pc(dpS.p)}</b><span>${Math.abs(dpS.p - 0.5) >= 0.07 ? 'cukup condong' : dpS.p < 0.5 ? 'belum tegas — arah ditahan agar garis tidak bolak-balik' : 'belum tegas — selisih tipis'}</span></div><div class="qmc-dp-t">${dpS.marks.map(m => `<div class="qmc-dp-r"><span>${m.m} mnt</span><b>${f2(m.price)}</b><span class="${dpS.up ? 'pos' : 'neg'}">${dpS.up ? '+' : '−'}${distTxt(Math.abs(m.price - px), px, Q.sym)}</span><span>${pc(m.p)} ${dpS.up ? 'di atas' : 'di bawah'}</span></div>`).join('')}</div><div class="qmc-sub">Kurva = harga tengah (median) dari simulasi yang berakhir ${dpS.up ? 'naik' : 'turun'}; garis tipis = satu jalur representatif. Ini <b>skenario</b>, bukan ramalan pasti — makin tipis selisih peluangnya, makin lemah. ${C.lock ? 'Prediksi <b>dikunci per siklus</b>: tidak berubah sampai horizon berakhir, lalu dihitung ulang.' : 'Mode live: garis diperhalus dan arahnya tidak berbalik kecuali selisih peluang &gt; 2,5 poin.'}</div></div>` : ''}
         <div class="qmc-sm-t2">💡 Intinya</div>
-        <ul class="qmc-sm-say"><li>Level realistis (peluang 50%): di atas <b>${f2(u50)}</b> (${distTxt(Math.abs(u50 - pxL), pxL, Q.sym)}), di bawah <b>${f2(d50)}</b> (${distTxt(Math.abs(pxL - d50), pxL, Q.sym)}).</li>${big ? `<li>${big}</li>` : ''}<li>Makin jauh levelnya, makin kecil peluang tersentuh. Ini <b>simulasi ${S.N.toLocaleString('id-ID')} jalur harga</b> dari data pasar terbaru, bukan ramalan pasti.</li></ul>
+        <ul class="qmc-sm-say"><li>Gerak realistis (peluang 50% tersentuh): ke atas sampai <b>${f2(u50)}</b>, ke bawah sampai <b>${f2(d50)}</b> — itu rentang, bukan arah.</li>${big ? `<li>${big}</li>` : ''}<li>Makin jauh levelnya, makin kecil peluang tersentuh. Ini <b>simulasi ${S.N.toLocaleString('id-ID')} jalur harga</b> dari data pasar terbaru, bukan ramalan pasti.</li></ul>
         <div class="qmc-sm-t2">🧪 Seberapa bisa dipercaya? <small>dinilai dari prediksi sebelumnya</small></div>
         <div class="qmc-sm-trust">${lvTxt}${bandTxt}${dirTxt}</div>
         <div class="qmc-sub">Paling berguna untuk melihat <b>seberapa jauh harga realistis bergerak</b> dan <b>peluang menyentuh level</b> — bukan untuk menebak arah saja. Selalu pasang SL.</div>
@@ -18890,6 +19043,7 @@ function paintHead() {
   const DTMS = { '1m': 60e3, '5m': 300e3, '15m': 900e3, '1h': 3600e3, '4h': 14400e3 }[Q.tf]; if (DTMS) q('qmcH').querySelectorAll('option').forEach(o => { const t = `${o.value} candle · ${durTxt(+o.value * DTMS)}`; if (o.textContent !== t) o.textContent = t; });
   if (!ST.sim) paintSummary();
   const nr = q('qmcNas'), isQ = /^QQQ/i.test(Q.sym); if (nr) { nr.hidden = !isQ; if (isQ) { const k = DK(Q.sym), st = k > 1 ? `Aktif: 1 QQQ = ${k.toFixed(2)} poin NAS100 · NAS100 ≈ ${(Q.px * k).toFixed(1)}. Samakan ulang bila selisih mulai terasa (rasio berubah pelan).` : 'Belum disamakan — angka masih dalam harga QQQ.'; const se = q('qmcNasSt'); if (se.textContent !== st) se.textContent = st; } }
+  { const mu = q('qmcMinU'), ut = uLab(Q.sym); if (mu && mu.textContent !== ut) mu.textContent = ut; }
   const tl = q('qmcScTL'), want = isGold(Q.sym) ? 'Target (pip, pisah koma)' : 'Target (poin, pisah koma)'; if (tl && tl.textContent !== want) { tl.textContent = want; syncControls(); }
   { const cy = q('qmcCyc'), S0 = ST.sim, now = Date.now(), mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
     if (cy && S0) { cy.hidden = false; const T = q('qmcCycT'), F = q('qmcCycF'), R = q('qmcCycR'), c = ST.cyc;
@@ -18917,7 +19071,7 @@ function draw() {
   const AX = small ? 52 : 62, HW = C.rp === 'off' || W < 600 ? 0 : Math.round(clamp(W * 0.13, 70, 130)), left = 4, pt = 14, pb = 22, plotW = W - AX - HW - left, ph = HH - pt - pb;
   const cw = plotW / (nh + H + 1), X = i => left + (i + 0.5) * cw, ko = clamp(Math.round((all[all.length - 1].t - S.t0) / S.dt), 0, H), ox = nh - 1 - ko, x0 = X(ox), nowX = X(nh - 1), px = S.px0;
   let lo = Infinity, hi = -Infinity; hist.forEach(k => { if (k.l < lo) lo = k.l; if (k.h > hi) hi = k.h; }); for (let t = 1; t <= H; t++) { if (S.p95[t] > hi) hi = S.p95[t]; if (S.p05[t] < lo) lo = S.p05[t]; } if (Q.px > hi) hi = Q.px; if (Q.px < lo) lo = Q.px;
-  ST.lv.forEach(l => { if (l.kind === 'custom' || l.kind === 'plan') { const lim = 1.5 * S.atr; if (l.p > hi && l.p < hi + lim * 4) hi = l.p; if (l.p < lo && l.p > lo - lim * 4) lo = l.p; } });
+  ST.lv.forEach(l => { if (l.kind === 'custom' || l.kind === 'plan') { const lim = 40 * S.atr; if (l.p > hi && l.p < hi + lim) hi = l.p; if (l.p < lo && l.p > lo - lim) lo = l.p; } });
   const pad = (hi - lo) * 0.07 || 1; lo -= pad; hi += pad; const Y = p => pt + (hi - p) / (hi - lo) * ph, xe = left + plotW;
   ST.geom = { left, plotW, pt, ph, lo, hi, HW, AX, W };
   g.save(); g.beginPath(); g.rect(0, 0, W, HH); g.clip();
@@ -18941,12 +19095,12 @@ function draw() {
   /* level + persentase peluang sentuh */
   const occ = []; const place = (y, force) => { for (const dy of [0, 12, -12, 24, -24, 36, -36]) { const yy = y + dy; if (yy < pt + 8 || yy > pt + ph - 2) continue; if (!occ.some(o => Math.abs(o - yy) < 12)) { occ.push(yy); return yy; } } return force ? y : null; };
   const order = { custom: 0, plan: 1, iso: 2, zone: 3, liq: 4, key: 5, grid: 6 };
-  const tag = (txt, y, c0, force, hl) => { const yy = place(y, force); if (yy == null) return; g.font = '700 ' + (fs - .5) + 'px sans-serif'; const w = g.measureText(txt).width + 9; g.globalAlpha = .92; g.fillStyle = col.surface; g.fillRect(xe - w - 3, yy - 9, w, 13); if (hl) { g.globalAlpha = 1; g.strokeStyle = c0; g.lineWidth = 1.2; g.strokeRect(xe - w - 2.5, yy - 8.5, w - 1, 12); } g.globalAlpha = 1; g.fillStyle = c0; g.textAlign = 'right'; g.fillText(txt, xe - 7, yy); g.textAlign = 'left'; };
+  const tag = (txt, y, c0, force, hl, L) => { const yy = place(y, force); if (yy == null) return; g.font = '700 ' + (fs - .5) + 'px sans-serif'; const w = g.measureText(txt).width + 9, bx = L ? left + 3 : xe - w - 3; g.globalAlpha = .92; g.fillStyle = col.surface; g.fillRect(bx, yy - 9, w, 13); if (hl || L) { g.globalAlpha = 1; g.strokeStyle = c0; g.lineWidth = hl ? 1.2 : 1; g.strokeRect(bx + .5, yy - 8.5, w - 1, 12); } g.globalAlpha = 1; g.fillStyle = c0; g.textAlign = L ? 'left' : 'right'; g.fillText(txt, L ? bx + 4 : xe - 7, yy); g.textAlign = 'left'; };
   ST.lv.filter(l => l.p >= lo && l.p <= hi).sort((a, b) => (order[a.kind] - order[b.kind]) || (Math.abs(a.p - px) - Math.abs(b.p - px))).forEach(l => {
     const c0 = lvCol(l, col), y = Y(l.p), hl = ST.hl === l.id, pr = clamp(l.pt, 0, 1);
     if (l.kind !== 'zone' || hl) { g.strokeStyle = c0; g.globalAlpha = hl ? 1 : 0.28 + 0.55 * pr; g.lineWidth = hl ? 2 : 1.1; g.setLineDash(l.kind === 'iso' ? [5, 4] : l.kind === 'grid' || l.kind === 'key' ? [2, 4] : l.kind === 'plan' ? [7, 3] : []); g.beginPath(); g.moveTo(left, Math.round(y) + .5); g.lineTo(xe, Math.round(y) + .5); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
     const txt = l.kind === 'iso' ? `${l.up ? '▲' : '▼'} ${pc(l.pt)} · ${f2(l.p)}` : `${l.label.replace(/ \((tahan|tembus).*\)$/, '')} · ${pc(l.pt)}`;
-    tag(txt, y - 2, c0, l.kind === 'custom' || l.kind === 'plan' || hl, hl);
+    tag(txt, y - 2, c0, l.kind === 'custom' || l.kind === 'plan' || hl, hl, l.kind === 'plan');
   });
   /* garis ekspektasi searah: kurva median skenario + satu jalur representatif */
   { const dp = ST.dp; if (C.dpath && dp && dp.H === H) { const dc = dp.up ? col.green : col.red, strong = Math.abs(dp.p - 0.5) >= 0.07;
@@ -18957,6 +19111,8 @@ function draw() {
       const txt = `${m.m}m · ${f2(m.price)} · ${pc(m.p)}`; g.font = '700 ' + (fs - .5) + 'px sans-serif'; const w = g.measureText(txt).width + 8, up = dp.up, ty = up ? y - 17 : y + 7, tx = clamp(x - w / 2, left + 2, xe - w - 2);
       g.globalAlpha = 0.9; g.fillStyle = col.surface; g.fillRect(tx, ty, w, 13); g.globalAlpha = 1; g.strokeStyle = dc; g.lineWidth = 1; g.strokeRect(tx + .5, ty + .5, w - 1, 12); g.fillStyle = col.text; g.textAlign = 'left'; g.fillText(txt, tx + 4, ty + 10); }); g.lineJoin = 'miter'; } }
 
+  /* level kustom yang jauh di luar chart: tampilkan penanda di tepi */
+  ST.lv.filter(l => l.kind === 'custom' && (l.p > hi || l.p < lo)).forEach((l, i) => { const up = l.p > hi, txt = `${up ? '▲' : '▼'} ${l.label} ${f2(l.p)} · ${pc(l.pt)} (di luar chart)`; g.font = '700 ' + (fs - .5) + 'px sans-serif'; const w = g.measureText(txt).width + 8, y = up ? pt + 3 + i * 14 : pt + ph - 16 - i * 14; g.globalAlpha = .92; g.fillStyle = col.surface; g.fillRect(xe - w - 3, y, w, 13); g.globalAlpha = 1; g.strokeStyle = col.gold; g.lineWidth = 1; g.strokeRect(xe - w - 2.5, y + .5, w - 1, 12); g.fillStyle = col.gold; g.textAlign = 'left'; g.fillText(txt, xe - w + 1, y + 10); });
   /* label harga sekarang di sumbu */
   g.fillStyle = col.gold; g.fillRect(W - AX + 1, yp - 8, AX - 2, 15); g.fillStyle = '#10131c'; g.font = '700 ' + fs + 'px sans-serif'; g.textAlign = 'right'; g.fillText(f2(Q.px || px), W - 5, yp + 3); g.textAlign = 'left';
   /* panel kanan: profil peluang sentuh / sebaran harga akhir */
