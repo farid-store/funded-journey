@@ -12251,7 +12251,7 @@ render(); sync();
 </script>
 
 
-<script id="gbc-proof-affiliate-v1">
+<script id="gbc-proof-affiliate-v2">
 (function(){
   'use strict';
   const qs = new URLSearchParams(location.search);
@@ -12304,13 +12304,9 @@ render(); sync();
     if(compact){
       try {
         const parts = compact.split('~');
-        parts.pop(); // buang signature
-        if(parts[0] === 'C' && parts.length >= 11){
-          return { type: 'CERT', firm: parts[3] || '' };
-        }
-        if(parts[0] === 'L' && parts.length >= 7){
-          return { type: 'LIFE', firm: '' };
-        }
+        parts.pop();
+        if(parts[0] === 'C' && parts.length >= 11) return { type: 'CERT', firm: parts[3] || '' };
+        if(parts[0] === 'L' && parts.length >= 7) return { type: 'LIFE', firm: '' };
         if(parts[0] === 'P' && parts.length >= 14){
           const fm = parts[14] && parts[14] !== '-' ? parts[14] : '';
           return { type: 'PNL', firm: fm };
@@ -12321,35 +12317,14 @@ render(); sync();
         const pad = legacyRaw.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((legacyRaw.length + 3) % 4);
         const bin = atob(pad);
         const obj = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
-        return {
-          type: obj?.t || 'PNL',
-          firm: obj?.fm || obj?.firm || obj?.broker || ''
-        };
+        return { type: obj?.t || 'PNL', firm: obj?.fm || obj?.firm || obj?.broker || '' };
       } catch(e){}
     }
     return { type: 'PNL', firm: '' };
   }
 
-  async function fetchPartners(){
-    try {
-      const res = await fetch(PARTNERS_REST_URL, { cache: 'no-store' });
-      if(res.ok){
-        const j = await res.json();
-        const raw = fromFsVal(j?.fields?.slots);
-        if(Array.isArray(raw)) return normalizeSlots(raw);
-      }
-    } catch(e){}
-    try {
-      const fb = window.firebase;
-      if(fb && Array.isArray(fb.apps) && fb.apps.length > 0 && typeof fb.firestore === 'function'){
-        const snap = await fb.firestore().collection('config').doc('partners').get();
-        if(snap.exists && Array.isArray(snap.data()?.slots)) return normalizeSlots(snap.data().slots);
-      }
-    } catch(e){}
-    return [];
-  }
-
-  function normalizeSlots(arr){
+  function normalizeSlots(raw){
+    const arr = Array.isArray(raw) ? raw : (raw && typeof raw === 'object' ? Object.values(raw) : []);
     return arr
       .map(s => ({
         id: String(s?.id || '').trim(),
@@ -12363,18 +12338,42 @@ render(); sync();
       .filter(s => s.name && s.url);
   }
 
+  async function fetchPartners(){
+    try {
+      const res = await fetch(PARTNERS_REST_URL, { cache: 'no-store' });
+      if(res.ok){
+        const j = await res.json();
+        const slots = normalizeSlots(fromFsVal(j?.fields?.slots));
+        if(slots.length) return slots;
+        console.warn('[GBC Affiliate] config/partners terbaca, tapi slots kosong / tanpa URL.');
+      } else {
+        console.warn('[GBC Affiliate] Firestore REST HTTP', res.status, '— pastikan rules match /config/partners sudah di-Publish.');
+      }
+    } catch(e){
+      console.warn('[GBC Affiliate] Gagal fetch Firestore REST:', e);
+    }
+    try {
+      const fb = window.firebase;
+      if(fb && Array.isArray(fb.apps) && fb.apps.length > 0 && typeof fb.firestore === 'function'){
+        const snap = await fb.firestore().collection('config').doc('partners').get();
+        if(snap.exists){
+          const slots = normalizeSlots(snap.data()?.slots);
+          if(slots.length) return slots;
+        }
+      }
+    } catch(e){}
+    return [];
+  }
+
   function matchSlot(firmName, slots){
     const q = normKey(firmName);
     if(!q || q === 'goldenbreakterminal' || q === 'notspecified' || q === 'tidakterdeteksi') return null;
-    // 1. Cocok persis
     const exact = slots.find(s => normKey(s.name) === q);
     if(exact) return exact;
-    // 2. Cocok sebagian (mis. "Valetax-Live" <-> "Valetax", "FundedNext Stellar" <-> "FundedNext")
-    const partial = slots.find(s => {
+    return slots.find(s => {
       const sk = normKey(s.name);
       return sk.length >= 3 && (q.includes(sk) || sk.includes(q));
-    });
-    return partial || null;
+    }) || null;
   }
 
   async function copyText(str){
@@ -12395,15 +12394,23 @@ render(); sync();
     const st = document.createElement('style');
     st.id = 'gbc-aff-css';
     st.textContent = `
-      .gbc-aff-dock{
-        position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));
-        transform:translateX(-50%);z-index:2147483580;
-        width:min(680px,calc(100vw - 24px));
-        display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+      html.gbc-proof-mode body > #gbcAffDock,
+      #gbcAffDock{
+        position:fixed !important;
+        left:50% !important;
+        bottom:calc(16px + env(safe-area-inset-bottom,0px)) !important;
+        transform:translateX(-50%) !important;
+        z-index:2147483647 !important;
+        width:min(680px,calc(100vw - 24px)) !important;
+        display:flex !important;
+        visibility:visible !important;
+        opacity:1 !important;
+        pointer-events:auto !important;
+        align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
         padding:11px 14px;border-radius:14px;
-        background:rgba(20,23,27,.96);
-        border:1px solid rgba(197,164,109,.38);
-        box-shadow:0 18px 48px rgba(0,0,0,.62),inset 0 1px 0 rgba(242,239,232,.06);
+        background:rgba(20,23,27,.97);
+        border:1px solid rgba(197,164,109,.45);
+        box-shadow:0 18px 48px rgba(0,0,0,.68),inset 0 1px 0 rgba(242,239,232,.07);
         font-family:"DM Sans","Inter",system-ui,sans-serif;color:#F2EFE8;
         box-sizing:border-box;
       }
@@ -12425,32 +12432,36 @@ render(); sync();
       }
       .gbc-aff-btn.primary:hover{filter:brightness(1.06)}
       .gbc-aff-btn.secondary{
-        background:#1C2024;color:#F2EFE8;border-color:rgba(197,164,109,.35);
+        background:#1C2024;color:#F2EFE8;border-color:rgba(197,164,109,.38);
       }
       .gbc-aff-btn.secondary:hover{border-color:#C5A46D}
       .gbc-aff-code{
         display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 11px;
-        border-radius:10px;border:1px dashed rgba(197,164,109,.48);
-        background:rgba(197,164,109,.08);color:#EFE2BC;
+        border-radius:10px;border:1px dashed rgba(197,164,109,.5);
+        background:rgba(197,164,109,.09);color:#EFE2BC;
         font:700 11.5px "JetBrains Mono",monospace;cursor:pointer;
       }
-      .gbc-aff-code:hover{background:rgba(197,164,109,.15)}
+      .gbc-aff-code:hover{background:rgba(197,164,109,.16)}
       .gbc-aff-close{
-        width:32px;height:32px;border-radius:8px;border:1px solid rgba(242,239,232,.12);
+        width:32px;height:32px;border-radius:8px;border:1px solid rgba(242,239,232,.14);
         background:transparent;color:#A5A7A8;font-size:15px;cursor:pointer;
         display:grid;place-items:center;flex:none;
       }
-      .gbc-aff-close:hover{color:#F2EFE8;border-color:rgba(242,239,232,.28)}
-      .gbc-aff-modal{
-        position:fixed;inset:0;z-index:2147483600;background:rgba(8,10,12,.82);
-        display:flex;align-items:center;justify-content:center;padding:16px;
+      .gbc-aff-close:hover{color:#F2EFE8;border-color:rgba(242,239,232,.3)}
+      html.gbc-proof-mode body > #gbcAffModal:not([hidden]),
+      #gbcAffModal:not([hidden]){
+        position:fixed !important;inset:0 !important;
+        z-index:2147483647 !important;
+        background:rgba(8,10,12,.84);
+        display:flex !important;visibility:visible !important;opacity:1 !important;
+        align-items:center;justify-content:center;padding:16px;
         font-family:"DM Sans","Inter",system-ui,sans-serif;
       }
-      .gbc-aff-modal[hidden]{display:none!important}
+      #gbcAffModal[hidden]{display:none !important}
       .gbc-aff-sheet{
         width:min(480px,100%);max-height:82vh;display:flex;flex-direction:column;
-        border-radius:16px;background:#14171B;border:1px solid rgba(197,164,109,.36);
-        box-shadow:0 24px 70px rgba(0,0,0,.7);overflow:hidden;color:#F2EFE8;
+        border-radius:16px;background:#14171B;border:1px solid rgba(197,164,109,.38);
+        box-shadow:0 24px 70px rgba(0,0,0,.75);overflow:hidden;color:#F2EFE8;
       }
       .gbc-aff-sh{
         display:flex;align-items:center;justify-content:space-between;gap:12px;
@@ -12464,13 +12475,14 @@ render(); sync();
         padding:11px 12px;border-radius:11px;background:#1C2024;
         border:1px solid rgba(242,239,232,.09);
       }
-      .gbc-aff-row:hover{border-color:rgba(197,164,109,.42)}
+      .gbc-aff-row:hover{border-color:rgba(197,164,109,.45)}
       .gbc-aff-rinfo{min-width:0;flex:1}
       .gbc-aff-rinfo b{display:block;font-size:13.5px;color:#F2EFE8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       .gbc-aff-rinfo small{display:block;font-size:11px;color:#A5A7A8;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       .gbc-aff-racts{display:flex;align-items:center;gap:6px;flex:none}
       @media(max-width:600px){
-        .gbc-aff-dock{bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:10px 12px;gap:8px}
+        html.gbc-proof-mode body > #gbcAffDock,
+        #gbcAffDock{bottom:calc(10px + env(safe-area-inset-bottom,0px)) !important;padding:10px 12px;gap:8px}
         .gbc-aff-acts{width:100%}
         .gbc-aff-btn{flex:1 1 auto;min-height:42px;padding:0 12px;font-size:12px}
         .gbc-aff-code{min-height:42px}
@@ -12481,20 +12493,35 @@ render(); sync();
     (document.head || document.documentElement).appendChild(st);
   }
 
-  function openPicker(title, subtitle, items){
-    let modal = document.getElementById('gbcAffModal');
-    if(!modal){
-      modal = document.createElement('div');
-      modal.id = 'gbcAffModal';
-      modal.className = 'gbc-aff-modal';
-      modal.hidden = true;
-      modal.addEventListener('click', e => {
-        if(e.target === modal || e.target.closest('[data-aff-close]')) modal.hidden = true;
-      });
-      document.addEventListener('keydown', e => { if(e.key === 'Escape') modal.hidden = true; });
-      document.body.appendChild(modal);
+  let dismissed = false;
+  let dockEl = null;
+  let modalEl = null;
+  let observer = null;
+
+  function ensureOnTop(){
+    if(!document.body || dismissed || !dockEl) return;
+    const modalOpen = modalEl && !modalEl.hidden;
+    if(!document.body.contains(dockEl)){
+      document.body.appendChild(dockEl);
+    } else if(!modalOpen && document.body.lastElementChild !== dockEl){
+      document.body.appendChild(dockEl);
     }
-    modal.innerHTML = `
+    if(modalOpen && document.body.lastElementChild !== modalEl){
+      document.body.appendChild(modalEl);
+    }
+  }
+
+  function openPicker(title, subtitle, items){
+    if(!modalEl){
+      modalEl = document.createElement('div');
+      modalEl.id = 'gbcAffModal';
+      modalEl.hidden = true;
+      modalEl.addEventListener('click', e => {
+        if(e.target === modalEl || e.target.closest('[data-aff-close]')) modalEl.hidden = true;
+      });
+      document.addEventListener('keydown', e => { if(e.key === 'Escape' && modalEl) modalEl.hidden = true; });
+    }
+    modalEl.innerHTML = `
       <div class="gbc-aff-sheet" role="dialog" aria-modal="true">
         <div class="gbc-aff-sh">
           <div><b>${esc(title)}</b><small>${esc(subtitle)}</small></div>
@@ -12515,7 +12542,7 @@ render(); sync();
           `).join('')}
         </div>
       </div>`;
-    modal.querySelectorAll('[data-aff-copy]').forEach(btn => {
+    modalEl.querySelectorAll('[data-aff-copy]').forEach(btn => {
       btn.addEventListener('click', async () => {
         const code = btn.dataset.affCopy || '';
         if(await copyText(code)){
@@ -12525,23 +12552,21 @@ render(); sync();
         }
       });
     });
-    modal.hidden = false;
+    modalEl.hidden = false;
+    document.body.appendChild(modalEl);
   }
 
   function renderDock(meta, slots){
-    if(!slots.length) return;
+    if(!slots.length || dismissed) return;
     injectStyles();
 
     const props = slots.filter(s => s.group === 'prop');
     const brokers = slots.filter(s => s.group === 'broker');
     const matched = matchSlot(meta.firm, slots);
 
-    const old = document.getElementById('gbcAffDock');
-    if(old) old.remove();
-
+    document.getElementById('gbcAffDock')?.remove();
     const dock = document.createElement('aside');
     dock.id = 'gbcAffDock';
-    dock.className = 'gbc-aff-dock';
 
     if(matched){
       const isBroker = matched.group === 'broker';
@@ -12569,18 +12594,13 @@ render(); sync();
         });
       }
     } else {
-      // Fallback untuk Lifetime Proof (multi prop firm) atau proof lama yang belum mencocokkan nama slot
       const isPropOnly = meta.type === 'LIFE' || meta.type === 'CERT';
       const showProp = props.length > 0;
       const showBroker = !isPropOnly && brokers.length > 0;
       if(!showProp && !showBroker) return;
 
-      const title = isPropOnly
-        ? 'Rekomendasi Prop Firm Resmi'
-        : 'Platform Trading Golden Break';
-      const sub = isPropOnly
-        ? `${props.length} pilihan prop firm terverifikasi`
-        : 'Gunakan prop firm atau broker partner resmi';
+      const title = isPropOnly ? 'Rekomendasi Prop Firm Resmi' : 'Platform Trading Golden Break';
+      const sub = isPropOnly ? `${props.length} pilihan prop firm terverifikasi` : 'Gunakan prop firm atau broker partner resmi';
 
       dock.innerHTML = `
         <div class="gbc-aff-info">
@@ -12606,8 +12626,22 @@ render(); sync();
       });
     }
 
-    dock.querySelector('#gbcAffHide')?.addEventListener('click', () => dock.remove());
-    document.body.appendChild(dock);
+    dock.querySelector('#gbcAffHide')?.addEventListener('click', () => {
+      dismissed = true;
+      dock.remove();
+      observer?.disconnect();
+    });
+
+    dockEl = dock;
+    ensureOnTop();
+
+    // Jaga agar dock selalu berada di paling atas jika portal proof baru selesai merender DOM
+    if(!observer && document.body){
+      observer = new MutationObserver(() => ensureOnTop());
+      observer.observe(document.body, { childList: true });
+      setTimeout(() => ensureOnTop(), 400);
+      setTimeout(() => ensureOnTop(), 1500);
+    }
   }
 
   async function init(){
