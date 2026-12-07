@@ -12249,9 +12249,9 @@ render(); sync();
 
 
 <script id="gbc-trade-studio-v2">
-/* Golden Break Trade Card & Certificate Studio v2.1
+/* Golden Break Trade Card & Certificate Studio v2.2
 - Terintegrasi penuh dengan theme/cert-config.js & theme/cert-engine.js (Piala Akrilik / PNG / Palet / Font)
-- Kartu P/L: layout grid presisi, tanpa teks bertimpa
+- Kartu P/L: layout grid presisi + split ilustrasi candle dummy & % profit saat OHLC open-close tidak tercatat
 - Sertifikat: 5 format (16:9, 4:3, A4, 3:4, 1:1), kurva saldo, total WD, TX hash, & QR Web Proof */
 (function(){
 'use strict';
@@ -12391,7 +12391,7 @@ function selectCandles(m, extra){
   const w = tradeWindow(m), fx = fxData();
   const pool = [...barsFromTrade(m.t), ...(Array.isArray(fx.marketBars) ? fx.marketBars : []), ...(extra || [])].map(cleanBar).filter(Boolean)
     .filter(b => !b.symbol || symMatch(b.symbol, m.sym));
-  if(!pool.length) return { candles:[], tf:'', coverage:'none' };
+  if(!pool.length) return { candles:[], tf:'', coverage:'none', inWin:0 };
   const byTf = new Map();
   pool.forEach(b => { const k = b.tf || 'TF'; if(!byTf.has(k)) byTf.set(k, new Map()); byTf.get(k).set(b.time, b); });
   let best = null;
@@ -12402,14 +12402,14 @@ function selectCandles(m, extra){
     const score = Math.abs(Math.log(Math.max(inWin,1)/45)) - (inWin >= 4 ? 0.5 : 0);
     if(!best || score < best.score) best = { tf, ps, arr, score, inWin };
   });
-  if(!best) return { candles:[], tf:'', coverage:'none' };
+  if(!best) return { candles:[], tf:'', coverage:'none', inWin:0 };
   const ctx = Math.max(60, 150 - best.inWin), pad = Math.round(ctx*0.4), padAfter = ctx - pad;
   const from = w.o - pad*best.ps, to = w.c + padAfter*best.ps;
   let cs = best.arr.filter(b => b.time + best.ps > from && b.time < to);
   if(cs.length > 230) cs = cs.slice(cs.length - 230);
   const first = cs[0].time, last = cs[cs.length-1].time + best.ps;
   const coverage = (first <= w.o + best.ps && last >= w.c - best.ps) ? 'full' : 'partial';
-  return { candles:cs, tf:best.tf, ps:best.ps, coverage };
+  return { candles:cs, tf:best.tf, ps:best.ps, coverage, inWin:best.inWin };
 }
 function ensureBars(m){
   const k = keyOf(m.t), cur = barState.get(k);
@@ -12572,7 +12572,7 @@ function drawCandleChart(x, box, m, sel, opt = {}){
   x.restore();
 }
 
-/* ---------- chart: tangga level (fallback jujur saat candle belum ada) ---------- */
+/* ---------- chart: tangga level (state loading saat fetch candle) ---------- */
 function drawLadder(x, box, m, info, opt = {}){
   const theme = opt.theme || studioTheme('STUDIO_CARD');
   const CP = getChartPal(theme);
@@ -12600,6 +12600,267 @@ function drawLadder(x, box, m, info, opt = {}){
       rr(x, ax + 26, ci.cy - chipH/2, cw, chipH, 6); x.fillStyle = c + '24'; x.fill(); x.strokeStyle = c; x.lineWidth = 1.2; x.stroke();
       T(`${k} ${pf(v)}`, ax + 36, ci.cy + fs*.34, { size:fs - 1, weight:700, color:c, max:cw - 20 }); });
   }
+  x.restore();
+}
+
+/* ---------- chart: fallback split (kiri: ilustrasi candle dummy · kanan: % profit proporsional) ---------- */
+function buildDummyCandles(seedStr, isSell){
+  let h = 2166136261 >>> 0;
+  for(let i = 0; i < seedStr.length; i++){
+    h ^= seedStr.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  const rng = () => { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; return h / 4294967296; };
+
+  // Pola tren natural (14 candle, dominan bullish + 3 pullback kecil; dibalik jika SELL)
+  const deltas = [0.045, 0.068, -0.028, 0.082, 0.056, -0.036, 0.092, 0.058, -0.025, 0.078, 0.066, 0.072, -0.022, 0.055];
+  let cur = 0.22;
+  const raw = deltas.map(d => {
+    const jitter = (rng() - 0.5) * 0.026;
+    const step = d + jitter;
+    const o = cur;
+    const c = o + step;
+    const body = Math.abs(c - o);
+    const upWick = body * (0.28 + rng() * 0.52) + 0.014;
+    const dnWick = body * (0.25 + rng() * 0.48) + 0.014;
+    cur = c;
+    return { o, c, h: Math.max(o, c) + upWick, l: Math.min(o, c) - dnWick };
+  });
+
+  let lo = Infinity, hi = -Infinity;
+  raw.forEach(q => { if(q.l < lo) lo = q.l; if(q.h > hi) hi = q.h; });
+  const span = Math.max(hi - lo, 1e-6);
+  const normVal = v => 0.10 + ((v - lo) / span) * 0.80;
+
+  return raw.map(q => {
+    let o = normVal(q.o), c = normVal(q.c), hiV = normVal(q.h), loV = normVal(q.l);
+    if(isSell){
+      o = 1 - o; c = 1 - c;
+      const nh = 1 - loV, nl = 1 - hiV;
+      hiV = nh; loV = nl;
+    }
+    return { open: o, close: c, high: hiV, low: loV };
+  });
+}
+
+function drawDummySplitChart(x, box, m, opt = {}){
+  const theme = opt.theme || studioTheme('STUDIO_CARD');
+  const PAL = theme.palette;
+  const FNT = theme.fonts;
+  const CP = getChartPal(theme);
+  const { T, measure } = tools(x, FNT.body);
+  const r = opt.radius ?? 16;
+  const { x: bx, y: by, w: bw, h: bh } = box;
+
+  const isSell = m.side === 'SELL';
+  const good = m.net >= 0;
+  const accent = good ? CP.up : CP.dn;
+  const accentSoft = good ? 'rgba(52,211,153,.13)' : 'rgba(239,98,112,.13)';
+  const setupCol = isSell ? CP.dn : CP.up;
+  const pf = priceFmtFor([m.entry, m.exit, m.sl, m.tp], m.sym);
+
+  panel(x, box, r, CP);
+  x.save();
+  rr(x, bx, by, bw, bh, r);
+  x.clip();
+
+  const leftW = Math.round(bw * 0.58);
+  const splitX = bx + leftW;
+  const rightW = bw - leftW;
+  const rcx = splitX + rightW / 2;
+
+  /* ===== KOLOM KIRI: ILUSTRASI CANDLE DUMMY ===== */
+  T('ILLUSTRATIVE SETUP', bx + 24, by + 35, {
+    size: 12.5, weight: 700, color: CP.gold, family: FNT.mono, ls: 1.5
+  });
+
+  const dirTag = isSell ? '▼ BEARISH · SELL' : '▲ BULLISH · BUY';
+  const dirW = measure(dirTag, 11.5, 700, FNT.mono) + 22;
+  rr(x, splitX - 22 - dirW, by + 17, dirW, 26, 7);
+  x.fillStyle = isSell ? 'rgba(239,98,112,.14)' : 'rgba(52,211,153,.14)';
+  x.fill();
+  x.strokeStyle = isSell ? 'rgba(239,98,112,.45)' : 'rgba(52,211,153,.45)';
+  x.lineWidth = 1;
+  x.stroke();
+  T(dirTag, splitX - 22 - dirW / 2, by + 34, {
+    size: 11.5, weight: 700, color: setupCol, align: 'center', family: FNT.mono
+  });
+
+  const pL = bx + 24, pR = splitX - 24, pT = by + 66, pB = by + bh - 46;
+  const pW = pR - pL, pH = pB - pT;
+  const py = v => pB - v * pH;
+
+  // Grid horizontal tipis
+  x.lineWidth = 1;
+  for(let i = 0; i <= 4; i++){
+    const yy = pT + (pH * i) / 4;
+    x.strokeStyle = CP.grid;
+    x.beginPath(); x.moveTo(pL, yy); x.lineTo(pR, yy); x.stroke();
+  }
+
+  // Generate 14 candle dummy deterministik
+  const seed = `${m.ticket ?? ''}|${m.sym}|${m.side}|${m.closeS || 0}|${m.net}`;
+  const cs = buildDummyCandles(seed, isSell);
+  const step = pW / cs.length;
+  const cw = clamp(step * 0.56, 10, 22);
+
+  // Garis referensi Entry (candle #2) & Exit (candle #11)
+  const enIdx = 2, exIdx = 11;
+  const enY = py(cs[enIdx].open), exY = py(cs[exIdx].close);
+  const enX = pL + step * enIdx + step / 2, exX = pL + step * exIdx + step / 2;
+
+  // Area tipis antara Entry dan Exit
+  const zTop = Math.min(enY, exY), zH = Math.max(4, Math.abs(exY - enY));
+  x.fillStyle = isSell ? 'rgba(239,98,112,.06)' : 'rgba(52,211,153,.06)';
+  x.fillRect(enX, zTop, exX - enX, zH);
+
+  // Garis putus-putus horizontal Entry & Exit
+  [[enY, CP.gold], [exY, CP.blue]].forEach(([yy, col]) => {
+    x.save();
+    x.strokeStyle = col;
+    x.globalAlpha = 0.55;
+    x.lineWidth = 1.2;
+    x.setLineDash([6, 5]);
+    x.beginPath(); x.moveTo(pL, yy); x.lineTo(pR, yy); x.stroke();
+    x.restore();
+  });
+
+  // Render candlestick dummy
+  cs.forEach((q, i) => {
+    const cx = pL + step * i + step / 2;
+    const up = q.close >= q.open;
+    const col = up ? CP.up : CP.dn;
+    x.strokeStyle = col;
+    x.lineWidth = 1.8;
+    x.beginPath(); x.moveTo(cx, py(q.high)); x.lineTo(cx, py(q.low)); x.stroke();
+    const y1 = py(q.open), y2 = py(q.close);
+    const bhC = Math.max(3, Math.abs(y1 - y2));
+    rr(x, cx - cw / 2, Math.min(y1, y2), cw, bhC, 2);
+    x.fillStyle = col;
+    x.fill();
+  });
+
+  // Marker titik Entry & Exit
+  [[enX, enY, CP.gold], [exX, exY, CP.blue]].forEach(([mx, my, col]) => {
+    x.beginPath(); x.arc(mx, my, 5.5, 0, Math.PI * 2);
+    x.fillStyle = col; x.fill();
+    x.lineWidth = 2; x.strokeStyle = CP.bg; x.stroke();
+  });
+
+  // Label mini ENTRY & EXIT (ditempatkan di tepi agar tidak bertumpuk)
+  const enLbl = m.entry != null ? `ENTRY ${pf(m.entry)}` : 'ENTRY';
+  const exLbl = m.exit != null ? `EXIT ${pf(m.exit)}` : 'EXIT';
+  const enTagY = clamp(isSell ? enY - 12 : enY + 18, pT + 14, pB - 8);
+  const exTagY = clamp(isSell ? exY + 18 : exY - 12, pT + 14, pB - 8);
+  T(enLbl, pL + 4, enTagY, { size: 11, weight: 700, color: CP.gold, family: FNT.mono, max: pW * 0.46 });
+  T(exLbl, pR - 4, exTagY, { size: 11, weight: 700, color: CP.blue, align: 'right', family: FNT.mono, max: pW * 0.46 });
+
+  T(`Ilustrasi arah ${m.side} · OHLC open–close tidak terekam`, bx + 24, by + bh - 18, {
+    size: 11, weight: 500, color: PAL.textFaint, max: leftW - 48
+  });
+
+  /* ===== PEMISAH VERTIKAL ===== */
+  x.strokeStyle = PAL.borderSoft;
+  x.lineWidth = 1;
+  x.beginPath();
+  x.moveTo(splitX, by + 22);
+  x.lineTo(splitX, by + bh - 22);
+  x.stroke();
+
+  /* ===== KOLOM KANAN: PERSENTASE PROFIT PROPORSIONAL ===== */
+  const glow = x.createRadialGradient(rcx, by + 162, 8, rcx, by + 162, rightW * 0.46);
+  glow.addColorStop(0, accentSoft);
+  glow.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = glow;
+  x.fillRect(splitX, by, rightW, bh * 0.65);
+
+  // Hitung persentase return (fallback ke balance akun jika startingBalance kosong)
+  let pctVal = m.retPct;
+  let pctBasis = 'vs Starting Balance';
+  if(pctVal == null){
+    const curBal = Number(m.a?.balance);
+    const prevBal = Number.isFinite(curBal) ? curBal - m.net : NaN;
+    if(Number.isFinite(prevBal) && prevBal > 0){
+      pctVal = (m.net / prevBal) * 100;
+      pctBasis = 'vs Account Balance';
+    }
+  }
+
+  const hasPct = pctVal != null && Number.isFinite(pctVal);
+  const mainStat = hasPct
+    ? `${pctVal >= 0 ? '+' : ''}${pctVal.toFixed(2)}%`
+    : (m.rMult != null ? `${m.rMult >= 0 ? '+' : ''}${m.rMult.toFixed(2)}R` : '0.00%');
+  const mainSub = hasPct
+    ? pctBasis
+    : (m.rMult != null ? 'Risk-Reward Multiple' : 'Baseline akun belum tersedia');
+
+  T('TRADE RETURN', rcx, by + 56, {
+    size: 11.5, weight: 700, color: CP.gold, align: 'center', family: FNT.mono, ls: 1.8
+  });
+
+  // Angka persentase proporsional (48px, seimbang dengan header Net P/L 62px)
+  x.save();
+  x.shadowColor = accent;
+  x.shadowBlur = 14;
+  T(mainStat, rcx, by + 150, {
+    size: 48, weight: 700, color: accent, align: 'center', family: FNT.mono, max: rightW - 52, minScale: 0.56
+  });
+  x.restore();
+
+  T(mainSub, rcx, by + 182, {
+    size: 12.5, weight: 500, color: PAL.textMuted, align: 'center', max: rightW - 48
+  });
+
+  // Garis pemisah tipis aksen emas
+  const dlW = 76;
+  const dlG = x.createLinearGradient(rcx - dlW / 2, 0, rcx + dlW / 2, 0);
+  dlG.addColorStop(0, 'rgba(197,164,109,0)');
+  dlG.addColorStop(0.5, PAL.goldMid);
+  dlG.addColorStop(1, 'rgba(197,164,109,0)');
+  x.strokeStyle = dlG;
+  x.lineWidth = 1.2;
+  x.beginPath(); x.moveTo(rcx - dlW / 2, by + 208); x.lineTo(rcx + dlW / 2, by + 208); x.stroke();
+
+  // Kartu ringkas metrik pendukung di bagian bawah kolom kanan
+  const cardX = splitX + 28, cardY = by + 234, cardW = rightW - 56, cardH = 210;
+  rr(x, cardX, cardY, cardW, cardH, 14);
+  x.fillStyle = PAL.surface;
+  x.fill();
+  x.strokeStyle = PAL.borderSoft;
+  x.lineWidth = 1;
+  x.stroke();
+
+  const statusLbl = m.net > 0 ? 'PROFIT' : (m.net < 0 ? 'LOSS' : 'BREAKEVEN');
+  const thirdRow = m.rMult != null
+    ? ['R-MULTIPLE', `${m.rMult >= 0 ? '+' : ''}${m.rMult.toFixed(2)}R`, accent]
+    : ['ENTRY → EXIT', `${m.entry != null ? pf(m.entry) : '—'} → ${m.exit != null ? pf(m.exit) : '—'}`, PAL.textMain];
+
+  const rows = [
+    ['RESULT', statusLbl, accent],
+    ['SETUP', `${m.side}${has(m.vol) ? ` · ${m.vol} LOT` : ''}`, PAL.textMain],
+    thirdRow
+  ];
+  const rowH = cardH / rows.length;
+  rows.forEach((row, idx) => {
+    const ry = cardY + idx * rowH;
+    if(idx > 0){
+      x.strokeStyle = PAL.borderSoft;
+      x.lineWidth = 1;
+      x.beginPath(); x.moveTo(cardX + 16, ry); x.lineTo(cardX + cardW - 16, ry); x.stroke();
+    }
+    const midY = ry + rowH * 0.56;
+    T(row[0], cardX + 18, midY, {
+      size: 10.5, weight: 700, color: PAL.textFaint, family: FNT.mono, ls: 1.1
+    });
+    T(row[1], cardX + cardW - 18, midY, {
+      size: idx === 2 && m.rMult == null ? 13 : 14.5, weight: 700, color: row[2], align: 'right', family: FNT.mono, max: cardW * 0.62
+    });
+  });
+
+  T(hasPct ? 'Return dihitung dari Net P/L akun' : 'Ringkasan eksekusi trade tertutup', rcx, by + bh - 18, {
+    size: 11, weight: 500, color: PAL.textFaint, align: 'center', max: rightW - 40
+  });
+
   x.restore();
 }
 
@@ -12913,19 +13174,23 @@ function drawCurve(x, box, pts, cur, opt = {}){
 
 function chartFor(x, box, m, opt){
   const sel = selectCandles(m, barState.get(keyOf(m.t))?.bars);
-  if(sel.candles.length >= 3){
+  const hasOpenClose = Number.isFinite(m.openS) && Number.isFinite(m.closeS);
+  const spanSec = hasOpenClose ? Math.max(0, m.closeS - m.openS) : 0;
+  const expectedBars = sel.ps ? Math.floor(spanSec / sel.ps) : 0;
+  const hasRecordedCandles = sel.candles.length >= 4 && hasOpenClose && !(expectedBars >= 3 && (sel.inWin || 0) <= 1);
+
+  if(hasRecordedCandles){
     const ax = afterExit(m, sel);
     drawCandleChart(x, box, m, sel, { ...opt, touch: ax.kind === 'tp' ? { time: ax.time, price: ax.price } : null });
     return { ok: true, sel, ax };
   }
   const st = barState.get(keyOf(m.t));
-  let msg;
-  if(st?.state === 'unsupported') msg = 'Dashboard belum bisa membaca koleksi candle (marketBars).';
-  else if(st?.state === 'error') msg = 'Gagal membaca candle: ' + (st.err || 'tidak diketahui') + '. Cek aturan Firestore untuk koleksi marketBars.';
-  else if(sel.candles.length) msg = 'Candle yang tersimpan terlalu sedikit untuk membentuk grafik trade ini.';
-  else msg = 'Candle disimpan oleh EA saat trade ditutup. Trade lama (sebelum EA terbaru) tidak punya candle — perbarui EA & webhook, candle akan terisi otomatis.';
-  drawLadder(x, box, m, { loading: st?.state === 'loading', msg }, opt);
-  return { ok: false, sel, state: st?.state };
+  if(st?.state === 'loading'){
+    drawLadder(x, box, m, { loading: true }, opt);
+    return { ok: false, sel, state: 'loading' };
+  }
+  drawDummySplitChart(x, box, m, opt);
+  return { ok: false, dummy: true, sel, state: st?.state };
 }
 
 /* ---------- evaluasi pasca-exit ---------- */
@@ -13780,7 +14045,11 @@ async function paint(t, d, best){
     cardCanvas._m = m;
     stage.replaceChildren(cardCanvas);
     const cr = cardCanvas._chart;
-    status.textContent = cr?.ok ? `Grafik candle ${cr.sel.tf} · ${cr.sel.candles.length} bar${cr.sel.coverage === 'partial' ? ' (menutup sebagian durasi trade)' : ''}.` : (cr?.state === 'loading' ? 'Memuat candle trade ini…' : 'Candle belum tersedia — kartu menampilkan tangga level (entry/exit/SL/TP).');
+    status.textContent = cr?.ok
+      ? `Grafik candle ${cr.sel.tf} · ${cr.sel.candles.length} bar${cr.sel.coverage === 'partial' ? ' (menutup sebagian durasi trade)' : ''}.`
+      : (cr?.state === 'loading'
+          ? 'Memuat candle trade ini…'
+          : 'Candle open–close tidak tercatat — menampilkan ilustrasi arah setup & persentase profit.');
   } else { cardCanvas = null; stage.innerHTML = '<div class="mr2-empty"><b>Belum ada trade tertutup</b><span>Pilih transaksi pada dropdown di atas untuk membuat kartu P/L.</span></div>'; status.textContent = 'Menunggu data trade.'; }
   const cfg = readConfig(), tn = $('mrTraderName'), fn = $('mrFirmName');
   if(profileFor !== cfg.id || (document.activeElement !== tn && !tn.value && cfg.custom.trader)){
