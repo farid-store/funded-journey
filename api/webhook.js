@@ -1,23 +1,12 @@
-// api/webhook.js (v4 — OHLC Khusus Trade Masuk & Tutup + Hemat Kuota Firestore)
+// api/webhook.js (v4.2 — OHLC Khusus Trade Aktif & Trade Terakhir <= 1 Jam + Hemat Kuota Firestore)
 //
-// ATURAN REKAM OHLC (MARKET_BARS_MODE, default: 'trade_only'):
-//  - 'trade_only' (default): koleksi accounts/{id}/marketBars HANYA ditulis saat:
-//      (a) ada posisi baru masuk (newlyOpened), atau
-//      (b) ada trade baru selesai ditutup (newTrades).
-//      Di luar momen itu: 0 Read & 0 Write ke marketBars!
-//      Catatan: field `bars` di dokumen akun tetap diperbarui (0 extra write) agar
-//      Quantum DOM & panel breakout M15/M30/H1/H4 tetap berjalan realtime.
-//  - 'all' : rekam seperti mode standar (dengan deduplikasi).
-//  - 'off' : matikan penulisan ke koleksi marketBars sepenuhnya.
-//
-// ENV VERCEL OPSIONAL:
-//  MARKET_BARS_MODE=trade_only  (trade_only | all | off)
-//  MARKET_BARS_POST_EXIT_MIN=0  (opsional: mis. 30 jika ingin rekam candle 30 mnt pasca-close)
-//  MAX_MARKET_BARS_PER_SYNC=180
-//  PERIODIC_MIN_SEC=90
-//  IDLE_MIN_SEC=300
-//  EQUITY_INTERVAL_MIN=15
-//  CALENDAR_INTERVAL_HOURS=6
+// ATURAN REKAM OHLC (tanpa perlu ubah EA atau ENV Vercel):
+//  - Default MARKET_BARS_MODE = 'trade_only', jendela 60 menit (1 jam) sejak close trade terakhir.
+//  - Lupa aktifkan EA lalu baru dinyalakan <= 1 jam setelah trade tutup:
+//      hanya candle di rentang transaksi 1 jam terakhir itu yang ditulis ke accounts/{id}/marketBars.
+//  - Trade yang sudah tutup > 1 jam lalu (termasuk trade lama):
+//      0 Read & 0 Write ke marketBars, namun tetap kirim ACK agar EA memajukan timestamp.
+//  - Field `bars` di dokumen akun tetap diperbarui (0 extra write) agar Quantum DOM tetap realtime.
 
 const admin = require('firebase-admin');
 const crypto = require('crypto');
@@ -69,8 +58,9 @@ const MARKET_BARS_MODE = (() => {
   const m = String(process.env.MARKET_BARS_MODE || 'trade_only').trim().toLowerCase();
   return ['trade_only', 'all', 'off'].includes(m) ? m : 'trade_only';
 })();
-const MARKET_BARS_POST_EXIT_MS = Math.max(0, Number(process.env.MARKET_BARS_POST_EXIT_MIN || 0)) * 60 * 1000;
-const MAX_MARKET_BARS_PER_SYNC = Number(process.env.MAX_MARKET_BARS_PER_SYNC || 180);
+// Default 60 menit (1 jam) untuk menangkap replay transaksi 1 jam terakhir walau EA sempat lupa dinyalakan
+const MARKET_BARS_POST_EXIT_MS = Math.max(0, Number(process.env.MARKET_BARS_POST_EXIT_MIN ?? 60)) * 60 * 1000;
+const MAX_MARKET_BARS_PER_SYNC = Number(process.env.MAX_MARKET_BARS_PER_SYNC || 400);
 const BAR_SEEN = new Set();
 
 const TG_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
@@ -103,6 +93,12 @@ const num = (v, d = 0) =>
     ? Number(v)
     : d;
 
+const toSec = (v) => {
+  const x = num(v, 0);
+  if (!(x > 0)) return 0;
+  return x > 1e12 ? Math.floor(x / 1000) : Math.floor(x);
+};
+
 const fmt = (n, d = 2) =>
   Number(n ?? 0).toLocaleString('en-US', {
     minimumFractionDigits: d,
@@ -124,6 +120,47 @@ const symMatch = (a, b) => {
   if (!a || !b) return true;
   return a === b || (Math.min(a.length, b.length) >= 6 && (a.startsWith(b) || b.startsWith(a)));
 };
+
+function incomingBarsCountOf(b) {
+  if (!b || typeof b !== 'object') return 0;
+  return (Array.isArray(b.chartBars) ? b.chartBars.length : 0) +
+    (Array.isArray(b.marketBars) ? b.marketBars.length : 0);
+}
+
+// Deteksi jam referensi broker MT5 vs UTC agar hitungan batas 1 jam tidak meleset di server UTC+2/UTC+3
+function inferRefNowSec(nowSec, account, marketBarsRaw, realtimeBars) {
+  const accTime = toSec(account?.serverTime ?? account?.brokerTime ?? account?.time);
+  if (accTime > 0 && Math.abs(accTime - nowSec) <= 14 * 3600) return accTime;
+
+  let maxBarSec = 0;
+  if (Array.isArray(marketBarsRaw)) {
+    for (let i = 0; i < marketBarsRaw.length; i++) {
+      const ts = toSec(marketBarsRaw[i]?.time ?? marketBarsRaw[i]?.ts);
+      if (ts > maxBarSec) maxBarSec = ts;
+    }
+  }
+  if (realtimeBars && typeof realtimeBars === 'object') {
+    Object.values(realtimeBars).forEach((arr) => {
+      if (Array.isArray(arr) && arr.length) {
+        const last = arr[arr.length - 1];
+        const ts = toSec(Array.isArray(last) ? last[0] : (last?.t ?? last?.time));
+        if (ts > maxBarSec) maxBarSec = ts;
+      }
+    });
+  }
+  // Jika timestamp bar lebih maju dari UTC (mis. server broker UTC+2/UTC+3), bulatkan offset ke kelipatan 30 mnt
+  if (maxBarSec > nowSec + 300 && (maxBarSec - nowSec) <= 14 * 3600) {
+    const offsetSec = Math.round((maxBarSec - nowSec) / 1800) * 1800;
+    return nowSec + offsetSec;
+  }
+  return nowSec;
+}
+
+function isWithinRecentWindow(closeSec, refNowSec, windowSec) {
+  if (!(closeSec > 0) || !(windowSec > 0)) return false;
+  const age = refNowSec - closeSec;
+  return age >= -900 && age <= windowSec;
+}
 
 function cleanObj(o) {
   const out = {};
@@ -344,7 +381,15 @@ async function handler(req, res) {
         return res.status(500).json({ ok: false, error: 'partners read failed' });
       }
     }
-    return res.status(200).json({ ok: true, service: 'faridfx-webhook', v: 4, marketBarsMode: MARKET_BARS_MODE, time: new Date().toISOString() });
+    return res.status(200).json({
+      ok: true,
+      service: 'faridfx-webhook',
+      v: 4.2,
+      marketBarsMode: MARKET_BARS_MODE,
+      postExitMin: MARKET_BARS_POST_EXIT_MS / 60000,
+      maxBarsPerSync: MAX_MARKET_BARS_PER_SYNC,
+      time: new Date().toISOString(),
+    });
   }
 
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'method not allowed' });
@@ -480,7 +525,7 @@ async function handler(req, res) {
     const stats = cleanObj(body.stats || {});
     const history = Array.isArray(body.history) ? body.history : [];
 
-    // Deteksi posisi baru masuk sejak awal agar bisa memicu rekam OHLC trade_only
+    // Deteksi posisi baru masuk
     const prevPosMap = new Map((existing?.positions || []).map((p) => [String(p.ticket), p]));
     const newlyOpened = existing
       ? positions.filter((p) => p && p.ticket != null && !prevPosMap.has(String(p.ticket)))
@@ -567,30 +612,50 @@ async function handler(req, res) {
       if (ops.length) await commitInChunks(ops);
     }
 
-    // --- market OHLC bars: HANYA DIREKAM SAAT TRADE MASUK / SELESAI DITUTUP (mode trade_only) ---
-    let marketBarsWritten = 0;
+    // --- market OHLC bars: HANYA untuk posisi aktif atau trade yang tutup <= 1 jam terakhir ---
+    const marketBarsRaw = [
+      ...(Array.isArray(body.chartBars) ? body.chartBars : []),
+      ...(Array.isArray(body.marketBars) ? body.marketBars : []),
+    ];
+    const incomingOhlcCount = marketBarsRaw.length;
+    const refNowSec = inferRefNowSec(nowSec, account, marketBarsRaw, realtimeBars);
+    const postExitSec = Math.floor(MARKET_BARS_POST_EXIT_MS / 1000); // default 3600 detik (1 jam)
+
+    // Gabungkan trade baru + history, lalu ambil HANYA yang tutup dalam <= 1 jam terakhir
+    const recentClosedMap = new Map();
+    [...history, ...newTrades].forEach((t) => {
+      if (!t || t.ticket == null) return;
+      const cSec = toSec(t.closeTime);
+      if (isWithinRecentWindow(cSec, refNowSec, postExitSec)) {
+        recentClosedMap.set(String(t.ticket), normalizeTrade(t));
+      }
+    });
+    const recentClosedTrades = [...recentClosedMap.values()]
+      .sort((a, b) => toSec(b.closeTime) - toSec(a.closeTime))
+      .slice(0, 12);
+
+    let marketBarsActualWritten = 0;
     let lastTradeCloseAtMs = num(existing?.lastTradeCloseAtMs);
     const closedLiveTrades = migrate ? [] : newTrades;
-    if (closedLiveTrades.length) lastTradeCloseAtMs = now;
-
-    const inPostExitWindow = MARKET_BARS_POST_EXIT_MS > 0
-      && lastTradeCloseAtMs > 0
-      && (now - lastTradeCloseAtMs) <= MARKET_BARS_POST_EXIT_MS;
+    if (recentClosedTrades.length) {
+      lastTradeCloseAtMs = now;
+    }
 
     const hasTradeEvent = newlyOpened.length > 0 || closedLiveTrades.length > 0;
+    const hasRecentTradeContext =
+      newlyOpened.length > 0 ||
+      recentClosedTrades.length > 0 ||
+      (positions.length > 0 && incomingOhlcCount > 0);
+
     const shouldWriteMarketBars =
       MARKET_BARS_MODE === 'all' ||
-      (MARKET_BARS_MODE === 'trade_only' && (hasTradeEvent || inPostExitWindow));
+      (MARKET_BARS_MODE === 'trade_only' && hasRecentTradeContext);
 
     const lastBarMap = { ...(existing?.lastMarketBarTs || {}) };
 
     if (shouldWriteMarketBars) {
-      const marketBarsRaw = [
-        ...(Array.isArray(body.chartBars) ? body.chartBars : []),
-        ...(Array.isArray(body.marketBars) ? body.marketBars : []),
-      ];
+      const barsPool = [...marketBarsRaw];
 
-      // Jika EA mengirim realtimeBars (M15/M30/H1/H4) saat trade masuk/tutup, ikutkan sebagai cadangan OHLC
       if (MARKET_BARS_MODE === 'all') {
         for (const tf of realtimeTfKeys) {
           const arr = realtimeBars[tf];
@@ -598,19 +663,19 @@ async function handler(req, res) {
           const lastClosed = arr[arr.length - 2];
           if (lastClosed[0] > num(lastRtBarTs[tf])) {
             lastRtBarTs[tf] = lastClosed[0];
-            marketBarsRaw.push({
+            barsPool.push({
               symbol: primarySym, timeframe: tf,
               time: lastClosed[0], open: lastClosed[1], high: lastClosed[2], low: lastClosed[3], close: lastClosed[4], volume: lastClosed[5],
             });
           }
         }
-      } else if (hasTradeEvent && !marketBarsRaw.length) {
-        // Fallback: bila EA belum mengirim chartBars/marketBars saat event trade, ambil dari realtimeBars (M15 & H1)
+      } else if (!barsPool.length && (newlyOpened.length > 0 || recentClosedTrades.length > 0)) {
+        // Fallback jika EA belum mengirim chartBars/marketBars tetapi realtimeBars (M15/M30/H1) tersedia
         ['M15', 'M30', 'H1'].forEach((tf) => {
           const arr = realtimeBars[tf];
           if (!arr || !arr.length) return;
-          arr.slice(-45).forEach((bar) => {
-            marketBarsRaw.push({
+          arr.slice(-60).forEach((bar) => {
+            barsPool.push({
               symbol: primarySym, timeframe: tf,
               time: bar[0], open: bar[1], high: bar[2], low: bar[3], close: bar[4], volume: bar[5],
             });
@@ -618,30 +683,30 @@ async function handler(req, res) {
         });
       }
 
-      // Bangun jendela waktu khusus untuk trade yang baru masuk / baru ditutup
+      // Bangun jendela waktu ketat: hanya sekitar posisi aktif & trade yang tutup <= 1 jam terakhir
       const tradeWindows = [];
       if (MARKET_BARS_MODE === 'trade_only') {
-        newlyOpened.forEach((p) => {
-          const oSec = num(p.openTime ?? p.timeOpen ?? p.time, nowSec);
-          const t0 = (oSec > 1e12 ? Math.floor(oSec / 1000) : oSec) || nowSec;
-          tradeWindows.push({ sym: p.symbol || primarySym, from: t0 - 6 * 3600, to: nowSec + 900 });
+        const openSources = newlyOpened.length ? newlyOpened : positions;
+        openSources.forEach((p) => {
+          const oSec = toSec(p.openTime ?? p.timeOpen ?? p.time) || refNowSec;
+          tradeWindows.push({ sym: p.symbol || primarySym, from: oSec - 4 * 3600, to: refNowSec + 900 });
         });
-        closedLiveTrades.forEach((t) => {
-          const cSec = num(t.closeTime, nowSec);
-          const oSec = num(t.openTime, cSec - 3600);
-          const dur = Math.max(3600, cSec - oSec);
-          const prePad = Math.min(24 * 3600, Math.max(4 * 3600, Math.round(dur * 0.6)));
-          tradeWindows.push({ sym: t.symbol || primarySym, from: oSec - prePad, to: cSec + 3600 });
+
+        recentClosedTrades.forEach((t) => {
+          const cSec = toSec(t.closeTime) || refNowSec;
+          const oSec = toSec(t.openTime) || (cSec - 3600);
+          const dur = Math.max(1800, cSec - oSec);
+          const prePad = Math.min(12 * 3600, Math.max(3 * 3600, Math.round(dur * 0.5)));
+          const postEnd = Math.min(refNowSec + 900, cSec + postExitSec);
+          tradeWindows.push({ sym: t.symbol || primarySym, from: oSec - prePad, to: postEnd });
         });
-        if (!tradeWindows.length && inPostExitWindow) {
-          tradeWindows.push({ sym: primarySym, from: Math.floor(lastTradeCloseAtMs / 1000) - 900, to: nowSec + 900 });
-        }
       }
 
       const seenInBatch = new Set();
       const validBars = [];
 
-      for (const b of marketBarsRaw.slice(-MAX_MARKET_BARS_PER_SYNC)) {
+      // Filter jendela trade TERLEBIH DAHULU sebelum membatasi jumlah bar agar candle trade tidak terpotong
+      for (const b of barsPool) {
         if (!b || typeof b !== 'object') continue;
         const symbol = String(b.symbol || primarySym).trim().slice(0, 32);
         const timeframe = String(b.timeframe || b.tf || '').trim().toUpperCase().slice(0, 12);
@@ -653,8 +718,8 @@ async function handler(req, res) {
         const timeMs = time < 1e12 ? Math.round(time * 1000) : Math.round(time);
         const timeSec = Math.floor(timeMs / 1000);
 
-        // Pada mode trade_only, hanya simpan candle yang relevan dengan simbol & rentang waktu trade yang masuk/tutup
-        if (MARKET_BARS_MODE === 'trade_only' && tradeWindows.length) {
+        if (MARKET_BARS_MODE === 'trade_only') {
+          if (!tradeWindows.length) continue;
           const insideAny = tradeWindows.some((w) => symMatch(symbol, w.sym) && timeSec >= w.from && timeSec <= w.to);
           if (!insideAny) continue;
         }
@@ -667,7 +732,7 @@ async function handler(req, res) {
         seenInBatch.add(docId);
 
         const pairKey = `${safeSymbol}_${safeTf}`;
-        if (MARKET_BARS_MODE === 'all' && !closedLiveTrades.length && num(lastBarMap[pairKey]) > 0 && timeSec < num(lastBarMap[pairKey])) {
+        if (MARKET_BARS_MODE === 'all' && !recentClosedTrades.length && num(lastBarMap[pairKey]) > 0 && timeSec < num(lastBarMap[pairKey])) {
           continue;
         }
 
@@ -678,13 +743,17 @@ async function handler(req, res) {
         });
       }
 
-      if (validBars.length) {
-        const barRefs = validBars.map((bar) => accountRef.collection('marketBars').doc(bar.id));
+      const cappedBars = validBars.length > MAX_MARKET_BARS_PER_SYNC
+        ? validBars.slice(-MAX_MARKET_BARS_PER_SYNC)
+        : validBars;
+
+      if (cappedBars.length) {
+        const barRefs = cappedBars.map((bar) => accountRef.collection('marketBars').doc(bar.id));
         const barSnaps = await db.getAll(...barRefs);
         const barOps = [];
 
         if (BAR_SEEN.size > 4000) BAR_SEEN.clear();
-        validBars.forEach((bar, i) => {
+        cappedBars.forEach((bar, i) => {
           const old = barSnaps[i].exists ? barSnaps[i].data() : null;
           if (bar.timeSec > num(lastBarMap[bar.pairKey])) lastBarMap[bar.pairKey] = bar.timeSec;
           if (old && old.open === bar.data.open && old.high === bar.data.high && old.low === bar.data.low && old.close === bar.data.close) {
@@ -697,10 +766,16 @@ async function handler(req, res) {
 
         if (barOps.length) {
           await commitInChunks(barOps);
-          marketBarsWritten = barOps.length;
+          marketBarsActualWritten = barOps.length;
         }
       }
     }
+
+    // ACK ke EA: jika batch diproses/dilewati secara sah (trade > 1 jam, dedup, atau tidak ada posisi),
+    // kembalikan angka > 0 agar EA memajukan timestamp dan tidak spam OHLC ACK ERROR.
+    const marketBarsAck = marketBarsActualWritten > 0
+      ? marketBarsActualWritten
+      : (incomingOhlcCount > 0 ? incomingOhlcCount : 0);
 
     // --- hitung ulang P/L harian (hanya jika ada trade baru/berubah) ---
     for (const d of affectedDays) {
@@ -865,12 +940,20 @@ async function handler(req, res) {
       pend: pendingOrders.length, eaOn: account.eaEnabled, syncOn: account.syncEnabled,
       sigHash: sigPayloadHash, calAt: lastCalendarWriteAt,
     });
-    const isIdleSame = existing && reason === 'periodic' && !hasTradeEvent && !marketBarsWritten && !sigNew
+    const isIdleSame = existing && reason === 'periodic' && !hasTradeEvent && !marketBarsActualWritten && !sigNew
       && existing.lastStateDigest === stateDigest
       && (now - lastAccountWriteMs) < IDLE_MIN_MS;
 
     if (isIdleSame) {
-      return res.status(200).json({ ok: true, skippedIdle: true, newTrades: 0, newSignals: 0, marketBarsWritten: 0 });
+      return res.status(200).json({
+        ok: true,
+        skippedIdle: true,
+        newTrades: 0,
+        newSignals: 0,
+        marketBarsWritten: marketBarsAck,
+        marketBarsActualWritten: 0,
+        marketBarsMode: MARKET_BARS_MODE,
+      });
     }
 
     // --- equity curve dengan throttle + skip bila saldo/equity sama ---
@@ -934,10 +1017,12 @@ async function handler(req, res) {
       ok: true,
       newTrades: newTrades.length,
       newlyOpened: newlyOpened.length,
+      recentTrades1h: recentClosedTrades.length,
       newSignals: sigNew,
       changedDays: affectedDays.size,
       equityPointWritten,
-      marketBarsWritten,
+      marketBarsWritten: marketBarsAck,
+      marketBarsActualWritten,
       marketBarsMode: MARKET_BARS_MODE,
       realtimeBarsReceived: Object.fromEntries(realtimeTfKeys.map((tf) => [tf, (realtimeBars[tf] || []).length])),
     });
@@ -957,6 +1042,7 @@ const PERIODIC_MIN_MS = Number(process.env.PERIODIC_MIN_SEC || 90) * 1000;
 let breakerUntil = 0;
 const lastWrite = new Map();
 const lastTradeSig = new Map();
+const lastTradeEventAt = new Map();
 let lastOkAt = 0, lastFailAt = 0, lastFailMsg = '', outageAlertAt = 0, outageOpen = false;
 const ALERT_GAP_MS = 30 * 60 * 1000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1041,10 +1127,26 @@ function signalSigOf(b) {
   return `${sigPart}#${evPart}#${outPart}`;
 }
 
+function hasRecentClosedInBody(b, nowMs) {
+  if (!b || !Array.isArray(b.history) || !b.history.length) return false;
+  const windowSec = Math.floor(MARKET_BARS_POST_EXIT_MS / 1000);
+  if (!(windowSec > 0)) return false;
+  const rawBars = [
+    ...(Array.isArray(b.chartBars) ? b.chartBars : []),
+    ...(Array.isArray(b.marketBars) ? b.marketBars : []),
+  ];
+  const refNow = inferRefNowSec(Math.floor(nowMs / 1000), b.account || {}, rawBars, b.bars);
+  for (let i = Math.max(0, b.history.length - 20); i < b.history.length; i++) {
+    const ct = toSec(b.history[i]?.closeTime);
+    if (isWithinRecentWindow(ct, refNow, windowSec)) return true;
+  }
+  return false;
+}
+
 function isThrottleableReason(b) {
   if (!b) return false;
   const r = String(b.reason || 'periodic').toLowerCase();
-  if (/(trade|order|deal|open|close|modify|init|start|manual|command|cmd|sync_now|breach|sig|signal)/.test(r)) return false;
+  if (/(trade|order|deal|open|close|modify|init|start|manual|command|cmd|sync_now|breach|sig|signal|ohlc|bar)/.test(r)) return false;
   return r === 'periodic' || r === 'timer' || r === 'heartbeat' || r === 'tick' || r === 'unknown';
 }
 
@@ -1061,6 +1163,8 @@ module.exports = async (req, res) => {
       lastFailAgoSec: lastFailAt ? Math.round((n - lastFailAt) / 1000) : null,
       lastFailMsg,
       marketBarsMode: MARKET_BARS_MODE,
+      postExitMin: MARKET_BARS_POST_EXIT_MS / 60000,
+      maxBarsPerSync: MAX_MARKET_BARS_PER_SYNC,
       periodicMinSec: PERIODIC_MIN_MS / 1000,
       sigBypassMinSec: SIG_BYPASS_MIN_MS / 1000,
       timeoutMs: HANDLER_TIMEOUT_MS,
@@ -1076,6 +1180,11 @@ module.exports = async (req, res) => {
   const sinceLast = t0 - (lastWrite.get(accKey) || 0);
   const tradeChanged = !!(accKey && lastTradeSig.has(accKey) && lastTradeSig.get(accKey) !== tSig);
   const sigChanged = !!(accKey && lastSignalSig.has(accKey) && lastSignalSig.get(accKey) !== sSig && sinceLast >= SIG_BYPASS_MIN_MS);
+  const incomingOhlc = incomingBarsCountOf(b);
+  const hasOpenPos = !!(b && Array.isArray(b.positions) && b.positions.length > 0);
+  const recentClosed1h = incomingOhlc > 0 && hasRecentClosedInBody(b, t0);
+  const inRecentTradeMem = !!(accKey && (t0 - (lastTradeEventAt.get(accKey) || 0)) <= Math.max(MARKET_BARS_POST_EXIT_MS, 5 * 60 * 1000));
+  const ohlcBypass = incomingOhlc > 0 && (MARKET_BARS_MODE === 'all' || hasOpenPos || recentClosed1h || inRecentTradeMem);
 
   if (t0 < breakerUntil) {
     const wait = Math.ceil((breakerUntil - t0) / 1000);
@@ -1083,10 +1192,17 @@ module.exports = async (req, res) => {
     return res.status(503).json({ ok: false, error: 'firestore_unavailable', retryAfterSec: wait });
   }
 
-  // Bypass otomatis saat trade masuk/tutup atau sinyal M1/M3/dll berubah status
-  if (!tradeChanged && !sigChanged && PERIODIC_MIN_MS > 0 && accKey && isThrottleableReason(b) && sinceLast < PERIODIC_MIN_MS) {
+  // Bypass otomatis saat trade berubah, sinyal berubah, atau membawa OHLC trade aktif / <= 1 jam terakhir
+  if (!tradeChanged && !sigChanged && !ohlcBypass && PERIODIC_MIN_MS > 0 && accKey && isThrottleableReason(b) && sinceLast < PERIODIC_MIN_MS) {
     lastOkAt = t0;
-    return res.status(200).json({ ok: true, throttled: true, newTrades: 0, marketBarsWritten: 0 });
+    return res.status(200).json({
+      ok: true,
+      throttled: true,
+      newTrades: 0,
+      marketBarsWritten: incomingOhlc > 0 ? incomingOhlc : 0,
+      marketBarsActualWritten: 0,
+      marketBarsMode: MARKET_BARS_MODE,
+    });
   }
 
   let timedOut = false, timer;
@@ -1110,6 +1226,7 @@ module.exports = async (req, res) => {
       lastOkAt = Date.now();
       if (accKey) {
         lastWrite.set(accKey, Date.now());
+        if (tradeChanged) lastTradeEventAt.set(accKey, Date.now());
         lastTradeSig.set(accKey, tSig);
         lastSignalSig.set(accKey, sSig);
       }
