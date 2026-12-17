@@ -13,6 +13,9 @@ const crypto = require('crypto');
 
 const SHARED_TOKEN = String(process.env.EA_WEBHOOK_SECRET || '').trim();
 const PARTNERS_KEY = String(process.env.PARTNERS_ADMIN_KEY || '').trim();
+const GBC_SIGNAL_WEBHOOK_URL = String(process.env.GBC_SIGNAL_WEBHOOK_URL || '').trim();
+const GBC_SIGNAL_WEBHOOK_SECRET = String(process.env.GBC_SIGNAL_WEBHOOK_SECRET || '').trim();
+const GBC_SIGNAL_WEBHOOK_TIMEOUT_MS = Math.max(1000, Number(process.env.GBC_SIGNAL_WEBHOOK_TIMEOUT_MS || 8000));
 const PARTNER_IDS = ['broker1','broker2','broker3','broker4','broker5','prop1','prop2','prop3','prop4','prop5'];
 
 function keyOk(k) {
@@ -29,6 +32,50 @@ function cleanHttpUrl(u, max) {
     return (x.protocol === 'https:' || x.protocol === 'http:') && x.href.length <= max ? x.href : '';
   } catch (e) { return ''; }
 }
+async function dispatchGbcSignalSync(accountId, stateHash) {
+  if (!GBC_SIGNAL_WEBHOOK_URL || !GBC_SIGNAL_WEBHOOK_SECRET) {
+    return { configured: false, ok: false, reason: 'not_configured' };
+  }
+
+  let endpoint;
+  try {
+    endpoint = new URL(GBC_SIGNAL_WEBHOOK_URL);
+  } catch (e) {
+    return { configured: true, ok: false, reason: 'invalid_url' };
+  }
+  if (endpoint.protocol !== 'https:') {
+    return { configured: true, ok: false, reason: 'https_required' };
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), GBC_SIGNAL_WEBHOOK_TIMEOUT_MS);
+  try {
+    const response = await fetch(endpoint.href, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${GBC_SIGNAL_WEBHOOK_SECRET}`,
+      },
+      body: JSON.stringify({ accountId, stateHash }),
+      signal: controller.signal,
+    });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok || !payload || payload.ok !== true) {
+      return { configured: true, ok: false, reason: `http_${response.status}` };
+    }
+    return {
+      configured: true,
+      ok: true,
+      eventsDispatched: Number(payload.eventsDispatched || 0),
+    };
+  } catch (error) {
+    console.warn('GBC signal webhook delivery failed:', error && error.message ? error.message : error);
+    return { configured: true, ok: false, reason: 'request_failed' };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function cleanPartners(input) {
   const src = input && Array.isArray(input.slots) ? input.slots : [];
   const slots = PARTNER_IDS.map((id) => {
@@ -518,6 +565,17 @@ async function handler(req, res) {
     const positions = Array.isArray(body.positions) ? body.positions : [];
     const pendingOrders = Array.isArray(body.pendingOrders) ? body.pendingOrders : [];
     const exposure = Array.isArray(body.exposure) ? body.exposure : [];
+    const vipSignalStateHash = vipSignalStateSigOf({
+      account,
+      positions,
+      pendingOrders,
+      history: Array.isArray(body.history) ? body.history : [],
+      bars: body.bars,
+    });
+    const lastVipSignalDeliveredHash = String(existing?.lastVipSignalDeliveredHash || '');
+    const vipSignalWebhookConfigured = Boolean(GBC_SIGNAL_WEBHOOK_URL && GBC_SIGNAL_WEBHOOK_SECRET);
+    const vipSignalDeliveryPending = vipSignalWebhookConfigured &&
+      vipSignalStateHash !== lastVipSignalDeliveredHash;
     const sig = Array.isArray(body.sig) ? body.sig.slice(0, 8) : [];
     const lv = Array.isArray(body.lv) ? body.lv.slice(0, 40) : [];
     const mtf = Array.isArray(body.mtf) ? body.mtf.slice(0, 8) : [];
@@ -941,6 +999,7 @@ async function handler(req, res) {
       sigHash: sigPayloadHash, calAt: lastCalendarWriteAt,
     });
     const isIdleSame = existing && reason === 'periodic' && !hasTradeEvent && !marketBarsActualWritten && !sigNew
+      && !vipSignalDeliveryPending
       && existing.lastStateDigest === stateDigest
       && (now - lastAccountWriteMs) < IDLE_MIN_MS;
 
@@ -990,6 +1049,9 @@ async function handler(req, res) {
       lastCalendarWriteAt,
       lastSigPayloadHash: sigPayloadHash,
       lastStateDigest: stateDigest,
+      lastVipSignalStateHash: vipSignalStateHash,
+      lastVipSignalDeliveredHash,
+      lastVipSignalDispatchedAt: existing?.lastVipSignalDispatchedAt ?? null,
       lastTradeCloseAtMs,
       lastRtBarTs,
       lastMarketBarTs: lastBarMap,
@@ -1013,8 +1075,28 @@ async function handler(req, res) {
       createdAt: existing?.createdAt ?? FieldValue.serverTimestamp(),
     }, { merge: false });
 
+    let vipSignalDispatch = 'unchanged';
+    if (vipSignalDeliveryPending) {
+      const delivery = await dispatchGbcSignalSync(accountId, vipSignalStateHash);
+      if (delivery.ok) {
+        await accountRef.update({
+          lastVipSignalDeliveredHash: vipSignalStateHash,
+          lastVipSignalDispatchedAt: FieldValue.serverTimestamp(),
+        });
+        vipSignalDispatch = 'delivered';
+      } else {
+        // Keep the delivered hash unchanged. The next accepted EA snapshot
+        // retries this state without duplicating events in the signal engine.
+        vipSignalDispatch = delivery.reason || 'pending';
+        console.warn('GBC signal sync will retry:', delivery.reason || 'unknown');
+      }
+    } else if (!vipSignalWebhookConfigured) {
+      vipSignalDispatch = 'not_configured';
+    }
+
     return res.status(200).json({
       ok: true,
+      vipSignalDispatch,
       newTrades: newTrades.length,
       newlyOpened: newlyOpened.length,
       recentTrades1h: recentClosedTrades.length,
@@ -1099,18 +1181,84 @@ function peekBody(req) {
 const SIG_BYPASS_MIN_MS = Number(process.env.SIG_BYPASS_MIN_SEC || 10) * 1000;
 const lastSignalSig = new Map();
 
-function tradeSigOf(b) {
-  if (!b) return '';
-  const pos = Array.isArray(b.positions) ? b.positions.map((p) => String(p?.ticket || '')).sort().join(',') : '';
-  const histLen = Array.isArray(b.history) ? b.history.length : 0;
-  let maxClose = 0;
-  if (Array.isArray(b.history)) {
-    for (let i = Math.max(0, b.history.length - 10); i < b.history.length; i++) {
-      const ct = Number(b.history[i]?.closeTime || 0);
-      if (ct > maxClose) maxClose = ct;
-    }
+function signalMarketPriceOf(b) {
+  const bars = b && b.bars && typeof b.bars === 'object' ? b.bars : {};
+  for (const tf of ['M1', 'M3', 'M5', 'M15', 'M30', 'H1', 'H4']) {
+    const rows = bars[tf] || bars[tf.toLowerCase()];
+    if (!Array.isArray(rows) || !rows.length) continue;
+    const last = rows[rows.length - 1];
+    const close = Array.isArray(last) ? num(last[4]) : num(last && (last.close ?? last.c));
+    if (close > 0) return close;
   }
-  return `${pos}|${histLen}|${maxClose}`;
+  const account = b && b.account && typeof b.account === 'object' ? b.account : {};
+  return num(account.bid ?? account.price ?? account.lastPrice);
+}
+
+function signalNearThreshold(symbol) {
+  const s = String(symbol || '').toUpperCase();
+  if (/US100|NAS100|USTEC|NDX|US30|DJ30|US500|SPX|GER40|DAX|UK100|JP225|NI225|HK50|BTC|ETH/.test(s)) return 18;
+  if (/XAU|GOLD|XAG|SILVER/.test(s)) return 2.5;
+  if (/JPY/.test(s)) return 0.15;
+  return 0.0015;
+}
+
+// Hash only event-relevant trading state. Price updates trigger a sync only
+// when a pending order enters its near-entry zone or a position reaches 50% TP.
+function vipSignalStateSigOf(b) {
+  if (!b) return '';
+  const marketPrice = signalMarketPriceOf(b);
+
+  const positions = (Array.isArray(b.positions) ? b.positions : []).map((p) => {
+    const item = p && typeof p === 'object' ? p : {};
+    const type = String(item.type || '');
+    const dir = type.toLowerCase().includes('sell') ? 'SELL' : 'BUY';
+    const entry = num(item.priceOpen ?? item.openPrice);
+    const tp = num(item.tp);
+    const current = num(item.priceCurrent, marketPrice);
+    const progress = dir === 'BUY' ? current - entry : entry - current;
+    const halfTpReached = entry > 0 && tp > 0 && current > 0 &&
+      Math.abs(tp - entry) > 0 && progress >= Math.abs(tp - entry) * 0.5;
+    return [
+      String(item.ticket || ''),
+      String(item.symbol || ''),
+      type,
+      entry,
+      num(item.sl),
+      tp,
+      halfTpReached,
+    ];
+  }).sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+
+  const pendingOrders = (Array.isArray(b.pendingOrders) ? b.pendingOrders : []).map((o) => {
+    const item = o && typeof o === 'object' ? o : {};
+    const entry = num(item.price ?? item.priceOpen ?? item.openPrice);
+    const current = num(item.priceCurrent, marketPrice);
+    const nearEntry = entry > 0 && current > 0 &&
+      Math.abs(current - entry) <= signalNearThreshold(item.symbol);
+    return [
+      String(item.ticket || ''),
+      String(item.symbol || ''),
+      String(item.type ?? item.orderType ?? ''),
+      entry,
+      num(item.sl),
+      num(item.tp),
+      nearEntry,
+    ];
+  }).sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+
+  const history = (Array.isArray(b.history) ? b.history : []).slice(-30).map((t) => [
+    String(t && t.ticket || ''),
+    num(t && t.closeTime),
+    num(t && t.closePrice),
+    num(t && (t.netProfit ?? t.profit)),
+    String(t && (t.exitReason ?? t.reason ?? '') || ''),
+  ]).sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+
+  return shortHash({ positions, pendingOrders, history });
+}
+
+function tradeSigOf(b) {
+  return vipSignalStateSigOf(b);
 }
 
 function signalSigOf(b) {
