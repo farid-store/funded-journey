@@ -32,7 +32,7 @@ function cleanHttpUrl(u, max) {
     return (x.protocol === 'https:' || x.protocol === 'http:') && x.href.length <= max ? x.href : '';
   } catch (e) { return ''; }
 }
-async function dispatchGbcSignalSync(accountId, stateHash) {
+async function dispatchGbcSignalSync(accountId, stateHash, retryOnly = false) {
   if (!GBC_SIGNAL_WEBHOOK_URL || !GBC_SIGNAL_WEBHOOK_SECRET) {
     return { configured: false, ok: false, reason: 'not_configured' };
   }
@@ -56,7 +56,7 @@ async function dispatchGbcSignalSync(accountId, stateHash) {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${GBC_SIGNAL_WEBHOOK_SECRET}`,
       },
-      body: JSON.stringify({ accountId, stateHash }),
+      body: JSON.stringify({ accountId, stateHash, retryOnly: retryOnly === true }),
       signal: controller.signal,
     });
     const payload = await response.json().catch(() => null);
@@ -1004,9 +1004,15 @@ async function handler(req, res) {
       && (now - lastAccountWriteMs) < IDLE_MIN_MS;
 
     if (isIdleSame) {
+      let vipSignalDispatch = 'not_configured';
+      if (vipSignalWebhookConfigured) {
+        const delivery = await dispatchGbcSignalSync(accountId, vipSignalStateHash, true);
+        vipSignalDispatch = delivery.ok ? 'queue_retry_checked' : (delivery.reason || 'retry_pending');
+      }
       return res.status(200).json({
         ok: true,
         skippedIdle: true,
+        vipSignalDispatch,
         newTrades: 0,
         newSignals: 0,
         marketBarsWritten: marketBarsAck,
@@ -1311,6 +1317,7 @@ module.exports = async (req, res) => {
       lastFailAgoSec: lastFailAt ? Math.round((n - lastFailAt) / 1000) : null,
       lastFailMsg,
       marketBarsMode: MARKET_BARS_MODE,
+      vipSignalWebhookConfigured: Boolean(GBC_SIGNAL_WEBHOOK_URL && GBC_SIGNAL_WEBHOOK_SECRET),
       postExitMin: MARKET_BARS_POST_EXIT_MS / 60000,
       maxBarsPerSync: MAX_MARKET_BARS_PER_SYNC,
       periodicMinSec: PERIODIC_MIN_MS / 1000,
