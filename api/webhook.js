@@ -1098,6 +1098,11 @@ async function handler(req, res) {
       }
     } else if (!vipSignalWebhookConfigured) {
       vipSignalDispatch = 'not_configured';
+    } else if (isThrottleableReason({ reason })) {
+      // Use the existing EA heartbeat to retry FCM queue items. This route
+      // processes only the queue and does not rescan members or redetect events.
+      const delivery = await dispatchGbcSignalSync(accountId, vipSignalStateHash, true);
+      vipSignalDispatch = delivery.ok ? 'queue_retry_checked' : (delivery.reason || 'retry_pending');
     }
 
     return res.status(200).json({
