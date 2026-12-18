@@ -1807,6 +1807,9 @@ async function connect() {
 
   try {
     SUM = await api('/v1/account-summary');
+    // Keep credentials in memory only; clear the visible password fields after successful auth.
+    $('tok').value = '';
+    $('adm').value = '';
     on = true;
     log('Terhubung ke Broker Live. Balance $' + f(SUM.balance) + ' · Equity $' + f(SUM.equity), 'g');
     toast('Terhubung ke Match-Trader API!', 'g');
