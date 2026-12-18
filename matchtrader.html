@@ -3720,8 +3720,11 @@ document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => show(b.
 
 $('btog-dock').onclick = () => {
   DOCK_OPEN = !DOCK_OPEN;
-  $('order-dock').style.display = DOCK_OPEN ? '' : 'none';
-  $('main-col').className = DOCK_OPEN ? 'lg:col-span-7 flex flex-col gap-2.5' : 'lg:col-span-10 flex flex-col gap-2.5';
+  const journalView = TAB === 'j';
+  $('order-dock').style.display = (DOCK_OPEN && !journalView) ? '' : 'none';
+  $('main-col').className = (journalView || !DOCK_OPEN)
+    ? 'lg:col-span-10 flex flex-col gap-2.5'
+    : 'lg:col-span-7 flex flex-col gap-2.5';
   setTimeout(draw, 50);
 };
 
