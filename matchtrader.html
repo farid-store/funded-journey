@@ -494,6 +494,7 @@ input[type="checkbox"] { width: 15px; height: 15px; accent-color: var(--cyan); c
           <button data-go="a" class="nav-rail-btn"><span>🛡️</span><span>Aturan &amp; Guard</span></button>
           <button data-go="h" class="nav-rail-btn"><span>📜</span><span>Analitik &amp; Log</span></button>
           <button data-go="k" class="nav-rail-btn"><span>🔌</span><span>Koneksi Broker</span></button>
+          <button data-go="j" class="nav-rail-btn"><span>📓</span><span>Account Journal</span></button>
         </div>
       </div>
 
@@ -813,6 +814,108 @@ input[type="checkbox"] { width: 15px; height: 15px; accent-color: var(--cyan); c
           </div>
         </div>
       </div>
+
+
+      <!-- ==================== WORKSPACE J: LOCAL ACCOUNT JOURNAL ==================== -->
+      <section data-t="j" class="flex flex-col gap-2.5" style="display:none">
+        <div class="panel p-3">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div class="text-[10px] uppercase tracking-[.18em] text-sky-400 font-bold">Personal workspace · Local first</div>
+              <h2 class="text-lg font-extrabold text-white mt-1">Account Overview &amp; Trading Journal</h2>
+              <p class="text-xs text-slate-400 mt-1">Catatan, evaluasi, dan laporan disimpan di browser perangkat ini. Tidak dikirim ke server jurnal.</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button id="j-export-json" class="text-xs">↓ Export JSON</button>
+              <button id="j-export-html" class="text-xs">↓ Export HTML</button>
+              <button id="j-preview-html" class="text-xs border-sky-500/40 text-sky-300">Preview Report ↗</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 xl:grid-cols-4 gap-2" id="j-kpis">
+          <div class="panel p-3"><div class="text-[10px] uppercase text-slate-500">Total Journal</div><b id="j-kpi-count" class="mono text-xl text-white">0</b></div>
+          <div class="panel p-3"><div class="text-[10px] uppercase text-slate-500">Net Journal P/L</div><b id="j-kpi-pnl" class="mono text-xl text-white">$0.00</b></div>
+          <div class="panel p-3"><div class="text-[10px] uppercase text-slate-500">Win Rate</div><b id="j-kpi-win" class="mono text-xl text-white">0%</b></div>
+          <div class="panel p-3"><div class="text-[10px] uppercase text-slate-500">Average RR</div><b id="j-kpi-rr" class="mono text-xl text-white">—</b></div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-5 gap-2.5">
+          <div class="panel xl:col-span-3">
+            <div class="panel-header flex-wrap gap-2">
+              <div><span class="panel-title">📅 Trading Calendar</span><div class="text-[10px] text-slate-500 mt-0.5">P/L berdasarkan tanggal trade yang dicatat</div></div>
+              <div class="flex items-center gap-1.5">
+                <button id="j-prev-month" class="px-2 py-1">‹</button>
+                <b id="j-month-label" class="mono text-xs text-slate-200 min-w-28 text-center"></b>
+                <button id="j-next-month" class="px-2 py-1">›</button>
+              </div>
+            </div>
+            <div class="p-2">
+              <div class="grid grid-cols-7 gap-1 text-center text-[10px] text-slate-500 mb-1">
+                <span>Min</span><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span>
+              </div>
+              <div id="j-calendar" class="grid grid-cols-7 gap-1"></div>
+            </div>
+          </div>
+          <div class="panel xl:col-span-2">
+            <div class="panel-header"><span class="panel-title">🧠 Journal Insight</span></div>
+            <div class="p-3 flex flex-col gap-3">
+              <div><div class="text-[10px] text-slate-500 uppercase">Hari terbaik</div><b id="j-best-day" class="text-sm text-emerald-300">Belum ada data</b></div>
+              <div><div class="text-[10px] text-slate-500 uppercase">Setup paling sering</div><b id="j-top-setup" class="text-sm text-white">Belum ada data</b></div>
+              <div><div class="text-[10px] text-slate-500 uppercase">Total hari trading</div><b id="j-trading-days" class="mono text-sm text-white">0</b></div>
+              <p class="text-[10px] leading-relaxed text-slate-500 border-t border-slate-800 pt-2">Insight dihitung dari entri jurnal lokal. Data ini tidak menggantikan laporan resmi broker.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header flex-wrap gap-2">
+            <div><span class="panel-title">✍️ Trade Journal</span><div class="text-[10px] text-slate-500 mt-0.5">Tambahkan review, alasan entry, emosi, kesalahan, dan catatan untuk setiap transaksi.</div></div>
+            <button id="j-add" class="btn-buy text-xs px-3 py-2">＋ Tambah Catatan Trade</button>
+          </div>
+          <div id="j-form-wrap" class="hidden p-3 border-b border-slate-800 bg-slate-950/40">
+            <form id="j-form" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
+              <label class="f">Tanggal &amp; waktu<input id="j-date" type="datetime-local" required></label>
+              <label class="f">Nama akun / label<input id="j-account" maxlength="60" placeholder="Contoh: Funded 100K"></label>
+              <label class="f">Symbol<input id="j-symbol" maxlength="24" placeholder="XAUUSD" required></label>
+              <label class="f">Arah<select id="j-side"><option>BUY</option><option>SELL</option><option>—</option></select></label>
+              <label class="f">P/L realized<input id="j-pnl" type="number" step="any" placeholder="0.00"></label>
+              <label class="f">Risk ($)<input id="j-risk" type="number" min="0" step="any" placeholder="Opsional"></label>
+              <label class="f">RR aktual<input id="j-rr" type="number" step="any" placeholder="Contoh: 2.5"></label>
+              <label class="f">Setup<select id="j-setup"><option value="">Pilih setup</option><option>Engulfing</option><option>FVG / iFVG</option><option>Liquidity</option><option>Breakout</option><option>Reversal</option><option>Trend Continuation</option><option>Other</option></select></label>
+              <label class="f sm:col-span-2">Alasan entry<textarea id="j-entry" rows="2" maxlength="1500" placeholder="Apa konfirmasi entry dan alasan mengambil trade?"></textarea></label>
+              <label class="f sm:col-span-2">Alasan exit / evaluasi<textarea id="j-exit" rows="2" maxlength="1500" placeholder="Mengapa keluar? Apakah sesuai rencana?"></textarea></label>
+              <label class="f">Emosi<select id="j-emotion"><option value="">Pilih</option><option>Tenang</option><option>Percaya diri</option><option>Takut</option><option>FOMO</option><option>Ragu-ragu</option><option>Serakah</option><option>Balas dendam</option></select></label>
+              <label class="f">Tag<input id="j-tags" maxlength="160" placeholder="A+, London, NY session"></label>
+              <label class="f sm:col-span-2 xl:col-span-4">Catatan pribadi<textarea id="j-notes" rows="3" maxlength="4000" placeholder="Pelajaran dari trade ini, kesalahan, hal yang perlu diulang atau dihindari..."></textarea></label>
+              <div class="sm:col-span-2 xl:col-span-4 flex flex-wrap justify-end gap-2">
+                <button type="button" id="j-cancel" class="text-xs">Batal</button>
+                <button type="submit" class="btn-buy text-xs px-4">Simpan ke Perangkat</button>
+              </div>
+            </form>
+          </div>
+          <div class="p-2 flex flex-wrap gap-2 border-b border-slate-800">
+            <input id="j-search" class="text-xs" style="max-width:260px" placeholder="Cari symbol, setup, catatan...">
+            <select id="j-filter-side" class="text-xs" style="width:auto"><option value="">Semua arah</option><option>BUY</option><option>SELL</option></select>
+            <select id="j-filter-result" class="text-xs" style="width:auto"><option value="">Semua hasil</option><option value="win">Profit</option><option value="loss">Loss</option><option value="be">Break even</option></select>
+            <span id="j-storage-label" class="ml-auto text-[10px] text-slate-500 self-center">● Local storage</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="min-w-full">
+              <thead><tr><th>Tanggal</th><th>Akun</th><th>Symbol</th><th>Arah</th><th>P/L</th><th>RR</th><th>Setup</th><th>Review</th><th>Aksi</th></tr></thead>
+              <tbody id="j-rows"><tr><td colspan="9" class="text-center text-slate-500 py-6">Belum ada catatan trade.</td></tr></tbody>
+            </table>
+          </div>
+          <div class="p-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800">
+            <span id="j-count-label" class="text-[10px] text-slate-500">0 catatan</span>
+            <div class="flex gap-1.5"><button id="j-import-json" class="text-xs">↑ Import JSON</button><input id="j-file" type="file" accept=".json,application/json" class="hidden"></div>
+          </div>
+        </div>
+        <div class="panel p-3">
+          <div class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Penting · Batasan data</div>
+          <p class="text-[11px] text-slate-400 leading-relaxed mt-1">Journal ini menyimpan catatan manual secara lokal. Riwayat yang dibuat dari perubahan posisi yang terpantau terminal lama tetap berada di Log/Analitik. Sinkronisasi seluruh closed positions dan ledger broker akan ditambahkan setelah rute API history diverifikasi dan diuji; jangan menganggap daftar jurnal ini sebagai histori broker lengkap.</p>
+        </div>
+      </section>
 
     </main>
 
@@ -3845,6 +3948,119 @@ window.addEventListener('resize', draw);
 
   log('Terminal Pro aktif: Native Real-Time Binance Tick Stream (XAUUSD & NAS100/QQQUSDT) tersambung.', 'g');
 })();
+
+/* ============================================================================
+   LOCAL-FIRST ACCOUNT JOURNAL — isolated from broker execution state
+   ============================================================================ */
+(() => {
+  const KEY = 'mtp_journal_v1';
+  let entries = [];
+  let monthCursor = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  let editingId = null;
+  const $j = id => document.getElementById(id);
+  const read = () => { try { const v = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (_) { return []; } };
+  const write = () => { try { localStorage.setItem(KEY, JSON.stringify(entries)); if ($j('j-storage-label')) $j('j-storage-label').textContent = '● Tersimpan lokal di perangkat'; } catch (_) { if ($j('j-storage-label')) $j('j-storage-label').textContent = '⚠ Penyimpanan penuh — export backup'; } };
+  const money = v => (Number(v) < 0 ? '-$' : '$') + Math.abs(Number(v) || 0).toFixed(2);
+  const localDate = d => { const x = new Date(d); return new Date(x.getTime()-x.getTimezoneOffset()*60000).toISOString().slice(0,16); };
+  const dayKeyJ = d => { const x = new Date(d); return [x.getFullYear(),String(x.getMonth()+1).padStart(2,'0'),String(x.getDate()).padStart(2,'0')].join('-'); };
+  const escJ = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const monthFmt = d => d.toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+  const pnlClass = n => Number(n)>0?'text-emerald-400':Number(n)<0?'text-rose-400':'text-slate-300';
+  const result = e => Number(e.pnl)>0?'win':Number(e.pnl)<0?'loss':'be';
+  function filtered(){
+    const q=($j('j-search')?.value||'').trim().toLowerCase(), side=$j('j-filter-side')?.value||'', res=$j('j-filter-result')?.value||'';
+    return [...entries].filter(e=>(!q||[e.symbol,e.setup,e.account,e.tags,e.entry,e.exit,e.notes].join(' ').toLowerCase().includes(q))&&(!side||e.side===side)&&(!res||result(e)===res)).sort((a,b)=>new Date(b.date)-new Date(a.date));
+  }
+  function renderCalendar(){
+    const el=$j('j-calendar'); if(!el)return;
+    const y=monthCursor.getFullYear(),m=monthCursor.getMonth(),first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();
+    $j('j-month-label').textContent=monthFmt(monthCursor);
+    const sums={}; entries.forEach(e=>{const k=dayKeyJ(e.date);sums[k]=(sums[k]||0)+Number(e.pnl||0);});
+    let out='';
+    for(let i=0;i<first;i++)out+='<div class="min-h-[58px] rounded-md bg-slate-950/40 border border-slate-900"></div>';
+    for(let d=1;d<=days;d++){
+      const k=[y,String(m+1).padStart(2,'0'),String(d).padStart(2,'0')].join('-'),has=Object.prototype.hasOwnProperty.call(sums,k),v=sums[k]||0;
+      const bg=!has?'bg-slate-950/50 border-slate-800':v>0?'bg-emerald-500/10 border-emerald-500/30':v<0?'bg-rose-500/10 border-rose-500/30':'bg-slate-800/70 border-slate-700';
+      out+=`<button type="button" data-jday="${k}" class="min-h-[58px] rounded-md border ${bg} p-1 flex flex-col items-center justify-start gap-1 hover:border-sky-400"><span class="text-[10px] text-slate-400">${d}</span><b class="mono text-[9px] ${has?pnlClass(v):'text-slate-700'}">${has?(v>=0?'+':'')+v.toFixed(0):'·'}</b></button>`;
+    }
+    el.innerHTML=out;
+    el.querySelectorAll('[data-jday]').forEach(b=>b.onclick=()=>{$j('j-search').value=b.dataset.jday;renderRows();});
+  }
+  function renderRows(){
+    const rows=filtered(), body=$j('j-rows'); if(!body)return;
+    body.innerHTML=rows.length?rows.map(e=>`<tr class="border-t border-slate-800/70">
+      <td class="mono text-[10px] whitespace-nowrap">${escJ(new Date(e.date).toLocaleString('id-ID'))}</td>
+      <td class="text-[10px]">${escJ(e.account||'—')}</td><td class="mono font-bold text-slate-200">${escJ(e.symbol)}</td>
+      <td><span class="text-[10px] ${e.side==='BUY'?'text-emerald-400':e.side==='SELL'?'text-rose-400':'text-slate-400'}">${escJ(e.side)}</span></td>
+      <td class="mono font-bold ${pnlClass(e.pnl)}">${money(e.pnl)}</td><td class="mono text-[10px]">${e.rr!==''&&e.rr!=null?Number(e.rr).toFixed(2)+'R':'—'}</td>
+      <td class="text-[10px]">${escJ(e.setup||'—')}</td>
+      <td class="text-[10px] max-w-[240px] truncate" title="${escJ(e.notes||e.entry||'')}">${escJ(e.notes||e.entry||e.exit||'—')}</td>
+      <td class="whitespace-nowrap"><button class="text-[10px] px-2 py-1" data-jedit="${escJ(e.id)}">Edit</button> <button class="text-[10px] px-2 py-1 text-rose-300" data-jdel="${escJ(e.id)}">Hapus</button></td>
+    </tr>`).join(''):'<tr><td colspan="9" class="text-center text-slate-500 py-6">Tidak ada catatan yang cocok.</td></tr>';
+    body.querySelectorAll('[data-jedit]').forEach(b=>b.onclick=()=>editEntry(b.dataset.jedit));
+    body.querySelectorAll('[data-jdel]').forEach(b=>b.onclick=()=>deleteEntry(b.dataset.jdel));
+    $j('j-count-label').textContent=rows.length+' dari '+entries.length+' catatan';
+  }
+  function renderStats(){
+    const n=entries.length,p=entries.reduce((a,e)=>a+Number(e.pnl||0),0),wins=entries.filter(e=>Number(e.pnl)>0),rr=entries.filter(e=>e.rr!==''&&e.rr!=null&&Number.isFinite(Number(e.rr)));
+    $j('j-kpi-count').textContent=n;$j('j-kpi-pnl').textContent=money(p);$j('j-kpi-pnl').className='mono text-xl '+pnlClass(p);
+    $j('j-kpi-win').textContent=(n?wins.length/n*100:0).toFixed(1)+'%';
+    $j('j-kpi-rr').textContent=rr.length?(rr.reduce((a,e)=>a+Number(e.rr),0)/rr.length).toFixed(2)+'R':'—';
+    const daily={};entries.forEach(e=>daily[dayKeyJ(e.date)]=(daily[dayKeyJ(e.date)]||0)+Number(e.pnl||0));
+    const days=Object.entries(daily).sort((a,b)=>b[1]-a[1]);
+    $j('j-best-day').textContent=days.length?days[0][0]+' · '+money(days[0][1]):'Belum ada data';
+    const setups={};entries.forEach(e=>{if(e.setup)setups[e.setup]=(setups[e.setup]||0)+1;});
+    const top=Object.entries(setups).sort((a,b)=>b[1]-a[1])[0];$j('j-top-setup').textContent=top?top[0]+' ('+top[1]+')':'Belum ada data';
+    $j('j-trading-days').textContent=Object.keys(daily).length;
+  }
+  function render(){renderStats();renderCalendar();renderRows();}
+  function clearForm(){editingId=null;$j('j-form').reset();$j('j-date').value=localDate(new Date());$j('j-form-wrap').classList.add('hidden');}
+  function editEntry(id){
+    const e=entries.find(x=>x.id===id);if(!e)return;editingId=id;
+    $j('j-date').value=localDate(e.date);$j('j-account').value=e.account||'';$j('j-symbol').value=e.symbol||'';$j('j-side').value=e.side||'BUY';$j('j-pnl').value=e.pnl??0;$j('j-risk').value=e.risk??'';$j('j-rr').value=e.rr??'';$j('j-setup').value=e.setup||'';$j('j-entry').value=e.entry||'';$j('j-exit').value=e.exit||'';$j('j-emotion').value=e.emotion||'';$j('j-tags').value=e.tags||'';$j('j-notes').value=e.notes||'';
+    $j('j-form-wrap').classList.remove('hidden');$j('j-form-wrap').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  async function deleteEntry(id){if(!confirm('Hapus catatan jurnal ini dari perangkat?'))return;entries=entries.filter(e=>e.id!==id);write();render();}
+  function saveForm(ev){
+    ev.preventDefault();
+    const old=entries.find(e=>e.id===editingId);
+    const e={id:editingId||('j_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8)),date:new Date($j('j-date').value).toISOString(),account:$j('j-account').value.trim(),symbol:$j('j-symbol').value.trim().toUpperCase(),side:$j('j-side').value,pnl:Number($j('j-pnl').value||0),risk:$j('j-risk').value===''?'':Number($j('j-risk').value),rr:$j('j-rr').value===''?'':Number($j('j-rr').value),setup:$j('j-setup').value,entry:$j('j-entry').value.trim(),exit:$j('j-exit').value.trim(),emotion:$j('j-emotion').value,tags:$j('j-tags').value.trim(),notes:$j('j-notes').value.trim(),createdAt:old?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
+    if(!e.symbol||!Number.isFinite(e.pnl)){alert('Symbol dan P/L harus valid.');return;}
+    if(old)entries=entries.map(x=>x.id===editingId?e:x);else entries.push(e);
+    write();clearForm();render();
+  }
+  function reportHtml(){
+    const rows=[...entries].sort((a,b)=>new Date(a.date)-new Date(b.date)),total=rows.reduce((a,e)=>a+Number(e.pnl||0),0),wins=rows.filter(e=>Number(e.pnl)>0).length;
+    const escH=escJ;
+    return `<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trading Journal Report</title><style>
+      *{box-sizing:border-box}body{margin:0;background:#0b1120;color:#e5edf7;font:14px/1.6 Inter,Arial,sans-serif;padding:32px}
+      main{max-width:1100px;margin:auto}.muted{color:#94a3b8}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.card{background:#111c30;border:1px solid #26354b;border-radius:12px;padding:16px}.num{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+      table{width:100%;border-collapse:collapse;margin-top:20px;background:#111c30}th,td{text-align:left;padding:10px;border-bottom:1px solid #26354b;font-size:12px}th{color:#94a3b8;text-transform:uppercase;font-size:10px}.pos{color:#34d399}.neg{color:#fb7185}
+      .note{white-space:pre-wrap;max-width:300px}.head{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:24px}
+      @media(max-width:700px){body{padding:14px}.grid{grid-template-columns:repeat(2,1fr)}.table-wrap{overflow:auto}}
+      @media print{body{background:white;color:#111;padding:0}.card,table{background:white;color:#111;border-color:#ddd}th,td{border-color:#ddd}.muted{color:#555}.pos{color:#087443}.neg{color:#b42318}}
+    </style><main><div class="head"><div><div class="muted">PERSONAL PERFORMANCE REPORT</div><h1>Trading Journal</h1><div class="muted">Dibuat ${new Date().toLocaleString('id-ID')} · ${rows.length} catatan</div></div><button onclick="window.print()">Print / Save PDF</button></div>
+    <div class="grid"><div class="card"><div class="muted">Net P/L</div><div class="num ${total>=0?'pos':'neg'}">${money(total)}</div></div><div class="card"><div class="muted">Trades</div><div class="num">${rows.length}</div></div><div class="card"><div class="muted">Win Rate</div><div class="num">${rows.length?(wins/rows.length*100).toFixed(1):'0.0'}%</div></div><div class="card"><div class="muted">Winning Trades</div><div class="num">${wins}</div></div></div>
+    <div class="table-wrap"><table><thead><tr><th>Date</th><th>Account</th><th>Symbol</th><th>Side</th><th>P/L</th><th>RR</th><th>Setup</th><th>Entry / Review</th><th>Notes</th></tr></thead><tbody>${rows.map(e=>`<tr><td>${escH(new Date(e.date).toLocaleString('id-ID'))}</td><td>${escH(e.account)}</td><td>${escH(e.symbol)}</td><td>${escH(e.side)}</td><td class="${Number(e.pnl)>=0?'pos':'neg'}">${money(e.pnl)}</td><td>${e.rr===''?'—':escH(e.rr)+'R'}</td><td>${escH(e.setup)}</td><td class="note">${escH([e.entry,e.exit].filter(Boolean).join('\n'))}</td><td class="note">${escH(e.notes)}</td></tr>`).join('')}</tbody></table></div>
+    <p class="muted">Laporan dibuat dari data jurnal lokal pengguna. Ini bukan statement resmi broker.</p></main></html>`;
+  }
+  function download(name,content,type){const u=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);}
+  function exportJson(){download('matchtrader-journal-'+dayKeyJ(new Date())+'.json',JSON.stringify({schema:'matchtrader-local-journal',version:1,exportedAt:new Date().toISOString(),entries},null,2),'application/json');}
+  function exportHtml(){download('matchtrader-journal-report.html',reportHtml(),'text/html;charset=utf-8');}
+  function previewHtml(){const w=window.open('','_blank');if(!w){alert('Popup diblokir browser. Izinkan popup untuk preview laporan.');return;}w.document.open();w.document.write(reportHtml());w.document.close();}
+  function importJson(file){
+    const reader=new FileReader();reader.onload=()=>{try{const raw=JSON.parse(reader.result),list=Array.isArray(raw)?raw:raw.entries;if(!Array.isArray(list))throw Error('Format tidak dikenali');let added=0;list.forEach(x=>{if(!x||!x.id||!x.date||!x.symbol)return;const idx=entries.findIndex(e=>e.id===x.id);if(idx>=0)entries[idx]={...entries[idx],...x};else{entries.push(x);added++;}});write();render();alert('Import selesai. '+added+' catatan baru ditambahkan; ID yang sama diperbarui.');}catch(e){alert('File JSON tidak valid: '+e.message);}};reader.readAsText(file);}
+  entries=read();
+  $j('j-add').onclick=()=>{clearForm();$j('j-form-wrap').classList.remove('hidden');$j('j-form-wrap').scrollIntoView({behavior:'smooth',block:'start'});};
+  $j('j-cancel').onclick=clearForm;$j('j-form').onsubmit=saveForm;
+  ['j-search','j-filter-side','j-filter-result'].forEach(id=>$j(id).addEventListener('input',renderRows));
+  $j('j-prev-month').onclick=()=>{monthCursor.setMonth(monthCursor.getMonth()-1);renderCalendar();};
+  $j('j-next-month').onclick=()=>{monthCursor.setMonth(monthCursor.getMonth()+1);renderCalendar();};
+  $j('j-export-json').onclick=exportJson;$j('j-export-html').onclick=exportHtml;$j('j-preview-html').onclick=previewHtml;
+  $j('j-import-json').onclick=()=>$j('j-file').click();$j('j-file').onchange=e=>{if(e.target.files[0])importJson(e.target.files[0]);e.target.value='';};
+  $j('j-date').value=localDate(new Date());render();
+})();
+
 </script>
 </body>
 </html>
