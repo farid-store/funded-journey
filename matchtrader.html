@@ -779,7 +779,7 @@ input[type="checkbox"] { width: 15px; height: 15px; accent-color: var(--cyan); c
           <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-800">
             <div>
               <h2 class="text-sm font-bold text-white m-0">🔌 Koneksi Broker Match-Trader / Proxy Vercel</h2>
-              <p class="text-xs text-slate-400 m-0 mt-0.5">Gunakan Proxy Pemilik hanya untuk akun pemilik. Pengguna lain gunakan token pribadi; kredensial tidak disimpan setelah tab ditutup.</p>
+              <p class="text-xs text-slate-400 m-0 mt-0.5">Pengguna umum: pilih Token pribadi via Proxy Aman dan masukkan token Match-Trader sendiri. Proxy Pemilik hanya untuk akun pemilik. Token tidak disimpan.</p>
             </div>
             <button id="b-quick-sim" class="sim-pill text-xs py-2 px-3.5 font-bold">🚀 Aktifkan Sandbox Live TradingView</button>
           </div>
@@ -787,14 +787,15 @@ input[type="checkbox"] { width: 15px; height: 15px; accent-color: var(--cyan); c
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <label class="f">Mode Koneksi API
               <select id="mode">
-                <option value="proxy">Proxy Vercel (Aman, Disarankan)</option>
-                <option value="direct">Token pribadi (langsung ke Match-Trader API)</option>
+                <option value="personal-proxy">Token pribadi via Proxy Aman (Disarankan)</option>
+                <option value="proxy">Proxy Pemilik (akun pribadi Farid)</option>
+                <option value="direct">Token pribadi langsung (Advanced)</option>
               </select>
             </label>
             <label class="f" id="wu">URL Proxy (`/api/mt` di Vercel atau `http://localhost:3000/api/mt`)
               <input id="purl" type="text" placeholder="/api/mt">
             </label>
-            <label class="f" id="wa">Kunci Pemilik Proxy (Header `x-admin-key`)
+            <label class="f" id="wa">Kunci Pemilik Proxy (khusus pemilik)
               <input id="adm" type="password" autocomplete="off" placeholder="Masukkan Admin Key Proxy...">
             </label>
             <label class="f" id="wt" style="display:none">Bearer Token Match-Trader API
@@ -1748,6 +1749,9 @@ async function api(path, o = {}) {
   if (C.mode === 'proxy') {
     url = (C.purl || '/api/mt') + '?p=' + encodeURIComponent(path);
     h['x-admin-key'] = ADM;
+  } else if (C.mode === 'personal-proxy') {
+    url = '/api/mt-user?p=' + encodeURIComponent(path);
+    h.Authorization = 'Bearer ' + TOK;
   } else {
     url = C.base.replace(/\/$/, '') + path;
     h.Authorization = 'Bearer ' + TOK;
@@ -1799,7 +1803,7 @@ async function connect() {
   } catch (e) {}
 
   if (C.mode === 'proxy' && !ADM) return bn('Masukkan Admin Key Proxy terlebih dahulu.');
-  if (C.mode === 'direct' && !TOK) return bn('Masukkan Token Match-Trader API terlebih dahulu.');
+  if ((C.mode === 'direct' || C.mode === 'personal-proxy') && !TOK) return bn('Masukkan Token Match-Trader pribadi terlebih dahulu.');
 
   try {
     SUM = await api('/v1/account-summary');
@@ -3753,8 +3757,11 @@ $('lot').value = C.lot;
 $('ch-lot-quick').value = C.lot;
 
 const tg = () => {
-  $('wa').style.display = $('wu').style.display = $('mode').value === 'proxy' ? '' : 'none';
-  $('wt').style.display = $('wb').style.display = $('mode').value === 'direct' ? '' : 'none';
+  const mode = $('mode').value;
+  $('wa').style.display = mode === 'proxy' ? '' : 'none';
+  $('wu').style.display = mode === 'proxy' ? '' : 'none';
+  $('wt').style.display = (mode === 'direct' || mode === 'personal-proxy') ? '' : 'none';
+  $('wb').style.display = mode === 'direct' ? '' : 'none';
 };
 $('mode').onchange = tg;
 tg();
