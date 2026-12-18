@@ -3707,6 +3707,12 @@ function show(v) {
     const allowed = e.dataset.t === v || (v === 'o' && e.dataset.t === 'p');
     e.style.display = allowed ? '' : 'none';
   });
+  // Give the journal the full workspace; keep the execution dock out of its way.
+  const journalView = v === 'j';
+  $('order-dock').style.display = (!journalView && DOCK_OPEN) ? '' : 'none';
+  $('main-col').className = (journalView || !DOCK_OPEN)
+    ? 'lg:col-span-10 flex flex-col gap-2.5'
+    : 'lg:col-span-7 flex flex-col gap-2.5';
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('act', b.dataset.go === v));
   render();
 }
