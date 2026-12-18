@@ -1,5 +1,6 @@
 {
   "functions": {
-    "api/mt.js": { "regions": ["sin1"] }
+    "api/mt.js": { "regions": ["sin1"] },
+    "api/mt-user.js": { "regions": ["sin1"] }
   }
 }
