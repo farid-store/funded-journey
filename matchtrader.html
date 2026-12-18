@@ -779,7 +779,7 @@ input[type="checkbox"] { width: 15px; height: 15px; accent-color: var(--cyan); c
           <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-800">
             <div>
               <h2 class="text-sm font-bold text-white m-0">🔌 Koneksi Broker Match-Trader / Proxy Vercel</h2>
-              <p class="text-xs text-slate-400 m-0 mt-0.5">Gunakan Proxy Vercel untuk keamanan token di produksi, atau aktifkan Mode Sandbox Live Feed.</p>
+              <p class="text-xs text-slate-400 m-0 mt-0.5">Gunakan Proxy Pemilik hanya untuk akun pemilik. Pengguna lain gunakan token pribadi; kredensial tidak disimpan setelah tab ditutup.</p>
             </div>
             <button id="b-quick-sim" class="sim-pill text-xs py-2 px-3.5 font-bold">🚀 Aktifkan Sandbox Live TradingView</button>
           </div>
@@ -788,13 +788,13 @@ input[type="checkbox"] { width: 15px; height: 15px; accent-color: var(--cyan); c
             <label class="f">Mode Koneksi API
               <select id="mode">
                 <option value="proxy">Proxy Vercel (Aman, Disarankan)</option>
-                <option value="direct">Langsung ke Match-Trader API (Token di Browser)</option>
+                <option value="direct">Token pribadi (langsung ke Match-Trader API)</option>
               </select>
             </label>
             <label class="f" id="wu">URL Proxy (`/api/mt` di Vercel atau `http://localhost:3000/api/mt`)
               <input id="purl" type="text" placeholder="/api/mt">
             </label>
-            <label class="f" id="wa">Admin Key (Header `x-admin-key` Proxy)
+            <label class="f" id="wa">Kunci Pemilik Proxy (Header `x-admin-key`)
               <input id="adm" type="password" autocomplete="off" placeholder="Masukkan Admin Key Proxy...">
             </label>
             <label class="f" id="wt" style="display:none">Bearer Token Match-Trader API
@@ -809,7 +809,7 @@ input[type="checkbox"] { width: 15px; height: 15px; accent-color: var(--cyan); c
             <div class="flex items-center gap-2">
               <button id="bc" class="btn-buy px-4 py-2">🔗 Hubungkan ke Broker</button>
               <button id="bd" class="px-3 py-2">Putuskan</button>
-              <label class="k ml-2"><input type="checkbox" id="rem"> Ingat kredensial di perangkat ini</label>
+              <span class="text-[10px] text-emerald-300">🔒 Token &amp; Admin Key hanya dipakai di memori tab — tidak disimpan.</span>
             </div>
           </div>
         </div>
@@ -1789,14 +1789,13 @@ async function connect() {
   TOK = $('tok').value.trim();
   sv('mtp_c', C);
 
-  const st = $('rem').checked ? localStorage : sessionStorage;
+  // Credentials are memory-only. Never persist broker tokens or owner proxy keys.
   try {
-    st.setItem('mtp_adm', ADM);
-    st.setItem('mtp_tok', TOK);
-    if (!$('rem').checked) {
-      localStorage.removeItem('mtp_adm');
-      localStorage.removeItem('mtp_tok');
-    }
+    localStorage.removeItem('mtp_adm');
+    localStorage.removeItem('mtp_tok');
+    sessionStorage.removeItem('mtp_adm');
+    sessionStorage.removeItem('mtp_tok');
+    $('rem').checked = false;
   } catch (e) {}
 
   if (C.mode === 'proxy' && !ADM) return bn('Masukkan Admin Key Proxy terlebih dahulu.');
@@ -3761,10 +3760,13 @@ $('mode').onchange = tg;
 tg();
 
 try {
-  const st = localStorage.getItem('mtp_adm') ? localStorage : sessionStorage;
-  $('adm').value = st.getItem('mtp_adm') || '';
-  $('tok').value = st.getItem('mtp_tok') || '';
-  $('rem').checked = st === localStorage && !!(st.getItem('mtp_adm') || st.getItem('mtp_tok'));
+  localStorage.removeItem('mtp_adm');
+  localStorage.removeItem('mtp_tok');
+  sessionStorage.removeItem('mtp_adm');
+  sessionStorage.removeItem('mtp_tok');
+  $('adm').value = '';
+  $('tok').value = '';
+  $('rem').checked = false;
 } catch (e) {}
 
 $('lm').value = C.lm;
@@ -3773,7 +3775,7 @@ $('lm').onchange = () => { C.lm = $('lm').value; sv('mtp_c', C); };
 $('bud').onchange = () => { C.bud = Math.max(20, parseFloat($('bud').value) || 280); sv('mtp_c', C); };
 
 $('bc').onclick = connect;
-$('bd').onclick = () => { on = false; SIM_ON = false; armed = false; POS = []; setSt(); render(); log('Koneksi diputus.', 'w'); };
+$('bd').onclick = () => { on = false; SIM_ON = false; armed = false; POS = []; TOK = ''; ADM = ''; $('tok').value = ''; $('adm').value = ''; setSt(); render(); log('Koneksi diputus. Kredensial dibersihkan dari memori.', 'w'); };
 $('bsim').onclick = () => toggleSimMode();
 $('b-quick-sim').onclick = () => toggleSimMode(true);
 
