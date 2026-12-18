@@ -3981,7 +3981,7 @@ window.addEventListener('resize', draw);
   const result = e => Number(e.pnl)>0?'win':Number(e.pnl)<0?'loss':'be';
   function filtered(){
     const q=($j('j-search')?.value||'').trim().toLowerCase(), side=$j('j-filter-side')?.value||'', res=$j('j-filter-result')?.value||'';
-    return [...entries].filter(e=>(!q||[e.symbol,e.setup,e.account,e.tags,e.entry,e.exit,e.notes].join(' ').toLowerCase().includes(q))&&(!side||e.side===side)&&(!res||result(e)===res)).sort((a,b)=>new Date(b.date)-new Date(a.date));
+    return [...entries].filter(e=>(!q||[dayKeyJ(e.date),e.symbol,e.setup,e.account,e.tags,e.entry,e.exit,e.notes].join(' ').toLowerCase().includes(q))&&(!side||e.side===side)&&(!res||result(e)===res)).sort((a,b)=>new Date(b.date)-new Date(a.date));
   }
   function renderCalendar(){
     const el=$j('j-calendar'); if(!el)return;
