@@ -1,0 +1,198 @@
+
+/* Satukan #eaStrip dan #accountStrip jadi 1 kartu, 1 kolom di semua ukuran layar */
+#eaStrip,
+#accountStrip {
+
+  display: flex;
+
+  flex-direction: column;
+
+  flex-wrap: nowrap;
+
+  align-items: stretch;
+
+  gap: 0;
+
+  width: 100%;
+
+  box-sizing: border-box;
+
+  background: var(--surface, #0d1428);
+
+  border: 1px solid var(--line2, var(--line));
+
+  padding: 0;
+
+  margin: 0;
+
+  overflow: hidden;
+
+}
+
+#eaStrip {
+
+  border-bottom: 0;
+
+  border-radius: var(--radius, 12px) var(--radius, 12px) 0 0;
+
+}
+
+#eaStrip:empty {
+
+  display: none;
+
+}
+
+#accountStrip {
+
+  border-radius: var(--radius, 12px);
+
+  margin-bottom: 10px;
+
+}
+
+#eaStrip:not(:empty) + #accountStrip {
+
+  border-top: 1px solid var(--line);
+
+  border-radius: 0 0 var(--radius, 12px) var(--radius, 12px);
+
+}
+
+/* Setiap item 1 baris: label rata kiri, nilai rata kanan */
+#eaStrip .pill2,
+#accountStrip > span {
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  gap: 12px;
+
+  width: 100%;
+
+  min-height: 32px;
+
+  padding: 5px 14px;
+
+  margin: 0;
+
+  border: 0;
+
+  border-bottom: 1px solid var(--line);
+
+  border-radius: 0;
+
+  background: transparent;
+
+  clip-path: none;
+
+  box-sizing: border-box;
+
+  font-size: 12px;
+
+  font-weight: 600;
+
+  letter-spacing: 0.02em;
+
+  color: var(--muted);
+
+  white-space: normal;
+
+  transition: background-color 0.15s ease;
+
+}
+
+#eaStrip .pill2:last-child,
+#accountStrip > span:last-child {
+
+  border-bottom: 0;
+
+}
+
+#eaStrip .pill2:hover,
+#accountStrip > span:hover {
+
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+
+}
+
+/* Ratakan poros kiri & kanan (titik status dipindah ke sebelah nilai di kanan) */
+#eaStrip .pill2 .k {
+
+  order: 1;
+
+  margin-right: auto;
+
+  font-size: 11.5px;
+
+  font-weight: 600;
+
+  letter-spacing: 0.02em;
+
+  text-transform: none;
+
+  color: var(--muted);
+
+}
+
+#eaStrip .pill2 .dotmini {
+
+  order: 2;
+
+  flex: 0 0 auto;
+
+}
+
+#eaStrip .pill2 .v {
+
+  order: 3;
+
+  text-align: right;
+
+  font-family: var(--fm);
+
+  font-size: 12px;
+
+  font-weight: 600;
+
+  overflow-wrap: anywhere;
+
+}
+
+#eaStrip .pill2.on {
+  color: var(--green);
+}
+
+#eaStrip .pill2.warn {
+  color: var(--amber);
+}
+
+#eaStrip .pill2.danger {
+  color: var(--red);
+}
+
+#eaStrip .pill2.off {
+  color: var(--muted);
+}
+
+#accountStrip > span b {
+
+  margin-left: auto;
+
+  text-align: right;
+
+  font-family: var(--fm);
+
+  font-size: 12px;
+
+  font-weight: 600;
+
+  color: var(--text);
+
+  overflow-wrap: anywhere;
+
+}
+

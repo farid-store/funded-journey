@@ -1,0 +1,579 @@
+
+.trp-wrap{
+  margin-top:16px;
+  overflow-anchor:none
+}
+
+.trp-grid{
+  display:grid;
+  grid-template-columns:minmax(300px,380px) minmax(0,1fr);
+  gap:18px;
+  align-items:stretch
+}
+
+.trp-grid>div:first-child{
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  min-width:0
+}
+
+.trp-form{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px
+}
+
+.trp-form label{
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+  font-size:11px;
+  font-weight:600;
+  color:var(--muted);
+  min-width:0
+}
+
+.trp-form label.full{
+  grid-column:1/-1
+}
+
+.trp-form .sel,.trp-form input,.trp-form textarea{
+  width:100%;
+  box-sizing:border-box
+}
+
+.trp-form textarea{
+  min-height:66px;
+  padding:8px 10px;
+  border-radius:8px;
+  border:1px solid var(--line2);
+  background:var(--surface2);
+  color:var(--text);
+  font:500 11.5px var(--fm);
+  resize:vertical
+}
+
+.trp-bgbox{
+  grid-column:1/-1;
+  padding:10px 12px;
+  border:1px dashed var(--line2);
+  border-radius:10px;
+  background:rgba(255,255,255,.025);
+  display:grid;
+  gap:8px
+}
+
+.trp-bgrow{
+  display:flex;
+  gap:8px;
+  align-items:center;
+  flex-wrap:wrap
+}
+
+.trp-bgrow input[type="file"]{
+  flex:1;
+  min-width:0;
+  font-size:11.5px;
+  padding:6px 8px
+}
+
+.trp-sliders{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px
+}
+
+.trp-sliders input[type="range"]{
+  width:100%;
+  accent-color:var(--gold);
+  padding:0;
+  min-height:auto
+}
+
+.trp-checks{
+  grid-column:1/-1;
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px 16px;
+  padding:2px 0;
+  align-items:center
+}
+
+.trp-checks label{
+  flex-direction:row;
+  align-items:center;
+  gap:7px;
+  font-size:12px;
+  color:var(--text);
+  cursor:pointer
+}
+
+.trp-checks input{
+  width:16px;
+  height:16px;
+  accent-color:var(--gold)
+}
+
+.trp-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:12px
+}
+
+.trp-actions .btn{
+  flex:1 1 120px
+}
+
+.trp-stage{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  padding:16px;
+  border:1px solid var(--line2);
+  border-radius:14px;
+  background:var(--surface2,rgba(255,255,255,.025));
+  min-width:0;
+  height:100%;
+  box-sizing:border-box
+}
+.trp-stage canvas{
+  display:block;
+  width:100%;
+  max-width:520px;
+  height:auto;
+  border-radius:10px;
+  box-shadow:0 18px 50px rgba(0,0,0,.45)
+}
+
+.trp-meta{
+  font:600 11px var(--fm);
+  color:var(--faint);
+  text-align:center
+}
+
+/* ===== FULL POPUP MANUAL STUDIO (KIRI: FORM · KANAN: KALENDER PORTRAIT) ===== */
+.trp-modal{
+  position:fixed;
+  inset:0;
+  z-index:9999;
+  background:rgba(4,7,14,.82);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:16px
+}
+
+.trp-modal[hidden]{
+  display:none!important
+}
+
+.trp-mdlg{
+  width:100%;
+  max-width:1020px;
+  max-height:92vh;
+  display:flex;
+  flex-direction:column;
+  border:1px solid var(--gold);
+  border-radius:16px;
+  background:var(--surface,#121620);
+  box-shadow:0 28px 80px rgba(0,0,0,.65);
+  overflow:hidden
+}
+
+.trp-mhead{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:14px 20px;
+  border-bottom:1px solid var(--line);
+  background:var(--surface2,rgba(255,255,255,.02))
+}
+
+.trp-mhead h4{
+  margin:0;
+  font:700 15px var(--fh);
+  color:var(--gold);
+  letter-spacing:.04em
+}
+
+.trp-mhead small{
+  display:block;
+  font-size:11.5px;
+  color:var(--muted);
+  margin-top:2px
+}
+
+.trp-msplit{
+  display:grid;
+  grid-template-columns:minmax(320px,420px) minmax(0,1fr);
+  gap:18px;
+  padding:16px 20px 20px;
+  overflow:auto;
+  align-items:start
+}
+
+/* Kolom Kiri Modal: Form & Daftar Transaksi */
+.trp-mleft{
+  display:grid;
+  gap:12px;
+  min-width:0
+}
+
+.trp-daybadge{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:9px 12px;
+  border-radius:10px;
+  border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);
+  background:var(--gold-soft,rgba(217,176,104,.12));
+  font:700 12px var(--fm);
+  color:var(--gold)
+}
+
+.trp-mform{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:9px
+}
+
+.trp-mform label{
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  font-size:11px;
+  font-weight:600;
+  color:var(--muted);
+  min-width:0
+}
+
+.trp-mform label.full{
+  grid-column:1/-1
+}
+
+.trp-mform .sel,.trp-mform input{
+  width:100%;
+  box-sizing:border-box
+}
+
+.trp-qres{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:6px
+}
+
+.trp-qres button{
+  min-height:32px;
+  padding:4px 6px;
+  border-radius:8px;
+  border:1px solid var(--line2);
+  background:var(--surface2);
+  color:var(--muted);
+  font:700 10.5px var(--fm);
+  cursor:pointer
+}
+
+.trp-qres button.on{
+  border-color:var(--gold);
+  background:var(--gold-soft);
+  color:var(--gold)
+}
+
+.trp-prevcalc{
+  padding:8px 12px;
+  border-radius:9px;
+  border:1px dashed var(--line2);
+  background:var(--surface2);
+  font:600 11.5px var(--fm);
+  color:var(--muted);
+  display:flex;
+  justify-content:space-between;
+  gap:8px;
+  flex-wrap:wrap
+}
+
+.trp-prevcalc b{
+  color:var(--text)
+}
+
+.trp-tlist{
+  display:grid;
+  gap:6px;
+  max-height:200px;
+  overflow:auto;
+  padding-right:2px
+}
+
+.trp-titem{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto auto;
+  gap:8px;
+  align-items:center;
+  padding:8px 10px;
+  border-radius:9px;
+  border:1px solid var(--line);
+  background:var(--surface2);
+  font-size:11.5px
+}
+
+.trp-titem b{
+  font-family:var(--fm)
+}
+
+.trp-titem small{
+  display:block;
+  color:var(--faint);
+  font:500 10px var(--fm);
+  margin-top:2px
+}
+
+.trp-titem .del{
+  border:1px solid var(--line2);
+  background:transparent;
+  color:var(--red);
+  width:28px;
+  height:28px;
+  border-radius:7px;
+  cursor:pointer;
+  font-weight:700
+}
+
+.trp-titem .del:hover{
+  background:var(--red-soft)
+}
+
+/* Kolom Kanan Modal: Kalender Portrait */
+.trp-mright{
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  padding:14px;
+  border:1px solid var(--line2);
+  border-radius:14px;
+  background:var(--bg0,#080b12);
+  min-width:0;
+  max-width:520px;
+  width:100%;
+  justify-self:center;
+  box-sizing:border-box
+}
+
+.trp-calhead{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  flex-wrap:wrap;
+  padding-bottom:10px;
+  border-bottom:1px solid var(--line)
+}
+
+.trp-calhead b{
+  font:700 13.5px var(--fh);
+  color:var(--gold);
+  letter-spacing:.04em
+}
+
+.trp-calhead small{
+  display:block;
+  font-size:11px;
+  color:var(--muted);
+  margin-top:2px
+}
+
+.trp-calgrid{
+  display:grid;
+  grid-template-columns:repeat(7,minmax(0,1fr));
+  grid-auto-rows:84px;
+  gap:6px;
+  width:100%;
+  min-width:0
+}
+
+.trp-caldow{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  height:22px;
+  font:700 10px var(--fm);
+  color:var(--faint);
+  letter-spacing:.06em;
+  text-transform:uppercase
+}
+
+.trp-calgrid>.trp-caldow{
+  grid-row:1;
+  align-self:end
+}
+
+.trp-calday{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  width:100%;
+  height:100%;
+  min-width:0;
+  min-height:0;
+  padding:6px;
+  margin:0;
+  border-radius:10px;
+  border:1px solid var(--line);
+  background:var(--surface);
+  color:var(--text);
+  text-align:left;
+  cursor:pointer;
+  overflow:hidden;
+  box-sizing:border-box;
+  transition:transform .14s ease,border-color .14s ease,box-shadow .14s ease
+}
+
+.trp-calday:hover{
+  transform:translateY(-2px);
+  border-color:var(--gold);
+  z-index:2
+}
+
+.trp-calday.selected{
+  border-color:var(--gold)!important;
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 35%,transparent),0 8px 18px rgba(0,0,0,.35);
+  z-index:3
+}
+
+.trp-calday.empty{
+  opacity:.16;
+  pointer-events:none;
+  border-style:dashed
+}
+
+.trp-calday.win{
+  background:color-mix(in srgb,var(--green) 15%,var(--surface));
+  border-color:color-mix(in srgb,var(--green) 50%,transparent)
+}
+
+.trp-calday.loss{
+  background:color-mix(in srgb,var(--red) 15%,var(--surface));
+  border-color:color-mix(in srgb,var(--red) 50%,transparent)
+}
+
+.trp-calday .dn{
+  font:700 10.5px var(--fm);
+  color:var(--muted);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:2px;
+  line-height:1;
+  min-width:0
+}
+
+.trp-calday .dc{
+  font:700 8.5px var(--fm);
+  padding:1px 4px;
+  border-radius:99px;
+  background:rgba(255,255,255,.1);
+  color:var(--text);
+  flex:none
+}
+
+.trp-calday .dv{
+  font:700 11.5px var(--fm);
+  line-height:1.15;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  max-width:100%
+}
+
+.trp-calday.win .dv{
+  color:var(--green)
+}
+
+.trp-calday.loss .dv{
+  color:var(--red)
+}
+
+.trp-calday .da{
+  font:600 9px var(--fm);
+  color:var(--faint);
+  line-height:1;
+  opacity:0;
+  transition:opacity .14s;
+  white-space:nowrap
+}
+
+.trp-calday:hover .da,.trp-calday.selected .da{
+  opacity:1;
+  color:var(--gold)
+}
+
+@media(max-width:980px){
+
+  .trp-grid{
+    grid-template-columns:1fr
+  }
+
+  .trp-stage{
+    height:auto
+  }
+
+}
+
+@media(max-width:860px){
+
+  .trp-msplit{
+    grid-template-columns:1fr;
+    padding:14px
+  }
+
+  .trp-mright{
+    order:-1;
+    max-width:none
+  }
+
+  .trp-calgrid{
+    grid-auto-rows:64px;
+    gap:5px
+  }
+
+}
+
+@media(max-width:560px){
+
+  .trp-form,.trp-sliders,.trp-mform{
+    grid-template-columns:1fr
+  }
+
+  .trp-form label.full,.trp-bgbox,.trp-mform label.full{
+    grid-column:auto
+  }
+
+  .trp-qres{
+    grid-template-columns:repeat(2,1fr)
+  }
+
+  .trp-calgrid{
+    grid-auto-rows:56px;
+    gap:4px
+  }
+
+  .trp-calday{
+    padding:4px
+  }
+
+  .trp-calday .dv{
+    font-size:10px
+  }
+
+  .trp-calday .da{
+    display:none
+  }
+
+}
+
