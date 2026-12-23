@@ -1,0 +1,857 @@
+
+/* ===== Backtest Lab · Dock — panel bertab, kartu ringkas, tanpa scroll panjang ===== */
+#view-backtest .btd-sentinel{
+  display:none;
+  height:0;
+  margin:0;
+  padding:0;
+  pointer-events:none
+}
+
+#view-backtest .btd-tabs,#view-backtest .btd-tip{
+  display:none
+}
+
+/* accordion & kotak catatan (semua lebar) */
+#view-backtest .btd-acc{
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:var(--surface2,rgba(255,255,255,.025));
+  margin-top:10px;
+  overflow:hidden
+}
+
+#view-backtest .btd-acc>summary,#view-backtest .btd-hintbox>summary{
+  list-style:none;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent
+}
+
+#view-backtest .btd-acc>summary::-webkit-details-marker,#view-backtest .btd-hintbox>summary::-webkit-details-marker{
+  display:none
+}
+
+#view-backtest .btd-acc>summary{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-height:48px;
+  padding:0 14px;
+  font:700 12.5px var(--fh,inherit);
+  letter-spacing:.04em;
+  color:var(--text)
+}
+
+#view-backtest .btd-acc>summary{
+  white-space:nowrap
+}
+
+#view-backtest .btd-acc>summary small{
+  flex:1 1 0;
+  margin-left:auto;
+  font:500 11px var(--fb,inherit);
+  letter-spacing:0;
+  color:var(--faint);
+  text-align:right;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  min-width:0
+}
+
+#view-backtest .btd-acc>summary::after{
+  content:"▾";
+  flex:0 0 auto;
+  color:var(--faint);
+  font-size:12px;
+  transition:transform .15s
+}
+
+#view-backtest .btd-acc[open]>summary::after{
+  transform:rotate(180deg)
+}
+
+#view-backtest .btd-acc[open]>summary{
+  border-bottom:1px solid var(--line)
+}
+
+#view-backtest .btd-acc>.bt-form{
+  padding:12px 14px 14px
+}
+
+#view-backtest .btd-hintbox{
+  margin-top:10px
+}
+
+#view-backtest .btd-hintbox>summary{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-height:40px;
+  font-size:12px;
+  font-weight:700;
+  color:var(--muted)
+}
+
+#view-backtest .btd-hintbox>summary::before{
+  content:"ⓘ";
+  color:var(--gold)
+}
+
+#view-backtest .btd-hintbox>summary::after{
+  content:"▾";
+  margin-left:auto;
+  font-size:12px;
+  transition:transform .15s
+}
+
+#view-backtest .btd-hintbox[open]>summary::after{
+  transform:rotate(180deg)
+}
+
+#view-backtest .btd-hintbox .bt-hint{
+  margin-top:4px
+}
+
+#view-backtest .btd-hintbox-set .bt-note{
+  margin-top:10px
+}
+
+/* order ticket */
+#view-backtest .bt-form-t4{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px
+}
+
+#view-backtest .bt-form-t4 .sel,#view-backtest .bt-form-t3 .sel{
+  width:100%;
+  min-width:0;
+  box-sizing:border-box
+}
+
+#view-backtest .bt-form-t4 .bt-row .sel{
+  flex:1 1 0
+}
+
+#view-backtest .bt-form-t4 .bt-row .btn{
+  flex:0 0 44px;
+  min-height:40px;
+  padding:0
+}
+
+#view-backtest .bt-form-t3{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px
+}
+
+#view-backtest .bt-form-t3 label:last-child{
+  grid-column:1/-1
+}
+
+#view-backtest .btd-adv{
+  margin:0 0 12px
+}
+
+#view-backtest .bt-trade-btns{
+  margin:0 0 12px
+}
+
+/* riwayat: bar ringkasan + filter */
+#view-backtest .btd-histbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+  padding:10px 12px;
+  border-bottom:1px solid var(--line)
+}
+
+#view-backtest .btd-sum{
+  display:flex;
+  gap:4px 14px;
+  flex-wrap:wrap;
+  font:12px var(--fm);
+  color:var(--muted)
+}
+
+#view-backtest .btd-sum b{
+  color:var(--text)
+}
+
+#view-backtest .btd-sum .pos b{
+  color:var(--green)
+}
+#view-backtest .btd-sum .neg b{
+  color:var(--red)
+}
+
+#view-backtest .btd-sum b.pos{
+  color:var(--green)
+}
+#view-backtest .btd-sum b.neg{
+  color:var(--red)
+}
+
+#view-backtest .btd-seg{
+  display:inline-flex;
+  gap:2px;
+  padding:3px;
+  border:1px solid var(--line2);
+  border-radius:10px;
+  background:var(--surface2,rgba(255,255,255,.03))
+}
+
+#view-backtest .btd-seg button{
+  border:0;
+  background:transparent;
+  color:var(--muted);
+  font:700 12px var(--fb);
+  padding:0 14px;
+  min-height:32px;
+  border-radius:7px;
+  cursor:pointer
+}
+
+#view-backtest .btd-seg button.on{
+  background:var(--gold-soft,rgba(217,176,104,.18));
+  color:var(--gold)
+}
+
+#view-backtest .btd-hist[data-hf="w"] #btTrades tr.loss,#view-backtest .btd-hist[data-hf="w"] #btTrades tr.be,
+#view-backtest .btd-hist[data-hf="l"] #btTrades tr.win,#view-backtest .btd-hist[data-hf="l"] #btTrades tr.be{
+  display:none!important
+}
+
+#view-backtest .btd-more{
+  display:none;
+  width:calc(100% - 20px);
+  margin:6px 10px 10px;
+  min-height:44px
+}
+
+#view-backtest .btd-hist[data-hf="w"] .btd-more,#view-backtest .btd-hist[data-hf="l"] .btd-more{
+  display:none!important
+}
+
+@keyframes btdPulse{
+  0%{
+    transform:scale(1)
+  }
+  40%{
+    transform:scale(1.4)
+  }
+  100%{
+    transform:scale(1)
+  }
+}
+
+/* =========================  <= 1100px : mode tab  ========================= */
+@media(max-width:1100px){
+
+  #view-backtest .btd-sentinel{
+    display:block
+  }
+
+  #view-backtest .bt-main,#view-backtest .bt-side{
+    display:contents
+  }
+
+  #view-backtest>.section-head p,#view-backtest .btd-hide,#view-backtest .btd-hd-txt{
+    display:none
+  }
+
+  #view-backtest>.section-head{
+    margin:8px 0 6px
+  }
+
+  #view-backtest .btd-actions-head{
+    display:flex;
+    justify-content:flex-end;
+    margin:10px 0 0
+  }
+
+  #view-backtest .btd-actions-head .bt-actions{
+    width:100%;
+    grid-template-columns:minmax(0,1fr)
+  }
+
+  #view-backtest .btd-actions-head .bt-actions .btn{
+    width:100%
+  }
+
+  #view-backtest[data-btd="hist"] #btExportPng,#view-backtest[data-btd="stat"] #btExportCsv{
+    display:none
+  }
+
+  #view-backtest .btx-card{
+    margin-top:10px
+  }
+
+  #view-backtest .bt-side>.card,#view-backtest .bt-results,#view-backtest .btd-hist,#view-backtest .table-card[data-btp],#view-backtest .bt-settings{
+    margin-top:10px
+  }
+
+  /* bar tab (menempel di atas saat scroll) */
+  #view-backtest .btd-tabs{
+    display:flex;
+    gap:6px;
+    position:sticky;
+    top:0;
+    z-index:35;
+    margin:10px 0 0;
+    padding:8px 0;
+    overflow-x:auto;
+    overscroll-behavior-x:contain;
+    scrollbar-width:none;
+    -webkit-overflow-scrolling:touch;
+    background:color-mix(in srgb,var(--bg0,#080a0f) 97%,transparent);
+    -webkit-backdrop-filter:blur(12px);
+    backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--line)
+  }
+
+  #view-backtest .btd-tabs::-webkit-scrollbar{
+    display:none
+  }
+
+  #view-backtest .btd-tabs button{
+    flex:1 0 auto;
+    min-height:42px;
+    padding:0 12px;
+    border:1px solid var(--line);
+    border-radius:11px;
+    background:var(--surface2,rgba(255,255,255,.03));
+    color:var(--muted);
+    font:700 12.5px var(--fb);
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    white-space:nowrap;
+    cursor:pointer;
+    -webkit-tap-highlight-color:transparent
+  }
+
+  #view-backtest .btd-tabs button.on{
+    background:var(--gold-soft,rgba(217,176,104,.16));
+    border-color:var(--gold);
+    color:var(--gold)
+  }
+
+  #view-backtest .btd-tabs i{
+    font-style:normal;
+    min-width:18px;
+    height:18px;
+    padding:0 5px;
+    border-radius:9px;
+    background:var(--gold);
+    color:#0b0d12;
+    font:800 10.5px var(--fm);
+    display:inline-flex;
+    align-items:center;
+    justify-content:center
+  }
+
+  #view-backtest .btd-tabs i[hidden]{
+    display:none
+  }
+
+  #view-backtest .btd-tabs i.pulse{
+    animation:btdPulse .5s ease
+  }
+
+  #view-backtest .btd-tip{
+    display:block;
+    margin:10px 2px 0;
+    font-size:11.5px;
+    line-height:1.5;
+    color:var(--faint)
+  }
+
+  /* hanya panel aktif yang tampil */
+  #view-backtest[data-btd="order"] [data-btp]:not([data-btp~="order"]),
+  #view-backtest[data-btd="pos"]   [data-btp]:not([data-btp~="pos"]),
+  #view-backtest[data-btd="hist"]  [data-btp]:not([data-btp~="hist"]),
+  #view-backtest[data-btd="stat"]  [data-btp]:not([data-btp~="stat"]),
+  #view-backtest[data-btd="akun"]  [data-btp]:not([data-btp~="akun"]),
+  #view-backtest[data-btd="set"]   [data-btp]:not([data-btp~="set"]){
+    display:none!important
+  }
+
+  /* daftar drawing = satu baris geser; bantuan 2 baris (ketuk untuk buka) */
+  #view-backtest .btx-card:not(.full) .btx-dl{
+    flex-wrap:nowrap;
+    overflow-x:auto;
+    scrollbar-width:none;
+    -webkit-overflow-scrolling:touch
+  }
+
+  #view-backtest .btx-card:not(.full) .btx-dl::-webkit-scrollbar{
+    display:none
+  }
+
+  #view-backtest .btx-card:not(.full) .btx-dl .btx-chip{
+    flex:0 0 auto
+  }
+
+  #view-backtest .btx-card:not(.full) .btx-dl:has(.btx-dl-empty){
+    display:block;
+    overflow:visible
+  }
+
+  #view-backtest .btx-card:not(.full) .btx-help{
+    display:-webkit-box;
+    -webkit-box-orient:vertical;
+    -webkit-line-clamp:2;
+    overflow:hidden;
+    cursor:pointer
+  }
+
+  #view-backtest .btx-card:not(.full) .btx-help.open{
+    display:block
+  }
+
+  #view-backtest .btx-card:not(.full) .btx-help:empty{
+    display:none
+  }
+
+  #view-backtest .bt-ticket .panel-title,#view-backtest [data-btp="akun"] .panel-title{
+    margin-bottom:10px;
+    padding-bottom:8px
+  }
+
+  #view-backtest .bt-results{
+    grid-template-columns:minmax(0,1fr);
+    gap:10px
+  }
+
+  #view-backtest .bt-results>:nth-child(2){
+    order:-1
+  }
+
+  #view-backtest .bt-eqwrap{
+    height:210px
+  }
+
+  #view-backtest .metric strong{
+    overflow-wrap:anywhere
+  }
+
+}
+
+/* =========================  <= 760px : HP  ========================= */
+@media(max-width:760px){
+
+  #view-backtest .table-card .table-scroll{
+    max-height:none;
+    overflow:visible
+  }
+
+  #view-backtest .table-card{
+    padding:10px;
+    overflow:visible
+  }
+
+  #view-backtest .btd-histbar{
+    padding:2px 0 10px;
+    border-bottom:1px solid var(--line);
+    margin-bottom:10px
+  }
+
+  #view-backtest .btd-seg{
+    width:100%
+  }
+
+  #view-backtest .btd-seg button{
+    flex:1 1 0;
+    min-height:38px
+  }
+
+  #view-backtest .btd-hist:not([data-hf="w"]):not([data-hf="l"]) .btd-more:not([hidden]){
+    display:block
+  }
+
+  #view-backtest .btd-hist[data-hf="all"]:not([data-hall="1"]) #btTrades tr.btd-x{
+    display:none!important
+  }
+
+  #view-backtest .btd-acc>summary{
+    min-height:50px
+  }
+
+  /* ---- posisi & pending: kartu 4 baris ---- */
+  #view-backtest #btPosTable,#view-backtest #btPosTable tbody{
+    display:block;
+    width:100%
+  }
+
+  #view-backtest #btPosTable tr{
+    display:grid;
+    grid-template-columns:repeat(6,minmax(0,1fr));
+    gap:8px;
+    align-items:center;
+    padding:12px;
+    margin:0 0 8px;
+    border-radius:14px
+  }
+
+  #view-backtest #btPosTable tr.sel{
+    border-color:var(--gold)
+  }
+
+  #view-backtest #btPosTable td{
+    display:block;
+    min-width:0;
+    padding:0;
+    border:0;
+    text-align:left;
+    font-size:13px
+  }
+
+  #view-backtest #btPosTable td::before{
+    display:none
+  }
+
+  #view-backtest #btPosTable td:nth-child(1){
+    order:1;
+    grid-column:span 1;
+    color:var(--muted);
+    font-size:12px
+  }
+
+  #view-backtest #btPosTable td:nth-child(3){
+    order:2;
+    grid-column:span 2
+  }
+
+  #view-backtest #btPosTable td:nth-child(2){
+    order:3;
+    grid-column:span 1
+  }
+
+  #view-backtest #btPosTable td:nth-child(8){
+    order:4;
+    grid-column:span 2;
+    text-align:right;
+    font-size:17px;
+    font-weight:700
+  }
+
+  #view-backtest #btPosTable td:nth-child(4){
+    order:5;
+    grid-column:span 2
+  }
+
+  #view-backtest #btPosTable td:nth-child(5){
+    order:6;
+    grid-column:span 4
+  }
+
+  #view-backtest #btPosTable td:nth-child(6){
+    order:7;
+    grid-column:span 3
+  }
+
+  #view-backtest #btPosTable td:nth-child(7){
+    order:8;
+    grid-column:span 3
+  }
+
+  #view-backtest #btPosTable td:nth-child(9){
+    order:9;
+    grid-column:1/-1
+  }
+
+  #view-backtest #btPosTable td:nth-child(n+4):nth-child(-n+7){
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    gap:3px
+  }
+
+  #view-backtest #btPosTable td:nth-child(n+4):nth-child(-n+7)::before{
+    display:block;
+    color:var(--faint);
+    font-size:10.5px;
+    font-weight:700;
+    letter-spacing:.05em;
+    text-transform:uppercase
+  }
+
+  #view-backtest #btPosTable td.btx-acts{
+    display:grid;
+    grid-auto-flow:column;
+    grid-auto-columns:minmax(0,1fr);
+    gap:6px
+  }
+
+  #view-backtest #btPosTable td.btx-acts .btn{
+    min-height:42px;
+    padding:0 4px;
+    font-size:12px;
+    white-space:nowrap
+  }
+
+  #view-backtest #btPosTable td .bt-mini{
+    width:100%;
+    min-width:0
+  }
+
+  #view-backtest #btPosTable td[colspan]{
+    display:block;
+    grid-column:1/-1;
+    order:0;
+    text-align:center;
+    font-size:12px;
+    line-height:1.6
+  }
+
+  /* ---- riwayat: satu baris ringkas, ketuk untuk detail ---- */
+  #view-backtest #btTrades,#view-backtest #btTrades tbody{
+    display:block;
+    width:100%
+  }
+
+  #view-backtest #btTrades tr{
+    display:grid;
+    grid-template-columns:repeat(6,minmax(0,1fr));
+    gap:6px 8px;
+    align-items:center;
+    padding:10px 12px;
+    margin:0 0 6px;
+    border-radius:12px;
+    cursor:pointer;
+    border-left:3px solid var(--line2);
+    -webkit-tap-highlight-color:transparent
+  }
+
+  #view-backtest #btTrades tr.win{
+    border-left-color:var(--green)
+  }
+
+  #view-backtest #btTrades tr.loss{
+    border-left-color:var(--red)
+  }
+
+  #view-backtest #btTrades td{
+    display:block;
+    min-width:0;
+    padding:0;
+    border:0;
+    text-align:left;
+    font-size:12.5px
+  }
+
+  #view-backtest #btTrades td::before{
+    display:none
+  }
+
+  #view-backtest #btTrades td:nth-child(1){
+    order:1;
+    grid-column:span 1;
+    display:flex;
+    align-items:center;
+    gap:4px;
+    color:var(--muted)
+  }
+
+  #view-backtest #btTrades td:nth-child(1)::after{
+    content:"▾";
+    font-size:10px;
+    color:var(--faint)
+  }
+
+  #view-backtest #btTrades tr.open td:nth-child(1)::after{
+    content:"▴"
+  }
+
+  #view-backtest #btTrades td:nth-child(2){
+    order:2;
+    grid-column:span 1
+  }
+
+  #view-backtest #btTrades td:nth-child(3){
+    order:3;
+    grid-column:span 1
+  }
+
+  #view-backtest #btTrades td:nth-child(9){
+    order:4;
+    grid-column:span 1;
+    text-align:right;
+    color:var(--muted)
+  }
+
+  #view-backtest #btTrades td:nth-child(10){
+    order:5;
+    grid-column:span 2;
+    text-align:right;
+    font-size:14px;
+    font-weight:700
+  }
+
+  #view-backtest #btTrades td:nth-child(n+4):nth-child(-n+8){
+    display:none
+  }
+
+  #view-backtest #btTrades tr.open td:nth-child(n+4):nth-child(-n+8){
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    gap:2px
+  }
+
+  #view-backtest #btTrades tr.open td:nth-child(n+4):nth-child(-n+8)::before{
+    display:block;
+    color:var(--faint);
+    font-size:10.5px;
+    font-weight:700;
+    letter-spacing:.05em;
+    text-transform:uppercase
+  }
+
+  #view-backtest #btTrades tr.open td:nth-child(5){
+    order:6;
+    grid-column:span 3;
+    border-top:1px dashed var(--line);
+    padding-top:8px
+  }
+
+  #view-backtest #btTrades tr.open td:nth-child(7){
+    order:7;
+    grid-column:span 3;
+    border-top:1px dashed var(--line);
+    padding-top:8px
+  }
+
+  #view-backtest #btTrades tr.open td:nth-child(4){
+    order:8;
+    grid-column:span 3
+  }
+
+  #view-backtest #btTrades tr.open td:nth-child(6){
+    order:9;
+    grid-column:span 3
+  }
+
+  #view-backtest #btTrades tr.open td:nth-child(8){
+    order:10;
+    grid-column:1/-1
+  }
+
+  #view-backtest #btTrades td[colspan]{
+    display:block!important;
+    grid-column:1/-1;
+    order:0;
+    text-align:center;
+    font-size:12px;
+    color:var(--faint)
+  }
+
+  #view-backtest #btTrades td[colspan]::after{
+    display:none
+  }
+
+  /* --- penyempurnaan --- */
+  #view-backtest .btd-actions-head{
+    justify-content:flex-end
+  }
+
+  #view-backtest .table-card[data-btp="pos"]{
+    background:transparent;
+    border:0;
+    box-shadow:none;
+    padding:0
+  }
+
+  #view-backtest .btd-actions-head .bt-actions{
+    width:auto;
+    display:flex
+  }
+
+  #view-backtest .btd-actions-head .bt-actions .btn{
+    width:auto;
+    min-height:38px;
+    padding:0 14px;
+    font-size:12px
+  }
+
+  #view-backtest .btd-histbar{
+    border-bottom:0;
+    padding-bottom:8px;
+    margin-bottom:6px
+  }
+
+  #view-backtest .bt-settings{
+    padding:10px
+  }
+
+  #view-backtest .metrics .metric{
+    padding:9px 11px
+  }
+
+  #view-backtest .metrics .metric strong{
+    font-size:15px;
+    margin-top:3px
+  }
+
+  #view-backtest #btTrades tr{
+    grid-template-columns:minmax(0,.85fr) minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr) repeat(2,minmax(0,.9fr))
+  }
+
+  #view-backtest #btTrades td:nth-child(1){
+    justify-content:flex-start
+  }
+
+  #view-backtest #btTrades td:nth-child(3){
+    padding-left:6px
+  }
+
+  #view-backtest #btTrades tr:has(td[colspan]),#view-backtest #btPosTable tr:has(td[colspan]){
+    display:block;
+    padding:14px 10px;
+    border:1px dashed var(--line2);
+    background:transparent
+  }
+
+  #view-backtest #btTrades td[colspan],#view-backtest #btPosTable td[colspan]{
+    white-space:normal;
+    overflow-wrap:anywhere;
+    padding:0!important
+  }
+
+}
+
+@media(max-width:380px){
+
+  #view-backtest .btd-tabs button{
+    padding:0 9px;
+    font-size:12px
+  }
+
+  #view-backtest #btTrades td{
+    font-size:12px
+  }
+
+  #view-backtest #btPosTable td.btx-acts .btn{
+    font-size:11.5px
+  }
+
+}
+
+@media(max-width:480px){
+
+  #view-backtest .btd-tabs{
+    gap:4px
+  }
+
+  #view-backtest .btd-tabs button{
+    padding:0 7px;
+    font-size:12px;
+    gap:4px;
+    min-height:40px
+  }
+
+}
+
