@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/21-landing.css">
+<link rel="stylesheet" href="/css/22-landing-shell.css">
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
@@ -41,7 +42,7 @@
   <div class="gb-visual" aria-label="TradingView realtime chart and live account intelligence">
     <div class="gb-visual-top"><span id="landingSymbol">MARKET STRUCTURE / XAUUSD</span><span id="landingAccountLabel">ACCOUNT INTEL / VERIFYING</span></div>
     <div class="gb-tv-chart" id="gbTvWidget" aria-label="TradingView realtime market chart"></div>
-    <div class="gb-visual-bottom" id="landingMetrics" aria-live="polite">
+    <div id="overviewSensitive">\n    <div class="gb-visual-bottom" id="landingMetrics" aria-live="polite">
       <div class="gb-mini"><small>BALANCE</small><b id="liveBalance">—</b></div>
       <div class="gb-mini"><small>NET P/L</small><b id="liveNetPnl">—</b></div>
       <div class="gb-mini"><small>WIN RATE</small><b id="liveWinRate">—</b></div>
@@ -76,7 +77,7 @@
   <div id="announcement" hidden style="margin-top:24px;border:1px solid var(--gb-line);padding:18px 22px"><div class="gb-kicker">PLATFORM NOTICE</div><b id="announcementTitle"></b><p id="announcementBody" style="color:#9ba5b3;font-size:12px;margin-bottom:0"></p></div>
 </section>
 </main>
-<footer class="gb-footer"><div class="gb-wrap gb-footer-inner"><span>© <span id="year"></span> GOLDEN BREAK CAPITAL</span><span>TRADING INTELLIGENCE · LICENSED ACCESS</span><a id="supportLink" href="mailto:support@goldenbreakcapital.com" hidden>SUPPORT ↗</a></div></footer>
+<footer class="gbc-site-footer"><span>© <span id="year"></span> GOLDEN BREAK CAPITAL</span><span>TRADING INTELLIGENCE · LICENSED ACCESS</span><a id="supportLink" href="mailto:support@goldenbreakcapital.com" hidden>SUPPORT ↗</a></footer>
 
 <div class="gb-modal" id="licenseModal" role="dialog" aria-modal="true" aria-labelledby="licenseTitle">
   <div class="gb-modal-card">
