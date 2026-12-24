@@ -39,3 +39,7 @@
 #requestEmail[readonly]{opacity:.72;cursor:not-allowed;border-color:rgba(217,182,111,.4)}
 #licenseRequestForm .gb-btn{margin-top:7px}
 @media(max-width:620px){.gb-overview-lock{inset:46px 8px 8px}.gb-overview-lock>span{font-size:10px}.gb-lock-mark{width:40px;height:40px;font-size:27px}}
+
+.gb-lock-mark{position:relative;border:0;width:48px;height:48px}
+.gb-lock-mark:before{content:"";position:absolute;left:15px;top:5px;width:18px;height:17px;border:2px solid var(--gb-gold);border-bottom:0;border-radius:12px 12px 0 0}
+.gb-lock-mark:after{content:"";position:absolute;left:9px;top:20px;width:30px;height:23px;border:1px solid rgba(217,182,111,.85);background:rgba(217,182,111,.10);box-shadow:inset 0 0 0 1px rgba(217,182,111,.08)}
