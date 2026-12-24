@@ -153,6 +153,18 @@ $('refreshRequests').addEventListener('click',loadAll);
 $('licenseSearch').addEventListener('input',renderLicenses);$('licenseFilter').addEventListener('change',renderLicenses);$('activationSearch').addEventListener('input',renderMembers);$('registeredSearch').addEventListener('input',renderRegisteredMembers);$('refreshRegistered').addEventListener('click',loadAll);
 ['refreshLicenses','refreshActivations','refreshLogs'].forEach(id=>$(id).addEventListener('click',loadAll));
 $('licenseRows').addEventListener('click',e=>{const b=e.target.closest('[data-la]');if(b)licenseAction(b);});
+$('deleteAllNoEmail').addEventListener('click',async e=>{
+ const b=e.currentTarget;
+ const count=S.registeredMembers.filter(x=>!String(x.email||'').trim()).length;
+ if(!confirm('Hapus SEMUA akun tanpa email? Sistem akan menghapus catatan Registered Members tanpa email dan akun Firebase Anonymous yang aman dihapus. Akun dengan email tidak akan disentuh. Member yang masih terhubung ke aktivasi lisensi akan dilindungi. Lanjutkan?'))return;
+ b.disabled=true;const old=b.textContent;b.textContent='DELETING…';
+ try{
+  const result=await api('admin:members-delete-no-email');
+  await loadAll();
+  $('globalMessage').textContent='Pembersihan selesai. Kandidat: '+result.candidates+' · Akun Anonymous dihapus: '+result.authDeleted+' · Catatan dihapus: '+result.registryDeleted+' · Dilindungi aktivasi: '+result.protected+' · Gagal hapus Auth: '+result.authFailed;
+ }catch(x){$('globalMessage').textContent=x.message;}
+ finally{b.disabled=false;b.textContent=old;}
+});
 $('registeredRows').addEventListener('click',async e=>{
  const b=e.target.closest('[data-rm-delete]');if(!b)return;
  const uid=b.dataset.rmDelete;
