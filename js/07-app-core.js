@@ -547,6 +547,16 @@
   probeWebhookHealth();
   setInterval(probeWebhookHealth, 15000);
 
+  let overviewHistoryExpanded = false;
+  const overviewHistoryToggle = $('overviewHistoryToggle');
+  if (overviewHistoryToggle && !overviewHistoryToggle.dataset.bound) {
+    overviewHistoryToggle.dataset.bound = '1';
+    overviewHistoryToggle.addEventListener('click', () => {
+      overviewHistoryExpanded = !overviewHistoryExpanded;
+      renderOverview();
+    });
+  }
+
   function renderOverview(){
     const a=currentAccount, p=a.positions||[], o=a.pendingOrders||[], s=calcStats();
     $('accLogin').textContent=a.login??'—'; $('accServer').textContent=a.server??'—';
@@ -612,9 +622,16 @@
     $('overviewPos').innerHTML = positionTable(p.slice(0,8), false, false);
     if ($('overviewOrders')) $('overviewOrders').innerHTML = orderTable(o.slice(0,8));
     const recentHistory = [...historyCache].sort((x,y)=>Number(y.closeTime||0)-Number(x.closeTime||0));
-    if ($('overviewHistory')) $('overviewHistory').innerHTML = historyRowsTable(recentHistory.slice(0,10));
+    const overviewHistoryRows = overviewHistoryExpanded ? recentHistory : recentHistory.slice(0,10);
+    if ($('overviewHistory')) $('overviewHistory').innerHTML = historyRowsTable(overviewHistoryRows);
     const historyCount = $('overviewHistoryCount');
-    if (historyCount) historyCount.textContent = historyCache.length.toLocaleString('id-ID') + ' trade';
+    if (historyCount) historyCount.textContent = historyCache.length.toLocaleString('id-ID') + ' trade' + (overviewHistoryExpanded ? ' · semua dimuat' : ' · 10 terbaru');
+    const historyToggle = $('overviewHistoryToggle');
+    if (historyToggle) {
+      historyToggle.style.display = recentHistory.length > 10 ? '' : 'none';
+      historyToggle.textContent = overviewHistoryExpanded ? 'Tampilkan 10 terbaru' : 'Tampilkan semua (' + recentHistory.length.toLocaleString('id-ID') + ')';
+      historyToggle.setAttribute('aria-expanded', overviewHistoryExpanded ? 'true' : 'false');
+    }
     drawEquity(a);
   }
 
