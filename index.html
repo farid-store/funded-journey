@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="/css/21-landing.css">
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
 <script src="/js/25-license-client.js"></script>
 </head>
 <body class="gbc-landing">
@@ -37,17 +38,21 @@
     </div>
     <div class="gb-note"><span class="gb-dot"></span> LICENSE-BASED ACCESS · SERVER VALIDATION</div>
   </div>
-  <div class="gb-visual" aria-label="Trading terminal visual preview">
-    <div class="gb-visual-top"><span>MARKET STRUCTURE / XAUUSD</span><span>GB-CAPITAL / 01</span></div>
-    <div class="gb-chart" aria-hidden="true">
-      <i class="gb-candle" style="--h:38%"></i><i class="gb-candle down" style="--h:52%"></i><i class="gb-candle" style="--h:43%"></i><i class="gb-candle" style="--h:61%"></i><i class="gb-candle down" style="--h:48%"></i><i class="gb-candle" style="--h:69%"></i><i class="gb-candle" style="--h:56%"></i><i class="gb-candle" style="--h:77%"></i><i class="gb-candle down" style="--h:63%"></i><i class="gb-candle" style="--h:82%"></i><i class="gb-candle" style="--h:73%"></i><i class="gb-candle down" style="--h:59%"></i><i class="gb-candle" style="--h:88%"></i><i class="gb-candle" style="--h:77%"></i><i class="gb-candle" style="--h:94%"></i>
+  <div class="gb-visual" aria-label="TradingView realtime chart and live account intelligence">
+    <div class="gb-visual-top"><span id="landingSymbol">MARKET STRUCTURE / XAUUSD</span><span id="landingAccountLabel">ACCOUNT INTEL / VERIFYING</span></div>
+    <div class="gb-tv-chart" id="gbTvWidget" aria-label="TradingView realtime market chart"></div>
+    <div class="gb-visual-bottom" id="landingMetrics" aria-live="polite">
+      <div class="gb-mini"><small>BALANCE</small><b id="liveBalance">—</b></div>
+      <div class="gb-mini"><small>NET P/L</small><b id="liveNetPnl">—</b></div>
+      <div class="gb-mini"><small>WIN RATE</small><b id="liveWinRate">—</b></div>
+      <div class="gb-mini"><small id="liveRrLabel">AVG RR</small><b id="liveAvgRR">—</b></div>
+      <div class="gb-mini"><small>EQUITY</small><b id="liveEquity">—</b></div>
+      <div class="gb-mini"><small>FLOATING P/L</small><b id="liveFloating">—</b></div>
+      <div class="gb-mini"><small>AVG TRADE</small><b id="liveAvgTrade">—</b></div>
+      <div class="gb-mini"><small>TOTAL TRADES</small><b id="liveTotalTrades">—</b></div>
+      <div class="gb-mini"><small>W / L</small><b id="liveWinLoss">—</b></div>
     </div>
-    <div class="gb-visual-bottom">
-      <div class="gb-mini"><small>ACCOUNT INTEL</small><b>LIVE</b></div>
-      <div class="gb-mini"><small>RISK STATE</small><b>CONTROL</b></div>
-      <div class="gb-mini"><small>EXECUTION</small><b>STRUCTURED</b></div>
-    </div>
-    <div class="gb-visual-caption">ILLUSTRATIVE INTERFACE · NOT LIVE MARKET DATA</div>
+    <div class="gb-visual-caption" id="landingDataStatus">TRADINGVIEW REALTIME · ACCOUNT DATA REQUIRES LICENSE</div>
   </div>
 </section>
 <div class="gb-strip"><div class="gb-wrap gb-strip-inner"><span><b>01</b> MARKET INTELLIGENCE</span><span><b>02</b> ACCOUNT MONITORING</span><span><b>03</b> TRADE MANAGEMENT</span><span><b>04</b> STRATEGY REPLAY</span></div></div>

@@ -89,4 +89,191 @@
       $('openLicense').textContent='OPEN TERMINAL ↗';
     }
   }).catch(() => {});
+
+  // Live landing preview: TradingView supplies market candles; account figures come
+  // from the same licensed MT5 -> webhook -> Firestore pipeline as Account Dashboard.
+  function initLiveAccountPreview(){
+    let activeSymbol='', accountUnsub=null, historyUnsub=null, accountsUnsub=null, db=null, freshnessTimer=null;
+    let currentAccountId='', currentAccount=null, historyRows=new Map(), sessionTimer=null;
+    const $id=id=>document.getElementById(id);
+    const tvMap = raw => {
+      const s=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+      if(!s)return {symbol:'OANDA:XAUUSD',label:'XAUUSD'};
+      if(/^(XAU|GOLD)/.test(s))return {symbol:'OANDA:XAUUSD',label:'XAUUSD'};
+      if(/^(US100|NAS100|USTEC|NASDAQ|NASDAQ100|NDX)/.test(s))return {symbol:'CAPITALCOM:US100',label:'US100 / NASDAQ'};
+      if(/^(US30|DJ30|DJI|DOW30)/.test(s))return {symbol:'CAPITALCOM:US30',label:'US30'};
+      if(/^(US500|SPX500|SP500|SPX)/.test(s))return {symbol:'CAPITALCOM:US500',label:'US500 / S&P 500'};
+      if(/^XAG/.test(s))return {symbol:'OANDA:XAGUSD',label:'XAGUSD'};
+      if(/^BTC/.test(s))return {symbol:'BINANCE:BTCUSDT',label:'BTCUSD'};
+      if(/^ETH/.test(s))return {symbol:'BINANCE:ETHUSDT',label:'ETHUSD'};
+      if(/^[A-Z]{6}$/.test(s))return {symbol:'OANDA:'+s,label:s};
+      return {symbol:'OANDA:XAUUSD',label:'XAUUSD'};
+    };
+    function mountChart(symbol){
+      if(!symbol||symbol===activeSymbol)return;
+      activeSymbol=symbol;
+      const host=$id('gbTvWidget'); if(!host)return;
+      host.innerHTML='';
+      const widget=document.createElement('div'); widget.className='tradingview-widget-container'; widget.style.width='100%'; widget.style.height='100%';
+      const inner=document.createElement('div'); inner.className='tradingview-widget-container__widget'; inner.style.width='100%'; inner.style.height='100%';
+      const script=document.createElement('script'); script.type='text/javascript'; script.async=true;
+      script.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
+      script.textContent=JSON.stringify({
+        autosize:true,symbol,interval:'15',timezone:'Asia/Jakarta',theme:'dark',style:'1',locale:'en',
+        backgroundColor:'rgba(9, 11, 15, 1)',gridColor:'rgba(217, 182, 111, 0.08)',
+        hide_top_toolbar:false,hide_legend:false,save_image:false,allow_symbol_change:false,
+        calendar:false,studies:[],support_host:'https://www.tradingview.com'
+      });
+      widget.appendChild(inner); widget.appendChild(script); host.appendChild(widget);
+    }
+    function dominantSymbol(){
+      const counts=new Map();
+      for(const t of historyRows.values()){
+        const s=String(t.symbol||'').trim(); if(!s)continue;
+        const k=s.toUpperCase(); const v=counts.get(k)||{count:0,last:0,raw:s};
+        v.count++; v.last=Math.max(v.last,Number(t.closeTime||0)); counts.set(k,v);
+      }
+      if(!counts.size && currentAccount && Array.isArray(currentAccount.positions)){
+        currentAccount.positions.forEach(p=>{const s=String(p.symbol||'').trim().toUpperCase();if(s){const v=counts.get(s)||{count:0,last:0,raw:s};v.count+=1;counts.set(s,v);}});
+      }
+      const best=[...counts.values()].sort((a,b)=>b.count-a.count||b.last-a.last)[0];
+      return best?tvMap(best.raw):{symbol:'OANDA:XAUUSD',label:'XAUUSD'};
+    }
+    const currency = a => String(a&&a.currency||'USD').toUpperCase();
+    function money(value,a){
+      const n=Number(value); if(!Number.isFinite(n))return '—';
+      const cur=currency(a);
+      try{return new Intl.NumberFormat('en-US',{style:'currency',currency:cur,maximumFractionDigits:2}).format(n);}
+      catch(_){return n.toLocaleString('en-US',{maximumFractionDigits:2})+' '+cur;}
+    }
+    function setValue(id,value,cls){
+      const el=$id(id);if(!el)return;el.textContent=value;
+      el.classList.remove('positive','negative');if(cls)el.classList.add(cls);
+    }
+    function updatedMs(a){
+      const u=a&&a.updatedAt;if(u&&typeof u.toMillis==='function')return u.toMillis();
+      if(u&&typeof u.seconds==='number')return u.seconds*1000;
+      const n=Number(u||0);return n?(n<1e12?n*1000:n):0;
+    }
+    function paint(){
+      const a=currentAccount;if(!a)return;
+      const h=[...historyRows.values()].sort((x,y)=>Number(y.closeTime||0)-Number(x.closeTime||0));
+      const wins=h.filter(t=>Number(t.netProfit)>0),losses=h.filter(t=>Number(t.netProfit)<0);
+      const net=h.reduce((sum,t)=>sum+Number(t.netProfit||0),0);
+      const avgWin=wins.length?wins.reduce((sum,t)=>sum+Number(t.netProfit||0),0)/wins.length:0;
+      const avgLoss=losses.length?Math.abs(losses.reduce((sum,t)=>sum+Number(t.netProfit||0),0)/losses.length):0;
+      const rrRows=h.map(t=>{
+        const direct=Number(t.rr??t.rMultiple??t.riskReward??t.riskRewardRatio);
+        if(Number.isFinite(direct)&&direct!==0)return direct;
+        const risk=Number(t.riskMoney??t.riskAmount);
+        return risk>0?Number(t.netProfit||0)/risk:null;
+      }).filter(Number.isFinite);
+      const rr=rrRows.length?rrRows.reduce((s,v)=>s+v,0)/rrRows.length:null;
+      const payoff=avgLoss>0?avgWin/avgLoss:null;
+      const selected=dominantSymbol();
+      mountChart(selected.symbol);
+      const label=$id('landingSymbol');if(label)label.textContent='MARKET STRUCTURE / '+selected.label;
+      const age=updatedMs(a)?Math.max(0,(Date.now()-updatedMs(a))/1000):Infinity;
+      const state=age<=45?'LIVE':age<=120?'STALE':'OFFLINE';
+      const accountName=a.accountLabel||a.name||('MT5 '+String(a.login||currentAccountId).slice(-4));
+      const accountLabel=$id('landingAccountLabel');if(accountLabel)accountLabel.textContent='ACCOUNT INTEL / '+accountName+' · '+state;
+      const dataStatus=$id('landingDataStatus');if(dataStatus)dataStatus.textContent='MT5 SNAPSHOT '+state+' · TRADINGVIEW MARKET FEED REALTIME';
+      setValue('liveBalance',money(a.balance,a));
+      setValue('liveEquity',money(a.equity,a));
+      setValue('liveFloating',money(a.floatingProfit,a),Number(a.floatingProfit)>=0?'positive':'negative');
+      setValue('liveNetPnl',money(net,a),net>=0?'positive':'negative');
+      setValue('liveWinRate',h.length?(wins.length/h.length*100).toFixed(1)+'%':'—');
+      const rrLabel=$id('liveRrLabel');if(rrLabel)rrLabel.textContent=rr!==null?'AVG RR':'PAYOFF RATIO';
+      setValue('liveAvgRR',rr!==null?rr.toFixed(2)+'R':payoff!==null?payoff.toFixed(2)+'x':'—');
+      setValue('liveAvgTrade',money(h.length?net/h.length:0,a),net>=0?'positive':'negative');
+      setValue('liveTotalTrades',h.length.toLocaleString('en-US'));
+      setValue('liveWinLoss',wins.length+' / '+losses.length);
+    }
+    function stop(clearData){
+      [accountUnsub,historyUnsub,accountsUnsub].forEach(fn=>{try{if(fn)fn();}catch(_){}});
+      accountUnsub=historyUnsub=accountsUnsub=null;
+      if(sessionTimer){clearInterval(sessionTimer);sessionTimer=null;}
+      if(freshnessTimer){clearInterval(freshnessTimer);freshnessTimer=null;}
+      if(clearData){
+        currentAccount=null;historyRows.clear();
+        ['liveBalance','liveEquity','liveFloating','liveNetPnl','liveWinRate','liveAvgRR','liveAvgTrade','liveTotalTrades','liveWinLoss'].forEach(id=>setValue(id,'—'));
+        const label=$id('landingAccountLabel');if(label)label.textContent='ACCOUNT INTEL / LICENSE REQUIRED';
+        const status=$id('landingDataStatus');if(status)status.textContent='LICENSE EXPIRED · ACCOUNT DATA HIDDEN';
+      }
+    }
+    function loadHistory(id){
+      if(historyUnsub){historyUnsub();historyUnsub=null;}
+      historyRows=new Map();
+      try{
+        const cached=JSON.parse(localStorage.getItem('fx_c_hist_'+id)||'null');
+        if(cached&&cached.v===1&&Array.isArray(cached.rows))cached.rows.forEach(pair=>{if(Array.isArray(pair)&&pair.length===2)historyRows.set(pair[0],pair[1]);});
+      }catch(_){}
+      paint();
+      const col=db.collection('accounts').doc(id).collection('history');
+      const lastClose=Math.max(0,...[...historyRows.values()].map(t=>Number(t.closeTime||0)));
+      let query=col.orderBy('closeTime','desc').limit(4000);
+      if(lastClose>0)query=col.where('closeTime','>=',lastClose).orderBy('closeTime','desc').limit(300);
+      historyUnsub=query.onSnapshot(snap=>{
+        snap.docChanges().forEach(change=>{
+          if(change.type==='removed')historyRows.delete(change.doc.id);
+          else historyRows.set(change.doc.id,change.doc.data());
+        });
+        const all=[...historyRows.entries()].sort((a,b)=>Number(b[1].closeTime||0)-Number(a[1].closeTime||0)).slice(0,5000);
+        historyRows=new Map(all);
+        try{localStorage.setItem('fx_c_hist_'+id,JSON.stringify({v:1,rows:[...historyRows.entries()]}));}catch(_){}
+        paint();
+      },err=>{const status=$id('landingDataStatus');if(status)status.textContent='HISTORY FEED UNAVAILABLE · '+(err.code||'READ ERROR');});
+    }
+    function selectAccount(id){
+      if(!id||id===currentAccountId)return;
+      currentAccountId=id;currentAccount=null;
+      if(accountUnsub){accountUnsub();accountUnsub=null;}
+      if(historyUnsub){historyUnsub();historyUnsub=null;}
+      historyRows=new Map();
+      accountUnsub=db.collection('accounts').doc(id).onSnapshot(doc=>{
+        if(!doc.exists)return;
+        currentAccount=doc.data()||{};
+        paint();
+      },err=>{const status=$id('landingDataStatus');if(status)status.textContent='ACCOUNT FEED UNAVAILABLE · '+(err.code||'READ ERROR');});
+      loadHistory(id);
+    }
+    function chooseAccount(docs){
+      const rows=docs.map(doc=>({id:doc.id,data:doc.data()||{}}));
+      if(!rows.length){const label=$id('landingAccountLabel');if(label)label.textContent='ACCOUNT INTEL / NO MT5 ACCOUNT';const status=$id('landingDataStatus');if(status)status.textContent='NO MT5 ACCOUNT SNAPSHOT FOUND';return;}
+      const now=Date.now();
+      rows.sort((x,y)=>{
+        const ax=updatedMs(x.data),ay=updatedMs(y.data);
+        const ageX=ax?Math.max(0,now-ax):Infinity,ageY=ay?Math.max(0,now-ay):Infinity;
+        const liveX=ageX<=45000?1:0,liveY=ageY<=45000?1:0;
+        if(liveX!==liveY)return liveY-liveX;
+        return ageX-ageY;
+      });
+      const best=rows[0];
+      selectAccount(best.id);
+    }
+    async function connect(){
+      try{
+        const state=await window.GBCLicense.session();
+        if(!state||state.valid!==true){const label=$id('landingAccountLabel');if(label)label.textContent='ACCOUNT INTEL / LICENSE REQUIRED';return;}
+        if(!window.firebase||!firebase.firestore)throw new Error('Firestore SDK unavailable');
+        db=firebase.firestore();
+        accountsUnsub=db.collection('accounts').onSnapshot(snap=>chooseAccount(snap.docs),err=>{
+          const status=$id('landingDataStatus');if(status)status.textContent='ACCOUNT LIST UNAVAILABLE · '+(err.code||'READ ERROR');
+        });
+        freshnessTimer=setInterval(paint,5000);
+        sessionTimer=setInterval(async()=>{
+          try{const latest=await window.GBCLicense.session();if(!latest||latest.valid!==true)stop(true);}
+          catch(_){stop(true);}
+        },90000);
+      }catch(err){
+        const label=$id('landingAccountLabel');if(label)label.textContent='ACCOUNT INTEL / LICENSE REQUIRED';
+        const status=$id('landingDataStatus');if(status)status.textContent='LICENSED ACCOUNT DATA · SIGN IN TO VIEW';
+      }
+    }
+    mountChart('OANDA:XAUUSD');
+    connect();
+    window.addEventListener('pagehide',()=>stop(false),{once:true});
+  }
+  initLiveAccountPreview();
+
 })();

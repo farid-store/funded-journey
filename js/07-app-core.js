@@ -38,7 +38,7 @@
     ids.forEach(id => { const e=$(id); if(!e || e.__memo) return; e.__memo=1; let last;
       Object.defineProperty(e,'innerHTML',{configurable:true,get(){return d.get.call(this)},set(v){ if(v===last) return; last=v; d.set.call(this,v); }}); });
   }
-  memoHTML(['positionsTable','ordersTable','historyTable','overviewPos','accountKpis','performanceMetrics','guardMini','trendBadgeWrap','sessionInfoWrap','newsInfoWrap','eaStrip','analyticsStats','qualityInfo','riskTable','exposureTable','accountInfo','accountsTable','alertsBox','equityChart','resultChart','balanceCurveChart','drawdownChart','portfolioStats','commandsTable','calGrid','calSummary','newsList','walletKpis','walletsListWrap','walletTxTable','payoutChart','sigLog','calibBody','lvPanel','fiboPot','fiboActive','sigSummary','sigCards','mtfCards','diagBanner','integrityCard','covBox','questBoard']);
+  memoHTML(['positionsTable','ordersTable','historyTable','overviewPos','overviewOrders','overviewHistory','accountKpis','performanceMetrics','guardMini','trendBadgeWrap','sessionInfoWrap','newsInfoWrap','eaStrip','analyticsStats','qualityInfo','riskTable','exposureTable','accountInfo','accountsTable','alertsBox','equityChart','resultChart','balanceCurveChart','drawdownChart','portfolioStats','commandsTable','calGrid','calSummary','newsList','walletKpis','walletsListWrap','walletTxTable','payoutChart','sigLog','calibBody','lvPanel','fiboPot','fiboActive','sigSummary','sigCards','mtfCards','diagBanner','integrityCard','covBox','questBoard']);
 
   // ================= API server (kontrol & admin, dilindungi PIN) =================
   const API_BASE = (params.get('api') || 'https://funded-journey-nu.vercel.app').replace(/\/+$/, '');
@@ -379,7 +379,7 @@
     currentAccountId = id;
     localStorage.setItem('faridfx_last_account', id);
     clearAccountListeners();
-    historyCache = []; marketBarsCache = []; dailyPnlMap = new Map(); equityCurveCache = []; newsCache = []; commandsCache = [];
+    historyCache = []; overviewHistoryExpanded = false; marketBarsCache = []; dailyPnlMap = new Map(); equityCurveCache = []; newsCache = []; commandsCache = [];
     currentAccount = null; receivedAt = 0; histLimit = 300;           // jangan menampilkan data akun lama pada akun baru
     { const st = $('state'), ct = $('content'); if (st) { st.style.display = 'block'; st.innerHTML = '<h2>Memuat akun ' + esc(id) + '…</h2><p>Menunggu snapshot terbaru dari EA.</p>'; } if (ct) ct.style.display = 'none'; }
     if (window.__FXUI) window.__FXUI.update();
@@ -547,6 +547,16 @@
   probeWebhookHealth();
   setInterval(probeWebhookHealth, 15000);
 
+  let overviewHistoryExpanded = false;
+  const overviewHistoryToggle = $('overviewHistoryToggle');
+  if (overviewHistoryToggle && !overviewHistoryToggle.dataset.bound) {
+    overviewHistoryToggle.dataset.bound = '1';
+    overviewHistoryToggle.addEventListener('click', () => {
+      overviewHistoryExpanded = !overviewHistoryExpanded;
+      renderOverview();
+    });
+  }
+
   function renderOverview(){
     const a=currentAccount, p=a.positions||[], o=a.pendingOrders||[], s=calcStats();
     $('accLogin').textContent=a.login??'—'; $('accServer').textContent=a.server??'—';
@@ -610,6 +620,18 @@
     renderGuardMini(a);
 
     $('overviewPos').innerHTML = positionTable(p.slice(0,8), false, false);
+    if ($('overviewOrders')) $('overviewOrders').innerHTML = orderTable(o.slice(0,8));
+    const recentHistory = [...historyCache].sort((x,y)=>Number(y.closeTime||0)-Number(x.closeTime||0));
+    const overviewHistoryRows = overviewHistoryExpanded ? recentHistory : recentHistory.slice(0,10);
+    if ($('overviewHistory')) $('overviewHistory').innerHTML = historyRowsTable(overviewHistoryRows);
+    const historyCount = $('overviewHistoryCount');
+    if (historyCount) historyCount.textContent = historyCache.length.toLocaleString('id-ID') + ' trade' + (overviewHistoryExpanded ? ' · semua dimuat' : ' · 10 terbaru');
+    const historyToggle = $('overviewHistoryToggle');
+    if (historyToggle) {
+      historyToggle.style.display = recentHistory.length > 10 ? '' : 'none';
+      historyToggle.textContent = overviewHistoryExpanded ? 'Tampilkan 10 terbaru' : 'Tampilkan semua (' + recentHistory.length.toLocaleString('id-ID') + ')';
+      historyToggle.setAttribute('aria-expanded', overviewHistoryExpanded ? 'true' : 'false');
+    }
     drawEquity(a);
   }
 
