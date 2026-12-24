@@ -95,3 +95,41 @@ html,body{background:radial-gradient(ellipse at 78% 0%,rgba(174,132,55,.10),tran
 .gbc-page-route{appearance:none;border:1px solid rgba(217,182,111,.22);background:rgba(217,182,111,.045);color:#c7b58d;padding:7px 9px;font:600 9px 'JetBrains Mono',monospace;cursor:pointer}
 .gbc-page-route:hover,.gbc-page-route.active{border-color:var(--gbw-gold);background:rgba(217,182,111,.12);color:#f2d99f}
 @media(max-width:760px){.gbc-tool-pagebar{padding:14px 12px}.gbc-pagebar-top,.gbc-pagebar-main{align-items:flex-start;flex-direction:column}.gbc-pagebar-route{justify-content:flex-start}.gbc-pagebar-kicker{display:none}}
+
+
+/* Standalone directory + individual tool routes: the legacy sidebar is intentionally removed. */
+.layout{display:block!important;grid-template-columns:minmax(0,1fr)!important;margin-top:14px!important}
+.layout>.nav{display:none!important}
+.stage{width:100%;min-width:0}
+.gbc-directory-mode #view-overview>.arena,
+.gbc-directory-mode #view-overview>#integrityCard,
+.gbc-directory-mode #view-overview>.section-head,
+.gbc-directory-mode #view-overview>.grid2,
+.gbc-directory-mode #view-overview>.card,
+.gbc-directory-mode #view-overview>.kpis,
+.gbc-directory-mode #view-overview>#questBoard{display:none!important}
+.gbc-directory-mode #view-overview>.gbc-tool-hub{display:block!important}
+.gbc-tool-mode #gbcToolHub{display:none!important}
+.gbc-tool-mode #gbcToolPageBar{display:block!important}
+.gbc-tool-mode #view-overview>.arena,
+.gbc-tool-mode #view-overview>#integrityCard,
+.gbc-tool-mode #view-overview>.section-head,
+.gbc-tool-mode #view-overview>.grid2,
+.gbc-tool-mode #view-overview>.card,
+.gbc-tool-mode #view-overview>.kpis,
+.gbc-tool-mode #view-overview>#questBoard{display:initial}
+.gbc-tool-hub{margin:0!important}
+.gbc-tool-card a{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.gbc-tool-pagebar{margin:0 0 16px;padding:18px 20px;border:1px solid var(--gbw-line-strong);background:linear-gradient(120deg,rgba(217,182,111,.075),rgba(255,255,255,.012)),var(--gbw-panel-2)}
+.gbc-tool-pagebar[hidden]{display:none!important}
+.gbc-pagebar-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.gbc-back-directory{appearance:none;border:1px solid rgba(217,182,111,.3);background:transparent;color:var(--gbw-gold);padding:8px 11px;font:700 9px 'JetBrains Mono',monospace;letter-spacing:.1em;cursor:pointer}
+.gbc-back-directory:hover{background:rgba(217,182,111,.09);border-color:var(--gbw-gold)}
+.gbc-pagebar-kicker,.gbc-pagebar-group{color:#7e8997;font:9px 'JetBrains Mono',monospace;letter-spacing:.16em;text-transform:uppercase}
+.gbc-pagebar-main{display:flex;justify-content:space-between;align-items:flex-end;gap:20px}
+.gbc-pagebar-main h1{margin:5px 0;color:#f0eee8;font:600 clamp(23px,2.7vw,32px)/1.15 'Playfair Display',Georgia,serif}
+.gbc-pagebar-main p{max-width:700px;margin:0;color:#98a3b0;font-size:11px;line-height:1.65}
+.gbc-pagebar-route{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.gbc-page-route{appearance:none;border:1px solid rgba(217,182,111,.22);background:rgba(217,182,111,.045);color:#c7b58d;padding:8px 10px;font:600 9px 'JetBrains Mono',monospace;cursor:pointer}
+.gbc-page-route:hover,.gbc-page-route.active{border-color:var(--gbw-gold);background:rgba(217,182,111,.12);color:#f2d99f}
+@media(max-width:760px){.gbc-pagebar-main,.gbc-pagebar-top{align-items:flex-start;flex-direction:column}.gbc-pagebar-route{justify-content:flex-start}.gbc-pagebar-kicker{display:none}.gbc-tool-hub{padding:18px 13px}}
