@@ -739,57 +739,59 @@ async function adminAction(req, res, body, services) {
 
   if (action === 'admin:members-delete-no-email') {
     const registrySnap = await db.collection(REGISTERED_MEMBERS).get();
-    const candidates = new Set();
+    const registryUids = new Set();
     for (const doc of registrySnap.docs) {
       const data = doc.data() || {};
-      if (!String(data.email || '').trim()) candidates.add(doc.id);
+      if (!String(data.email || '').trim()) registryUids.add(doc.id);
     }
 
-    const anonymousUids = [];
+    const authUsers = new Map();
     let pageToken;
     for (let page = 0; page < 20; page++) {
       const batch = await services.auth.listUsers(1000, pageToken);
-      for (const user of batch.users) {
-        const isAnonymous = !String(user.email || '').trim() && !String(user.phoneNumber || '').trim() && !(user.providerData || []).length;
-        if (isAnonymous) candidates.add(user.uid);
-      }
+      for (const user of batch.users) authUsers.set(user.uid, user);
       pageToken = batch.pageToken;
       if (!pageToken) break;
     }
 
-    const uidList = [...candidates];
+    const allCandidates = new Set(registryUids);
+    const anonymousUids = new Set();
+    for (const user of authUsers.values()) {
+      const isAnonymous = !String(user.email || '').trim() && !String(user.phoneNumber || '').trim() && !(user.providerData || []).length;
+      if (isAnonymous) {
+        allCandidates.add(user.uid);
+        anonymousUids.add(user.uid);
+      }
+    }
+
     const protectedUids = new Set();
-    for (let i = 0; i < uidList.length; i += 300) {
-      const part = uidList.slice(i, i + 300);
-      const activations = await db.collection(ACTIVATIONS).where('uid', 'in', part).get().catch(() => ({ docs: [] }));
+    const candidateList = [...allCandidates];
+    for (let i = 0; i < candidateList.length; i += 30) {
+      const part = candidateList.slice(i, i + 30);
+      const activations = await db.collection(ACTIVATIONS).where('uid', 'in', part).get().catch(() => null);
+      if (!activations) fail('Tidak dapat memeriksa keterkaitan aktivasi lisensi. Pembersihan dibatalkan demi keamanan.', 503);
       for (const doc of activations.docs) protectedUids.add(String((doc.data() || {}).uid || ''));
     }
 
-    const deletable = uidList.filter(uid => !protectedUids.has(uid));
-    let authDeleted = 0, authFailed = 0, registryDeleted = 0;
-    for (let i = 0; i < deletable.length; i += 1000) {
-      const part = deletable.slice(i, i + 1000);
-      if (typeof services.auth.deleteUsers === 'function') {
-        const result = await services.auth.deleteUsers(part);
-        authDeleted += Number(result.successCount || 0);
-        authFailed += Number(result.failureCount || 0);
-      } else {
-        for (const uid of part) {
-          try {
-            const user = await services.auth.getUser(uid);
-            if (!user.email && !user.phoneNumber && !(user.providerData || []).length) {
-              await services.auth.deleteUser(uid);
-              authDeleted++;
-            }
-          } catch (error) {
-            if (!(error && error.code === 'auth/user-not-found')) authFailed++;
-          }
-        }
-      }
+    const safeRegistryUids = [];
+    const safeAnonymousUids = [];
+    for (const uid of candidateList) {
+      if (protectedUids.has(uid)) continue;
+      const authUser = authUsers.get(uid);
+      if (authUser && String(authUser.email || '').trim()) continue;
+      safeRegistryUids.push(uid);
+      if (anonymousUids.has(uid)) safeAnonymousUids.push(uid);
     }
-    for (let i = 0; i < deletable.length; i += 400) {
+
+    let authDeleted = 0, authFailed = 0, registryDeleted = 0;
+    for (let i = 0; i < safeAnonymousUids.length; i += 1000) {
+      const result = await services.auth.deleteUsers(safeAnonymousUids.slice(i, i + 1000));
+      authDeleted += Number(result.successCount || 0);
+      authFailed += Number(result.failureCount || 0);
+    }
+    for (let i = 0; i < safeRegistryUids.length; i += 400) {
       const batch = db.batch();
-      const part = deletable.slice(i, i + 400);
+      const part = safeRegistryUids.slice(i, i + 400);
       for (const uid of part) {
         const ref = db.collection(REGISTERED_MEMBERS).doc(uid);
         const snap = await ref.get();
@@ -801,9 +803,9 @@ async function adminAction(req, res, body, services) {
       if (part.length) await batch.commit();
     }
     await writeAudit(db, 'member.bulk-delete-no-email', 'registered-members', {
-      candidates: uidList.length, authDeleted, authFailed, registryDeleted, protectedByActivation: protectedUids.size
+      candidates: candidateList.length, authDeleted, authFailed, registryDeleted, protectedByActivation: protectedUids.size
     });
-    return { ok: true, candidates: uidList.length, authDeleted, authFailed, registryDeleted, protected: protectedUids.size };
+    return { ok: true, candidates: candidateList.length, authDeleted, authFailed, registryDeleted, protected: protectedUids.size };
   }
 
   if (action === 'admin:members') {
