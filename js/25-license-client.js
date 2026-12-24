@@ -39,44 +39,45 @@
     if(!response.ok||data.ok===false&&data.error){const error=new Error(data.error||('HTTP '+response.status));error.status=response.status;throw error;}
     return data;
   }
+  async function prepareBacktestTransition(){try{return window.__BT&&window.__BT.prepareAccountTransition?await window.__BT.prepareAccountTransition():null;}catch(e){console.warn('Capture backtest before login',e);return null;}}
+  async function finishBacktestTransition(snapshot){try{if(snapshot&&window.__BT&&window.__BT.finishAccountTransition)await window.__BT.finishAccountTransition(snapshot);}catch(e){console.warn('Backtest migration after login',e);}}
   async function signInGoogle(){
     const auth=getAuth(),provider=new firebase.auth.GoogleAuthProvider();
     provider.setCustomParameters({prompt:'select_account'});
-    const old=auth.currentUser;
+    const old=auth.currentUser,transition=await prepareBacktestTransition();
     try{
+      let user;
       if(old&&old.isAnonymous){
-        try{return (await old.linkWithPopup(provider)).user;}
-        catch(e){if(!['auth/credential-already-in-use','auth/account-exists-with-different-credential'].includes(e.code))throw e;}
-      }
-      return (await auth.signInWithPopup(provider)).user;
+        try{user=(await old.linkWithPopup(provider)).user;}
+        catch(e){if(!['auth/credential-already-in-use','auth/account-exists-with-different-credential'].includes(e.code))throw e;user=(await auth.signInWithPopup(provider)).user;}
+      }else user=(await auth.signInWithPopup(provider)).user;
+      await finishBacktestTransition(transition);return user;
     }catch(e){
       if(e.code==='auth/popup-blocked'||e.code==='auth/cancelled-popup-request'){
+        try{if(transition)localStorage.setItem('gbc_auth_backtest_migration',JSON.stringify(transition));}catch(_){}
         await auth.signInWithRedirect(provider);return null;
       }
       throw e;
     }
   }
   async function signInEmail(email,password){
-    const auth=getAuth(),old=auth.currentUser;
-    if(old&&old.isAnonymous){
-      try{
-        const cred=firebase.auth.EmailAuthProvider.credential(email,password);
-        return (await old.linkWithCredential(cred)).user;
-      }catch(e){if(!['auth/email-already-in-use','auth/credential-already-in-use'].includes(e.code))throw e;}
-    }
-    return (await auth.signInWithEmailAndPassword(email,password)).user;
-  }
-  async function registerEmail(email,password){
-    const auth=getAuth(),old=auth.currentUser;
+    const auth=getAuth(),old=auth.currentUser,transition=await prepareBacktestTransition();
     let user;
     if(old&&old.isAnonymous){
-      try{
-        const cred=firebase.auth.EmailAuthProvider.credential(email,password);
-        user=(await old.linkWithCredential(cred)).user;
-      }catch(e){if(e.code!=='auth/email-already-in-use'&&e.code!=='auth/credential-already-in-use')throw e;user=(await auth.createUserWithEmailAndPassword(email,password)).user;}
+      try{const cred=firebase.auth.EmailAuthProvider.credential(email,password);user=(await old.linkWithCredential(cred)).user;}
+      catch(e){if(!['auth/email-already-in-use','auth/credential-already-in-use'].includes(e.code))throw e;user=(await auth.signInWithEmailAndPassword(email,password)).user;}
+    }else user=(await auth.signInWithEmailAndPassword(email,password)).user;
+    await finishBacktestTransition(transition);return user;
+  }
+  async function registerEmail(email,password){
+    const auth=getAuth(),old=auth.currentUser,transition=await prepareBacktestTransition();
+    let user;
+    if(old&&old.isAnonymous){
+      try{const cred=firebase.auth.EmailAuthProvider.credential(email,password);user=(await old.linkWithCredential(cred)).user;}
+      catch(e){if(e.code!=='auth/email-already-in-use'&&e.code!=='auth/credential-already-in-use')throw e;user=(await auth.createUserWithEmailAndPassword(email,password)).user;}
     }else user=(await auth.createUserWithEmailAndPassword(email,password)).user;
-    await user.sendEmailVerification();
-    return user;
+    await finishBacktestTransition(transition);
+    await user.sendEmailVerification();return user;
   }
   window.GBCLicense={
     currentUser,
