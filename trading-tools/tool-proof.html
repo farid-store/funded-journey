@@ -36,6 +36,8 @@
 <div class="proof-frame" id="proofReader"><div class="proof-muted">Camera preview akan tampil di area ini setelah izin diberikan.</div></div>
 </div>
 <div class="proof-manual"><input id="proofUrl" type="url" placeholder="Atau tempel URL proof di sini" autocomplete="off"><button class="proof-button" id="proofOpen" type="button" style="margin:0">BUKA PROOF</button></div>
+<div class="proof-manual"><input id="proofImage" type="file" accept="image/png,image/jpeg,image/webp" style="height:auto;padding:12px"><button class="proof-button secondary" id="proofImport" type="button" style="margin:0">IMPORT DARI GALERI</button></div>
+<p class="proof-note" id="proofImageInfo">Pilih gambar sertifikat dari galeri. Proof Center akan mencoba membaca QR; jika QR tidak terbaca, metadata PNG resmi akan digunakan untuk menemukan URL verifikasi.</p>
 <p class="proof-note">Akses pemindai mengikuti sesi member Trading Tools. Verifikasi proof bersifat read-only dan mencocokkan checksum dengan rekaman sumber yang tersedia; QR yang valid secara format saja tidak cukup untuk memperoleh badge VERIFIED.</p>
 </section>
 <div class="proof-footer">GOLDEN BREAK CAPITAL · MEMBER ACCESS · READ-ONLY VERIFICATION</div>
@@ -66,6 +68,47 @@
   async function stop(){if(scanner&&active){try{await scanner.stop();}catch(_){}try{await scanner.clear();}catch(_){}}active=false;$('proofStart').disabled=false;$('proofStop').disabled=true;}
   $('proofStop').addEventListener('click',stop);
   $('proofOpen').addEventListener('click',()=>openProof($('proofUrl').value));
+  function readPngMetadata(file){
+    return file.arrayBuffer().then(buf=>{
+      const b=new Uint8Array(buf),sig=[137,80,78,71,13,10,26,10];
+      if(b.length<20||!sig.every((v,i)=>b[i]===v))return {};
+      const out={};let off=8;
+      while(off+12<=b.length){
+        const len=new DataView(buf,off,4).getUint32(0),end=off+12+len;
+        if(end>b.length)break;
+        const type=new TextDecoder().decode(b.subarray(off+4,off+8));
+        if(type==='tEXt'){
+          const chunk=b.subarray(off+8,off+8+len),zero=chunk.indexOf(0);
+          if(zero>0){const key=new TextDecoder().decode(chunk.subarray(0,zero));out[key]=new TextDecoder().decode(chunk.subarray(zero+1));}
+        }
+        off=end;if(type==='IEND')break;
+      }
+      return out;
+    });
+  }
+  $('proofImport').addEventListener('click',async()=>{
+    const file=$('proofImage').files&&$('proofImage').files[0];
+    if(!file){$('proofStatus').textContent='Pilih gambar dari galeri terlebih dahulu.';return;}
+    $('proofImport').disabled=true;$('proofStatus').textContent='Membaca QR dan metadata gambar…';
+    try{
+      let decoded='';
+      if(window.Html5Qrcode){
+        const reader=new Html5Qrcode('proofReader');
+        try{decoded=await reader.scanFile(file,true);}catch(_){}
+        try{reader.clear();}catch(_){}
+      }
+      if(decoded){$('proofUrl').value=decoded;$('proofImageInfo').textContent='QR berhasil dibaca dari gambar. Membuka pemeriksaan database…';openProof(decoded);return;}
+      const meta=await readPngMetadata(file);
+      const proofUrl=meta.GBC_VERIFICATION_URL||'';
+      if(proofUrl){
+        $('proofUrl').value=proofUrl;
+        $('proofImageInfo').textContent='Metadata GBC ditemukan ('+(meta.GBC_PROOF_TYPE||'PROOF')+' · '+(meta.GBC_PROOF_ID||'tanpa ID')+'). URL akan diverifikasi ulang ke database.';
+        openProof(proofUrl);return;
+      }
+      $('proofStatus').textContent='QR tidak terbaca dan metadata GBC tidak ditemukan. Coba gambar PNG asli yang diunduh dari Proof Center.';
+    }catch(e){$('proofStatus').textContent='Gagal membaca gambar: '+(e&&e.message||'format tidak didukung');}
+    finally{$('proofImport').disabled=false;}
+  });
   window.addEventListener('pagehide',()=>{if(active)stop();});
 })();
 </script>
