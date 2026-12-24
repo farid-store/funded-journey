@@ -38,7 +38,7 @@
     ids.forEach(id => { const e=$(id); if(!e || e.__memo) return; e.__memo=1; let last;
       Object.defineProperty(e,'innerHTML',{configurable:true,get(){return d.get.call(this)},set(v){ if(v===last) return; last=v; d.set.call(this,v); }}); });
   }
-  memoHTML(['positionsTable','ordersTable','historyTable','overviewPos','accountKpis','performanceMetrics','guardMini','trendBadgeWrap','sessionInfoWrap','newsInfoWrap','eaStrip','analyticsStats','qualityInfo','riskTable','exposureTable','accountInfo','accountsTable','alertsBox','equityChart','resultChart','balanceCurveChart','drawdownChart','portfolioStats','commandsTable','calGrid','calSummary','newsList','walletKpis','walletsListWrap','walletTxTable','payoutChart','sigLog','calibBody','lvPanel','fiboPot','fiboActive','sigSummary','sigCards','mtfCards','diagBanner','integrityCard','covBox','questBoard']);
+  memoHTML(['positionsTable','ordersTable','historyTable','overviewPos','overviewOrders','overviewHistory','accountKpis','performanceMetrics','guardMini','trendBadgeWrap','sessionInfoWrap','newsInfoWrap','eaStrip','analyticsStats','qualityInfo','riskTable','exposureTable','accountInfo','accountsTable','alertsBox','equityChart','resultChart','balanceCurveChart','drawdownChart','portfolioStats','commandsTable','calGrid','calSummary','newsList','walletKpis','walletsListWrap','walletTxTable','payoutChart','sigLog','calibBody','lvPanel','fiboPot','fiboActive','sigSummary','sigCards','mtfCards','diagBanner','integrityCard','covBox','questBoard']);
 
   // ================= API server (kontrol & admin, dilindungi PIN) =================
   const API_BASE = (params.get('api') || 'https://funded-journey-nu.vercel.app').replace(/\/+$/, '');
@@ -610,6 +610,11 @@
     renderGuardMini(a);
 
     $('overviewPos').innerHTML = positionTable(p.slice(0,8), false, false);
+    $('overviewOrders').innerHTML = orderTable(o.slice(0,8));
+    const recentHistory = [...historyCache].sort((x,y)=>Number(y.closeTime||0)-Number(x.closeTime||0));
+    $('overviewHistory').innerHTML = historyRowsTable(recentHistory.slice(0,10));
+    const historyCount = $('overviewHistoryCount');
+    if (historyCount) historyCount.textContent = historyCache.length.toLocaleString('id-ID') + ' trade';
     drawEquity(a);
   }
 
