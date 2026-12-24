@@ -189,11 +189,17 @@
       setValue('liveTotalTrades',h.length.toLocaleString('en-US'));
       setValue('liveWinLoss',wins.length+' / '+losses.length);
     }
-    function stop(){
+    function stop(clearData){
       [accountUnsub,historyUnsub,accountsUnsub].forEach(fn=>{try{if(fn)fn();}catch(_){}});
       accountUnsub=historyUnsub=accountsUnsub=null;
       if(sessionTimer){clearInterval(sessionTimer);sessionTimer=null;}
       if(freshnessTimer){clearInterval(freshnessTimer);freshnessTimer=null;}
+      if(clearData){
+        currentAccount=null;historyRows.clear();
+        ['liveBalance','liveEquity','liveFloating','liveNetPnl','liveWinRate','liveAvgRR','liveAvgTrade','liveTotalTrades','liveWinLoss'].forEach(id=>setValue(id,'—'));
+        const label=$id('landingAccountLabel');if(label)label.textContent='ACCOUNT INTEL / LICENSE REQUIRED';
+        const status=$id('landingDataStatus');if(status)status.textContent='LICENSE EXPIRED · ACCOUNT DATA HIDDEN';
+      }
     }
     function loadHistory(id){
       if(historyUnsub){historyUnsub();historyUnsub=null;}
@@ -233,7 +239,7 @@
     }
     function chooseAccount(docs){
       const rows=docs.map(doc=>({id:doc.id,data:doc.data()||{}}));
-      if(!rows.length)return;
+      if(!rows.length){const label=$id('landingAccountLabel');if(label)label.textContent='ACCOUNT INTEL / NO MT5 ACCOUNT';const status=$id('landingDataStatus');if(status)status.textContent='NO MT5 ACCOUNT SNAPSHOT FOUND';return;}
       const now=Date.now();
       rows.sort((x,y)=>{
         const ax=updatedMs(x.data),ay=updatedMs(y.data);
@@ -256,8 +262,8 @@
         });
         freshnessTimer=setInterval(paint,5000);
         sessionTimer=setInterval(async()=>{
-          try{const latest=await window.GBCLicense.session();if(!latest||latest.valid!==true)stop();}
-          catch(_){stop();}
+          try{const latest=await window.GBCLicense.session();if(!latest||latest.valid!==true)stop(true);}
+          catch(_){stop(true);}
         },90000);
       }catch(err){
         const label=$id('landingAccountLabel');if(label)label.textContent='ACCOUNT INTEL / LICENSE REQUIRED';
@@ -266,7 +272,7 @@
     }
     mountChart('OANDA:XAUUSD');
     connect();
-    window.addEventListener('pagehide',stop,{once:true});
+    window.addEventListener('pagehide',()=>stop(false),{once:true});
   }
   initLiveAccountPreview();
 
