@@ -130,15 +130,35 @@
     try{return await task;}finally{memberTouchInFlight.delete(uid);}
   }
   try{getAuth().onAuthStateChanged(user=>{if(user)touchRegisteredMember(user);});}catch(_){}
+  async function completeGoogleRedirect(user){
+    if(!user)return null;
+    let pending=null;try{pending=JSON.parse(localStorage.getItem('gbc_auth_backtest_migration')||'null');}catch(_){}
+    if(pending){await finishBacktestTransition(pending);try{localStorage.removeItem('gbc_auth_backtest_migration');}catch(_){}}
+    await touchRegisteredMember(user);
+    window.dispatchEvent(new Event('gbc-auth-returned'));
+    return user;
+  }
   try{
-    getAuth().getRedirectResult().then(async result=>{
-      if(!result||!result.user)return;
-      let pending=null;try{pending=JSON.parse(localStorage.getItem('gbc_auth_backtest_migration')||'null');}catch(_){}
-      if(pending){await finishBacktestTransition(pending);try{localStorage.removeItem('gbc_auth_backtest_migration');}catch(_){}}
-      await touchRegisteredMember(result.user);
-      window.dispatchEvent(new Event('gbc-auth-returned'));
-    }).catch(error=>{if(error&&error.code!=='auth/no-auth-event')console.warn('Firebase redirect sign-in',error);});
-  }catch(_){}
+    // Wait until LOCAL persistence is fully configured before consuming the redirect result.
+    ensureLocalPersistence().then(auth=>auth.getRedirectResult()).then(async result=>{
+      if(result&&result.user)await completeGoogleRedirect(result.user);
+    }).catch(async error=>{
+      // Linking an anonymous account to an existing Google account can return
+      // credential-already-in-use. Sign in to that existing account instead.
+      const code=error&&error.code||'';
+      if(code==='auth/credential-already-in-use'||code==='auth/account-exists-with-different-credential'){
+        try{
+          const auth=await ensureLocalPersistence();
+          const credential=firebase.auth.GoogleAuthProvider.credentialFromError(error);
+          if(!credential)throw error;
+          const signed=await auth.signInWithCredential(credential);
+          await completeGoogleRedirect(signed.user);
+          return;
+        }catch(fallbackError){console.error('Google redirect fallback failed',fallbackError);return;}
+      }
+      if(code!=='auth/no-auth-event')console.warn('Firebase redirect sign-in',error);
+    });
+  }catch(error){console.warn('Firebase redirect initialization',error);}
   window.GBCLicense={
     currentUser,
     signInGoogle,
