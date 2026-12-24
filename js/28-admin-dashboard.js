@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
-const S={stats:null,licenses:[],members:[],requests:[],settings:null,logs:[]};
+const S={stats:null,licenses:[],members:[],registeredMembers:[],requests:[],settings:null,logs:[]};
 const titles={overview:'Overview',licenses:'License Keys',activations:'Members & Activations',requests:'License Requests',plans:'Plans',features:'Feature Access',landing:'Landing & Notice',logs:'Audit Logs'};
 let busy=false,createdKeys='';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -40,8 +40,8 @@ async function login(){
 async function loadAll(){
  if(busy)return;busy=true;$('globalMessage').textContent='Memuat dashboard…';
  try{
-  const r=await Promise.all([api('admin:stats'),api('admin:list'),api('admin:members'),api('admin:requests'),api('admin:settings:get'),api('admin:audit')]);
-  S.stats=r[0];S.licenses=r[1].items||[];S.members=r[2].items||[];S.requests=r[3].items||[];S.settings=r[4].settings;S.logs=r[5].items||[];
+  const r=await Promise.all([api('admin:stats'),api('admin:list'),api('admin:members'),api('admin:registered-members'),api('admin:requests'),api('admin:settings:get'),api('admin:audit')]);
+  S.stats=r[0];S.licenses=r[1].items||[];S.members=r[2].items||[];S.registeredMembers=r[3].items||[];S.requests=r[4].items||[];S.settings=r[5].settings;S.logs=r[6].items||[];
   render();$('globalMessage').textContent='';
  }catch(e){$('globalMessage').textContent=e.message;if(e.status===401)showLogin();}
  finally{busy=false;}
@@ -50,7 +50,7 @@ function render(){
  const x=S.stats||{};
  $('statTotal').textContent=x.total??0;$('statActive').textContent=x.active??0;$('statPaused').textContent=x.paused??0;$('statRevoked').textContent=(x.revoked??0)+' revoked';$('statActivations').textContent=x.activations??0;
  $('overviewLogs').innerHTML=S.logs.slice(0,6).map(v=>'<div style="padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06)"><span class="ad-mono">'+esc(v.action)+'</span><span class="ad-muted"> · '+esc(date(v.createdAt))+'</span><div class="ad-muted">'+esc(v.targetId||'—')+'</div></div>').join('')||'<div class="ad-empty">Belum ada aktivitas.</div>';
- renderLicenses();renderMembers();renderRequests();renderPlans();renderFeatures();fillLanding();renderLogs();
+ renderLicenses();renderRegisteredMembers();renderMembers();renderRequests();renderPlans();renderFeatures();fillLanding();renderLogs();
 }
 function renderLicenses(){
  const q=$('licenseSearch').value.trim().toLowerCase(),f=$('licenseFilter').value;
@@ -64,6 +64,7 @@ function renderLicenses(){
   '<td>'+esc(x.emailRestricted&&x.assignedEmail?x.assignedEmail:'All accounts')+'<div class="ad-muted">'+esc(x.note||'')+'</div></td><td><div class="ad-actions">'+
   '<button class="ad-btn secondary" data-la="'+toggle+'" data-id="'+esc(x.id)+'">'+(toggle==='pause'?'PAUSE':'ACTIVATE')+'</button>'+
   '<button class="ad-btn secondary" data-la="extend" data-id="'+esc(x.id)+'">+30D</button>'+
+  (x.keyAvailable?'<button class="ad-btn secondary" data-la="copy-key" data-id="'+esc(x.id)+'">COPY KEY</button><button class="ad-btn secondary" data-la="copy-format" data-id="'+esc(x.id)+'">COPY FORMAT KIRIM</button>':'')+
   '<button class="ad-btn secondary" data-la="reset" data-id="'+esc(x.id)+'">RESET</button>'+
   '<button class="ad-btn danger" data-la="revoke" data-id="'+esc(x.id)+'">REVOKE</button></div></td></tr>';
  }).join('')||'<tr><td colspan="7" class="ad-empty">Tidak ada lisensi.</td></tr>';
@@ -78,6 +79,11 @@ function renderRequests(){
   '<td><span class="ad-pill '+(x.emailStatus==='sent'?'active':x.emailStatus==='failed'?'revoked':st==='approved'?'paused':st==='rejected'?'revoked':'paused')+'">'+esc(st)+(x.emailStatus?' · EMAIL '+esc(x.emailStatus.toUpperCase()):'')+'</span>'+(x.emailSentAt?'<div class="ad-muted">'+esc(date(x.emailSentAt))+'</div>':'')+(x.emailError?'<div class="ad-muted">'+esc(x.emailError)+'</div>':'')+'</td>'+
   '<td><div class="ad-actions">'+(x.licenseIssued?'<button class="ad-btn" data-rq="whatsapp" data-id="'+esc(x.id)+'" '+(!x.whatsappNumber?'disabled':'')+'>KIRIM VIA WHATSAPP</button><button class="ad-btn" data-rq="resend" data-id="'+esc(x.id)+'">RESEND EMAIL</button>':st!=='rejected'&&!x.licenseIssued?'<button class="ad-btn" data-rq="approve-send" data-id="'+esc(x.id)+'">APPROVE &amp; SEND LICENSE</button>':'')+'<button class="ad-btn secondary" data-rq="reviewing" data-id="'+esc(x.id)+'">REVIEW</button>'+(st!=='approved'&&!x.licenseKey?'<button class="ad-btn danger" data-rq="rejected" data-id="'+esc(x.id)+'">REJECT</button>':'')+'</div></td></tr>';
  }).join('')||'<tr><td colspan="7" class="ad-empty">Belum ada request lisensi.</td></tr>';
+}
+function renderRegisteredMembers(){
+ const q=($('registeredSearch')?.value||'').trim().toLowerCase();
+ const rows=S.registeredMembers.filter(x=>[x.uid,x.email,x.displayName,(x.providerIds||[]).join(' ')].join(' ').toLowerCase().includes(q));
+ $('registeredRows').innerHTML=rows.map(x=>'<tr><td><b>'+esc(x.displayName||'—')+'</b><div class="ad-muted">'+esc(x.email||'—')+'</div><small class="ad-muted ad-mono">'+esc(x.uid)+'</small></td><td>'+esc((x.providerIds||[]).join(', ')||'—')+'</td><td>'+esc(date(x.createdAt))+'</td><td>'+esc(date(x.lastLoginAt))+'</td><td>'+esc(date(x.lastSeenAt))+'</td><td>'+Number(x.loginCount||0)+'</td><td><span class="ad-pill '+(x.emailVerified?'active':'paused')+'">'+(x.emailVerified?'VERIFIED':'UNVERIFIED')+'</span></td></tr>').join('')||'<tr><td colspan="7" class="ad-empty">Belum ada registered member. Data mulai tercatat setelah deploy ini.</td></tr>';
 }
 function renderMembers(){
  const q=$('activationSearch').value.trim().toLowerCase();
@@ -115,7 +121,15 @@ async function licenseAction(b){
  if((a==='reset'||a==='revoke')&&!confirm(a==='reset'?'Reset seluruh aktivasi lisensi ini?':'Cabut lisensi ini sekarang?'))return;
  b.disabled=true;
  try{
-  if(a==='reset')await api('admin:reset',{id:id});
+  if(a==='copy-key'||a==='copy-format'){
+   const detail=await api('admin:key-details',{id});
+   const expiry=detail.expiresAt?date(detail.expiresAt):'Tidak terbatas';
+   const message=['GOLDEN BREAK CAPITAL','','Halo '+(detail.member?.name||'Member')+',','Akses Trading Terminal Golden Break Capital Anda telah disiapkan. Berikut detail lisensinya:','','LICENSE KEY: '+detail.key,'Email akun: '+(detail.member?.email||'—'),'Broker / Prop Firm: '+(detail.member?.broker||'—'),'Plan: '+(detail.planName||'Full Access'),'Berlaku hingga: '+expiry,'','Cara aktivasi:','1. Buka https://funded-journey-nu.vercel.app/','2. Login menggunakan email yang tercantum.','3. Masukkan LICENSE KEY pada halaman aktivasi.','','Mohon jaga kerahasiaan license key ini dan jangan membagikannya kepada pihak lain.','','— Golden Break Capital'].join('\\n');
+   const value=a==='copy-key'?detail.key:message;
+   try{await navigator.clipboard.writeText(value);}catch(_){const t=document.createElement('textarea');t.value=value;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();}
+   const oldLabel=b.textContent;b.textContent='COPIED';setTimeout(()=>{if(b.isConnected)b.textContent=oldLabel;},1400);
+  }
+  else if(a==='reset')await api('admin:reset',{id:id});
   else if(a==='revoke')await api('admin:update',{id:id,status:'revoked'});
   else if(a==='extend')await api('admin:update',{id:id,extendDays:30});
   else await api('admin:update',{id:id,status:a==='pause'?'paused':'active'});
@@ -133,7 +147,7 @@ $('createLicenseModal').addEventListener('click',e=>{if(e.target.id==='createLic
 $('requestRows').addEventListener('click',async e=>{const b=e.target.closest('[data-rq]');if(!b)return;const action=b.dataset.rq;if(action==='rejected'&&!confirm('Tolak request lisensi ini?'))return;if(action==='approve-send'&&!confirm('Setujui request, terbitkan satu license key, lalu kirim ke email pemohon?'))return;if(action==='resend'&&!confirm('Kirim ulang email dengan license key yang sama?'))return;const waWindow=action==='whatsapp'?window.open('about:blank','_blank'):null;if(action==='whatsapp'&&!waWindow){$('globalMessage').textContent='Izinkan pop-up untuk membuka WhatsApp.';return;}b.disabled=true;const label=b.textContent;b.textContent='PROCESSING…';try{if(action==='approve-send')await api('admin:request-approve-send',{id:b.dataset.id});else if(action==='resend')await api('admin:request-resend',{id:b.dataset.id});else if(action==='whatsapp'){const result=await api('admin:request-whatsapp-link',{id:b.dataset.id});waWindow.location.href=result.url;}else await api('admin:request-update',{id:b.dataset.id,status:action});await loadAll();}catch(x){if(waWindow)waWindow.close();$('globalMessage').textContent=x.message;await loadAll();}finally{b.disabled=false;b.textContent=label;}});
 $('requestSearch').addEventListener('input',renderRequests);
 $('refreshRequests').addEventListener('click',loadAll);
-$('licenseSearch').addEventListener('input',renderLicenses);$('licenseFilter').addEventListener('change',renderLicenses);$('activationSearch').addEventListener('input',renderMembers);
+$('licenseSearch').addEventListener('input',renderLicenses);$('licenseFilter').addEventListener('change',renderLicenses);$('activationSearch').addEventListener('input',renderMembers);$('registeredSearch').addEventListener('input',renderRegisteredMembers);$('refreshRegistered').addEventListener('click',loadAll);
 ['refreshLicenses','refreshActivations','refreshLogs'].forEach(id=>$(id).addEventListener('click',loadAll));
 $('licenseRows').addEventListener('click',e=>{const b=e.target.closest('[data-la]');if(b)licenseAction(b);});
 $('activationRows').addEventListener('click',async e=>{
