@@ -1381,18 +1381,7 @@ const idb={open(){return new Promise((res,rej)=>{if(!window.indexedDB)return rej
 let cloudSaveTimer=0, cloudBusy=false;
 const cloudDb=()=>{try{return window.firebase&&firebase.apps&&firebase.apps.length&&firebase.firestore?firebase.firestore():null}catch(e){return null}};
 const cloudUser=()=>{try{return firebase.auth&&firebase.auth().currentUser||null}catch(e){return null}};
-function cloudSessionBadge(){
- try{
-  const b=$('btCloudAuthToggle');if(!b)return;
-  const u=cloudUser(),l=b.querySelector('.sl');
-  if(l)l.textContent=u?(u.isAnonymous?'Anonim':(u.email||u.displayName||'Akun aktif')):'Login';
-  b.dataset.state=u?(u.isAnonymous?'anon':'in'):'out';
- }catch(e){}
-}
-function cloudStatus(t,k){const e=$('btCloudStatus');if(e){e.textContent=t;e.dataset.kind=k||'info';}cloudSessionBadge();}
-function setCloudAuthBusy(busy){
- ['btCloudGoogle','btCloudEmailLink','btCloudEmailLogin'].forEach(id=>{const el=$(id);if(el)el.disabled=!!busy;});
-}
+function cloudStatus(t,k){const e=$('btCloudStatus');if(e){e.textContent=t;e.dataset.kind=k||'info';}}
 function ensureFirebaseAuth(){
  if(!window.firebase||!firebase.apps||!firebase.apps.length||!firebase.auth){
   throw Error('Firebase Auth belum siap. Muat ulang halaman atau nonaktifkan adblocker.');
@@ -1402,42 +1391,10 @@ function ensureFirebaseAuth(){
 
 /* Observe Firebase auth asynchronously; currentUser can be null on first render. */
 let cloudAuthUnsub=null;
-let cloudRedirectFinishStarted=false;
-async function finishCloudRedirect(){
- if(cloudRedirectFinishStarted||!window.firebase||!firebase.auth)return;
- cloudRedirectFinishStarted=true;
- try{
-  const au=firebase.auth();
-  const result=await au.getRedirectResult();
-  if(!result||!result.user)return;
-  let pending=null;
-  try{pending=JSON.parse(localStorage.getItem('ffx_bt_cloud_redirect_migration')||'null');}catch(e){}
-  if(pending&&pending.raw&&pending.sourceUid&&result.user.uid!==pending.sourceUid){
-   await migrateAnonymousBackup(pending.raw,pending.sourceUid);
-  }else if(S.B){
-   await cloudSaveNow(false);
-   cloudStatus('Login Google berhasil · data lokal langsung terbackup','ok');
-   msg('Login Google berhasil dan data backtest tersimpan ke Cloud.','ok');
-  }else if(result.user.isAnonymous===false){
-   cloudStatus('Login Google berhasil · cloud siap','ok');
-   msg('Login Google berhasil.','ok');
-  }else{
-   cloudStatus('Google terhubung · backup anonim tetap terjaga','ok');
-   msg('Google berhasil dihubungkan ke akun anonim yang sama.','ok');
-  }
-  try{localStorage.removeItem('ffx_bt_cloud_redirect_migration');}catch(e){}
- }catch(e){
-  if(e&&e.code&&e.code!=='auth/no-auth-event'){
-   console.warn('Cloud redirect result',e);
-   cloudStatus('Hasil login redirect: '+e.code,'warn');
-  }
- }
-}
 function initCloudAuthStatus(){
  try{
   if(!window.firebase||!firebase.auth)return;
   const au=firebase.auth();
-  finishCloudRedirect();
   if(cloudAuthUnsub)return;
   cloudAuthUnsub=au.onAuthStateChanged(u=>{
    if(u&&!u.isAnonymous){
@@ -1535,117 +1492,6 @@ async function syncAfterAuthSuccess(raw,sourceUid,label){
   cloudStatus(label+' · cloud siap','ok');
   msg(label+'.','ok');
  }
-}
-
-async function cloudLoginGoogle(){
- setCloudAuthBusy(true);
- cloudStatus('Menyiapkan login Google…','info');
- try{
-  const au=ensureFirebaseAuth(),old=au.currentUser,anonymous=!!old?.isAnonymous,sourceUid=old?.uid||null;
-  const localRaw=await captureLocalOrAnonymousRaw(anonymous?sourceUid:null);
-  const provider=new firebase.auth.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});
-  cloudStatus('Membuka login Google…','info');
-  if(anonymous&&old){
-   try{
-    await old.linkWithPopup(provider);
-    await syncAfterAuthSuccess(localRaw,sourceUid,'Google terhubung');
-    return;
-   }catch(e){
-    if(e.code==='auth/popup-blocked'||e.code==='auth/cancelled-popup-request'){
-     cloudStatus('Mengalihkan ke login Google…','info');
-     await old.linkWithRedirect(provider);return;
-    }
-    if(!['auth/credential-already-in-use','auth/email-already-in-use','auth/account-exists-with-different-credential'].includes(e.code))throw e;
-   }
-  }
-  try{
-   await au.signInWithPopup(provider);
-   await syncAfterAuthSuccess(localRaw,sourceUid,'Login Google aktif');
-  }catch(e){
-   if(e.code==='auth/popup-blocked'||e.code==='auth/cancelled-popup-request'){
-    if(localRaw){
-     try{localStorage.setItem('ffx_bt_cloud_redirect_migration',JSON.stringify({sourceUid:sourceUid||'local',raw:localRaw}));}
-     catch(storageErr){throw Error('Data backtest terlalu besar untuk redirect. Izinkan popup atau gunakan login email.');}
-    }
-    cloudStatus('Mengalihkan ke login Google…','info');
-    await au.signInWithRedirect(provider);return;
-   }
-   throw e;
-  }
- }catch(e){
-  console.warn('Cloud Google login',e);
-  const t='Login Google gagal: '+(e.code||e.message);
-  cloudStatus(t,'err');msg(t,'err');
- }finally{setCloudAuthBusy(false);}
-}
-
-async function cloudEmailLinkOrCreate(){
- const email=($('btCloudEmail')?.value||'').trim(),password=$('btCloudPassword')?.value||'';
- if(!email||password.length<6){
-  const t='Isi email yang valid dan password minimal 6 karakter.';
-  cloudStatus(t,'err');msg(t,'err');return;
- }
- setCloudAuthBusy(true);
- cloudStatus('Mendaftarkan / menghubungkan email…','info');
- try{
-  const au=ensureFirebaseAuth(),old=au.currentUser,anonymous=!!old?.isAnonymous,sourceUid=old?.uid||null;
-  const localRaw=await captureLocalOrAnonymousRaw(anonymous?sourceUid:null);
-  const cred=firebase.auth.EmailAuthProvider.credential(email,password);
-  if(anonymous&&old){
-   try{
-    await old.linkWithCredential(cred);
-    await syncAfterAuthSuccess(localRaw,sourceUid,'Email terhubung');
-    return;
-   }catch(e){
-    if(!['auth/email-already-in-use','auth/credential-already-in-use'].includes(e.code))throw e;
-   }
-   try{
-    await au.signInWithEmailAndPassword(email,password);
-    await syncAfterAuthSuccess(localRaw,sourceUid,'Login email aktif');
-   }catch(e){
-    if(e.code==='auth/invalid-credential'||e.code==='auth/wrong-password'){
-     throw Error('Email ini sudah terdaftar dengan password lain atau via Google. Masukkan password yang benar atau pakai Login Google.');
-    }
-    throw e;
-   }
-  }else{
-   try{
-    await au.createUserWithEmailAndPassword(email,password);
-    await syncAfterAuthSuccess(localRaw,sourceUid,'Akun email dibuat');
-   }catch(e){
-    if(e.code==='auth/email-already-in-use'){
-     const t='Email sudah terdaftar. Klik tombol Masuk Email.';
-     cloudStatus(t,'warn');msg(t,'err');
-    }else throw e;
-   }
-  }
- }catch(e){
-  console.warn('Cloud email link/create',e);
-  const t='Email gagal: '+(e.code||e.message);
-  cloudStatus(t,'err');msg(t,'err');
- }finally{setCloudAuthBusy(false);}
-}
-
-async function cloudEmailLogin(){
- const email=($('btCloudEmail')?.value||'').trim(),password=$('btCloudPassword')?.value||'';
- if(!email||!password){
-  const t='Isi email dan password terlebih dahulu.';
-  cloudStatus(t,'err');msg(t,'err');return;
- }
- setCloudAuthBusy(true);
- cloudStatus('Masuk dengan email…','info');
- try{
-  const au=ensureFirebaseAuth(),old=au.currentUser,anonymous=!!old?.isAnonymous,sourceUid=old?.uid||null;
-  const localRaw=await captureLocalOrAnonymousRaw(anonymous?sourceUid:null);
-  await au.signInWithEmailAndPassword(email,password);
-  await syncAfterAuthSuccess(localRaw,sourceUid,'Login email aktif');
- }catch(e){
-  console.warn('Cloud email login',e);
-  const t=(e.code==='auth/invalid-credential'||e.code==='auth/user-not-found'||e.code==='auth/wrong-password')
-   ?'Email belum terdaftar atau password salah. Jika akun baru, klik Hubungkan / Daftar Email.'
-   :'Masuk email gagal: '+(e.code||e.message);
-  cloudStatus(t,'err');msg(t,'err');
- }finally{setCloudAuthBusy(false);}
 }
 
 function cloudSnapshot(){
@@ -2025,13 +1871,8 @@ function bind(){
   document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{if(S.full)setFull(false);if(t.dataset.view==='backtest'){S.force=false;setTimeout(dirty,30);setTimeout(dirty,250);}}));
   window.addEventListener('resize',()=>dirty());
   bindSettings();bindChart();buildTfButtons();renderDrawingList();renderSelBar();setTool('cursor');
-  $('btCloudAuthToggle')?.addEventListener('click',()=>{const bx=$('btCloudAuthBox'),tg=$('btCloudAuthToggle');if(!bx)return;bx.hidden=!bx.hidden;tg.setAttribute('aria-expanded',String(!bx.hidden));cloudSessionBadge();});
-  cloudSessionBadge();
   $('btCloudSave')?.addEventListener('click',()=>cloudSaveNow(true));
   $('btCloudRestore')?.addEventListener('click',cloudRestore);
-  $('btCloudGoogle')?.addEventListener('click',cloudLoginGoogle);
-  $('btCloudEmailLink')?.addEventListener('click',cloudEmailLinkOrCreate);
-  $('btCloudEmailLogin')?.addEventListener('click',cloudEmailLogin);
   initCloudAuthStatus();
   try{if(cloudUser())cloudStatus(cloudUser().isAnonymous?'Login anonim aktif · cloud tersedia di perangkat ini':'Login Firebase aktif · cloud siap','ok');}catch(e){}
 }
