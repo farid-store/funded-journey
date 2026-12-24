@@ -1,6 +1,20 @@
 {
   "functions": {
-    "api/mt.js": { "regions": ["sin1"] },
-    "api/mt-user.js": { "regions": ["sin1"] }
-  }
+    "api/mt.js": {
+      "regions": [
+        "sin1"
+      ]
+    },
+    "api/mt-user.js": {
+      "regions": [
+        "sin1"
+      ]
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/__/auth/:path*",
+      "destination": "https://funded-journey.firebaseapp.com/__/auth/:path*"
+    }
+  ]
 }
