@@ -18,12 +18,13 @@
     return auth;
   }
   async function ensureLocalPersistence(){const auth=getAuth();if(persistenceReady)await persistenceReady;return auth;}
-  function currentUser(){
-    const auth=getAuth();
-    if(auth.currentUser)return Promise.resolve(auth.currentUser);
+  async function currentUser(){
+    const auth=await ensureLocalPersistence();
+    if(auth.currentUser)return auth.currentUser;
     return new Promise((resolve,reject)=>{
-      let unsub=()=>{};
-      unsub=auth.onAuthStateChanged(user=>{try{unsub();}catch(_){}resolve(user||null);},err=>{try{unsub();}catch(_){}reject(err);});
+      let unsub=()=>{},settled=false;
+      const finish=(fn,value)=>{if(settled)return;settled=true;try{unsub();}catch(_){}fn(value);};
+      unsub=auth.onAuthStateChanged(user=>finish(resolve,user||null),err=>finish(reject,err));
     });
   }
   async function signedInUser(){
@@ -90,7 +91,7 @@
       try{const cred=firebase.auth.EmailAuthProvider.credential(email,password);user=(await old.linkWithCredential(cred)).user;}
       catch(e){if(!['auth/email-already-in-use','auth/credential-already-in-use'].includes(e.code))throw e;user=(await auth.signInWithEmailAndPassword(email,password)).user;}
     }else user=(await auth.signInWithEmailAndPassword(email,password)).user;
-    await finishBacktestTransition(transition);return user;
+    await finishBacktestTransition(transition);await touchRegisteredMember(user,true);return user;
   }
   async function registerEmail(email,password){
     const auth=await ensureLocalPersistence(),old=auth.currentUser,transition=await prepareBacktestTransition();
@@ -100,25 +101,35 @@
       catch(e){if(e.code!=='auth/email-already-in-use'&&e.code!=='auth/credential-already-in-use')throw e;user=(await auth.createUserWithEmailAndPassword(email,password)).user;}
     }else user=(await auth.createUserWithEmailAndPassword(email,password)).user;
     await finishBacktestTransition(transition);
+    await touchRegisteredMember(user,true);
     await user.sendEmailVerification();return user;
   }
   function currentTool(){const s=document.querySelector('script[data-view]');return s&&s.dataset.view?s.dataset.view:(/terminal\.html$/.test(location.pathname)?'terminal':'trading-tools');}
-  async function touchRegisteredMember(user){
-    if(!user||user.isAnonymous)return;
-    const storageKey='gbc_member_session_'+user.uid; let newSession=false;
-    try{newSession=sessionStorage.getItem(storageKey)!=='1';}catch(_){newSession=true;}
+  async function touchRegisteredMember(user,forceLogin){
+    if(!user||user.isAnonymous||!String(user.email||'').trim())return false;
+    const storageKey='gbc_member_session_'+user.uid; let newSession=forceLogin===true;
+    try{if(!newSession)newSession=sessionStorage.getItem(storageKey)!=='1';}catch(_){newSession=true;}
+    const send=async forceRefresh=>{
+      const token=await user.getIdToken(!!forceRefresh);
+      return fetch('/api/license',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'member:touch',newSession})});
+    };
     try{
-      const token=await user.getIdToken();
-      const response=await fetch('/api/license',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'member:touch',newSession})});
-      if(response.ok&&newSession)try{sessionStorage.setItem(storageKey,'1');}catch(_){}
-    }catch(error){console.warn('Registered member sync',error);}
+      let response=await send(false);
+      if(response.status===401)response=await send(true);
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok||data.ok!==true)throw new Error(data.error||('Member sync HTTP '+response.status));
+      try{sessionStorage.setItem(storageKey,'1');}catch(_){}
+      window.dispatchEvent(new CustomEvent('gbc-member-synced',{detail:{uid:user.uid}}));
+      return true;
+    }catch(error){console.warn('Registered member sync failed; it will retry on the next auth event/page load.',error);return false;}
   }
-  try{getAuth().onAuthStateChanged(user=>{touchRegisteredMember(user);});}catch(_){}
+  try{getAuth().onAuthStateChanged(user=>{if(user)touchRegisteredMember(user,false);});}catch(_){}
   try{
     getAuth().getRedirectResult().then(async result=>{
       if(!result||!result.user)return;
       let pending=null;try{pending=JSON.parse(localStorage.getItem('gbc_auth_backtest_migration')||'null');}catch(_){}
       if(pending){await finishBacktestTransition(pending);try{localStorage.removeItem('gbc_auth_backtest_migration');}catch(_){}}
+      await touchRegisteredMember(result.user,true);
       window.dispatchEvent(new Event('gbc-auth-returned'));
     }).catch(error=>{if(error&&error.code!=='auth/no-auth-event')console.warn('Firebase redirect sign-in',error);});
   }catch(_){}
