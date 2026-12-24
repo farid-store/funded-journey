@@ -869,6 +869,64 @@ async function adminAction(req, res, body, services) {
     return { ok: true };
   }
 
+  if (action === 'admin:license-regenerate') {
+    const id = String(body.id || '');
+    if (!/^[a-f0-9]{64}$/.test(id)) fail('ID lisensi tidak valid.');
+    const oldRef = db.collection(LICENSES).doc(id);
+    const oldSnap = await oldRef.get();
+    if (!oldSnap.exists) fail('Lisensi tidak ditemukan.', 404);
+    const old = oldSnap.data() || {};
+    const now = new Date().toISOString();
+    const key = randomKey();
+    const newId = crypto.createHash('sha256').update(key).digest('hex');
+    const newRef = db.collection(LICENSES).doc(newId);
+    const replacement = {
+      ...old,
+      keyMask: 'GBC-••••-••••-' + key.slice(-4),
+      licenseKeyEnc: encryptLicenseKey(key),
+      status: old.status || 'active',
+      activatedUids: [],
+      activationCount: 0,
+      createdAt: now,
+      createdBy: 'owner',
+      lastUsedAt: null,
+      updatedAt: now,
+      replacedFrom: id
+    };
+    delete replacement.replacedBy;
+    await db.runTransaction(async tx => {
+      const current = await tx.get(oldRef);
+      if (!current.exists) fail('Lisensi tidak ditemukan.', 404);
+      tx.create(newRef, replacement);
+      tx.set(oldRef, { status: 'revoked', replacedBy: newId, updatedAt: now }, { merge: true });
+    });
+    const activations = await db.collection(ACTIVATIONS).where('licenseId', '==', id).get();
+    for (let i = 0; i < activations.docs.length; i += 400) {
+      const batch = db.batch();
+      activations.docs.slice(i, i + 400).forEach(doc => batch.delete(doc.ref));
+      await batch.commit();
+    }
+    await writeAudit(db, 'license.regenerate-key', id, { replacementId: newId, removedActivations: activations.size });
+    return { ok: true, key, keyMask: replacement.keyMask, id: newId, removedActivations: activations.size };
+  }
+
+  if (action === 'admin:license-delete') {
+    const id = String(body.id || '');
+    if (!/^[a-f0-9]{64}$/.test(id)) fail('ID lisensi tidak valid.');
+    const ref = db.collection(LICENSES).doc(id);
+    const snap = await ref.get();
+    if (!snap.exists) fail('Lisensi tidak ditemukan.', 404);
+    const activations = await db.collection(ACTIVATIONS).where('licenseId', '==', id).get();
+    for (let i = 0; i < activations.docs.length; i += 400) {
+      const batch = db.batch();
+      activations.docs.slice(i, i + 400).forEach(doc => batch.delete(doc.ref));
+      await batch.commit();
+    }
+    await ref.delete();
+    await writeAudit(db, 'license.delete', id, { removedActivations: activations.size, keyMask: (snap.data() || {}).keyMask || '' });
+    return { ok: true, removedActivations: activations.size };
+  }
+
   if (action === 'admin:reset') {
     const id = String(body.id || '');
     if (!/^[a-f0-9]{64}$/.test(id)) fail('ID lisensi tidak valid.');
