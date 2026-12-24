@@ -737,6 +737,75 @@ async function adminAction(req, res, body, services) {
     return { ok: true, authDeleted, registryDeleted: memberSnap.exists };
   }
 
+  if (action === 'admin:members-delete-no-email') {
+    const registrySnap = await db.collection(REGISTERED_MEMBERS).get();
+    const candidates = new Set();
+    for (const doc of registrySnap.docs) {
+      const data = doc.data() || {};
+      if (!String(data.email || '').trim()) candidates.add(doc.id);
+    }
+
+    const anonymousUids = [];
+    let pageToken;
+    for (let page = 0; page < 20; page++) {
+      const batch = await services.auth.listUsers(1000, pageToken);
+      for (const user of batch.users) {
+        const isAnonymous = !String(user.email || '').trim() && !String(user.phoneNumber || '').trim() && !(user.providerData || []).length;
+        if (isAnonymous) candidates.add(user.uid);
+      }
+      pageToken = batch.pageToken;
+      if (!pageToken) break;
+    }
+
+    const uidList = [...candidates];
+    const protectedUids = new Set();
+    for (let i = 0; i < uidList.length; i += 300) {
+      const part = uidList.slice(i, i + 300);
+      const activations = await db.collection(ACTIVATIONS).where('uid', 'in', part).get().catch(() => ({ docs: [] }));
+      for (const doc of activations.docs) protectedUids.add(String((doc.data() || {}).uid || ''));
+    }
+
+    const deletable = uidList.filter(uid => !protectedUids.has(uid));
+    let authDeleted = 0, authFailed = 0, registryDeleted = 0;
+    for (let i = 0; i < deletable.length; i += 1000) {
+      const part = deletable.slice(i, i + 1000);
+      if (typeof services.auth.deleteUsers === 'function') {
+        const result = await services.auth.deleteUsers(part);
+        authDeleted += Number(result.successCount || 0);
+        authFailed += Number(result.failureCount || 0);
+      } else {
+        for (const uid of part) {
+          try {
+            const user = await services.auth.getUser(uid);
+            if (!user.email && !user.phoneNumber && !(user.providerData || []).length) {
+              await services.auth.deleteUser(uid);
+              authDeleted++;
+            }
+          } catch (error) {
+            if (!(error && error.code === 'auth/user-not-found')) authFailed++;
+          }
+        }
+      }
+    }
+    for (let i = 0; i < deletable.length; i += 400) {
+      const batch = db.batch();
+      const part = deletable.slice(i, i + 400);
+      for (const uid of part) {
+        const ref = db.collection(REGISTERED_MEMBERS).doc(uid);
+        const snap = await ref.get();
+        if (snap.exists && !String((snap.data() || {}).email || '').trim()) {
+          batch.delete(ref);
+          registryDeleted++;
+        }
+      }
+      if (part.length) await batch.commit();
+    }
+    await writeAudit(db, 'member.bulk-delete-no-email', 'registered-members', {
+      candidates: uidList.length, authDeleted, authFailed, registryDeleted, protectedByActivation: protectedUids.size
+    });
+    return { ok: true, candidates: uidList.length, authDeleted, authFailed, registryDeleted, protected: protectedUids.size };
+  }
+
   if (action === 'admin:members') {
     const snap = await db.collection(ACTIVATIONS).orderBy('lastSeenAt', 'desc').limit(250).get();
     return { ok: true, items: snap.docs.map(d => ({ id: d.id, ...d.data() })) };
