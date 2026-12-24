@@ -129,7 +129,7 @@
     memberTouchInFlight.set(uid,task);
     try{return await task;}finally{memberTouchInFlight.delete(uid);}
   }
-  try{getAuth().onAuthStateChanged(user=>{if(user)touchRegisteredMember(user,false);});}catch(_){}
+  try{getAuth().onAuthStateChanged(user=>{if(user)touchRegisteredMember(user);});}catch(_){}
   try{
     getAuth().getRedirectResult().then(async result=>{
       if(!result||!result.user)return;
