@@ -147,6 +147,7 @@
     signOut:async()=>{const user=await currentUser().catch(()=>null);try{if(user)sessionStorage.removeItem('gbc_member_session_'+user.uid);}catch(_){}return getAuth().signOut();},
     verify:key=>request('verify',{key},true),
     requestLicense:payload=>request('license:request',payload,true),
+    resetPassword:email=>ensureLocalPersistence().then(auth=>{const value=String(email||'').trim();if(!value)throw new Error('Email wajib diisi.');return auth.sendPasswordResetEmail(value);}),
     session:async()=>{
       try{const owner=await request('session',{tool:currentTool()},false);if(owner&&owner.valid&&owner.owner)return owner;}
       catch(error){if(error.status!==401)throw error;}
