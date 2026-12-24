@@ -8,7 +8,7 @@
 
   // ===== KONFIGURASI AUTO-SCAN FOLDER /theme (theme1.png, theme2.jpg, dst.) =====
   const THEME_CFG = {
-    folder: './theme',
+    folder: './trading-tools/theme',
     prefix: 'theme',
     exts: ['png', 'jpg', 'jpeg', 'webp'],
     maxScan: 100,

@@ -1,16 +1,16 @@
 # Golden Break Terminal — Panduan Kustomisasi Tema & Sertifikat
 
-Dokumentasi ini adalah panduan cepat untuk mengganti tampilan **8 jenis sertifikat/kartu PNG** dan **UI/UX Dashboard Utama** tanpa perlu membongkar `index.html`. Seluruh pengaturan tema terpusat di dalam folder `/theme/`.
+Dokumentasi ini adalah panduan cepat untuk mengganti tampilan **8 jenis sertifikat/kartu PNG** dan **UI/UX Dashboard Utama** tanpa perlu membongkar `index.html`. Seluruh pengaturan tema terpusat di dalam folder `/trading-tools/theme/`.
 
 ---
 
-## 1. Struktur Folder `/theme/`
+## 1. Struktur Folder `/trading-tools/theme/`
 
 ```text
 project-web-kamu/
-├── index.html                  # File utama terminal (sudah tersambung ke /theme/)
+├── index.html                  # File utama terminal (sudah tersambung ke /trading-tools/theme/)
 ├── README.md                   # Panduan ini
-└── theme/
+└── trading-tools/theme/
     ├── cert-config.js          # PUSAT KENDALI: piala, warna, font, & latar 8 sertifikat
     ├── cert-engine.js          # Mesin Piala Akrilik 3D, frame, & loader PNG (jarang diubah)
     ├── dashboard-ui.css        # PUSAT KENDALI UI/UX dashboard utama (warna, font, layout)
@@ -24,7 +24,7 @@ project-web-kamu/
 
 ## 2. Daftar 8 Slot Sertifikat & Kartu PNG
 
-Semua modul berikut membaca konfigurasi dari `theme/cert-config.js`. Jika suatu properti tidak diisi di slot khusus, modul otomatis mewarisi pengaturan dari blok `default`.
+Semua modul berikut membaca konfigurasi dari `trading-tools/theme/cert-config.js`. Jika suatu properti tidak diisi di slot khusus, modul otomatis mewarisi pengaturan dari blok `default`.
 
 | Slot di `cert-config.js` | Nama Sertifikat / Kartu PNG | Lokasi di Website |
 | :--- | :--- | :--- |
@@ -41,18 +41,18 @@ Semua modul berikut membaca konfigurasi dari `theme/cert-config.js`. Jika suatu 
 
 ## 3. Cara Mengganti Piala / Emblem Sertifikat
 
-Buka **`theme/cert-config.js`**, lalu atur properti `emblemMode`, `emblemImage`, `emblemScale`, dan `plateText`.
+Buka **`trading-tools/theme/cert-config.js`**, lalu atur properti `emblemMode`, `emblemImage`, `emblemScale`, dan `plateText`.
 
 ### Pilihan `emblemMode`
 * **`'auto'`** *(Disarankan)* — Otomatis mencari file PNG sesuai urutan prioritas. Jika file tidak ada, otomatis menggambar **Piala Akrilik 3D** lewat kode (anti-error).
 * **`'image'`** — Memprioritaskan gambar PNG (tetap aman fallback ke Piala Akrilik jika file gagal dimuat).
-* **`'acrylic'`** — Memaksa menggunakan **Piala Akrilik 3D** (Canvas 2D) meskipun file PNG ada di folder `/theme/`.
+* **`'acrylic'`** — Memaksa menggunakan **Piala Akrilik 3D** (Canvas 2D) meskipun file PNG ada di folder `/trading-tools/theme/`.
 * **`'medal'`** — Menggunakan medali bulat klasik.
 * **`'none'`** — Menyembunyikan piala/emblem.
 
 ### Urutan Prioritas Gambar pada Mode `'auto'`
-1. Gambar khusus di slot sertifikat tersebut (misalnya `LIFE.emblemImage`: `theme/trophy-lifetime.png`).
-2. Jika file tidak ditemukan → jatuh ke `default.emblemImage` (`theme/achievement.png`).
+1. Gambar khusus di slot sertifikat tersebut (misalnya `LIFE.emblemImage`: `trading-tools/theme/trophy-lifetime.png`).
+2. Jika file tidak ditemukan → jatuh ke `default.emblemImage` (`trading-tools/theme/achievement.png`).
 3. Jika file tidak ditemukan juga → otomatis menggambar **Piala Akrilik 3D**.
 
 ### Spesifikasi File PNG Piala yang Ideal
@@ -65,7 +65,7 @@ Buka **`theme/cert-config.js`**, lalu atur properti `emblemMode`, `emblemImage`,
 
 ## 4. Cara Mengganti Warna, Font, Brand, & Latar Sertifikat
 
-Edit **`theme/cert-config.js`**:
+Edit **`trading-tools/theme/cert-config.js`**:
 
 * **Ubah semua sertifikat sekaligus:** Edit bagian `default.palette`, `default.fonts`, `default.brand`, atau `default.bgImage`.
 * **Ubah 1 sertifikat tertentu saja:** Tambahkan atau edit properti di dalam blok slot yang diinginkan (`CERT`, `LIFE`, `PNL`, `STUDIO`, `STUDIO_CARD`, `BACKTEST`, `RECAP`, atau `ROI`).
@@ -74,9 +74,9 @@ Edit **`theme/cert-config.js`**:
 ```js
 LIFE: {
   emblemMode: 'auto',
-  emblemImage: 'theme/trophy-lifetime.png',
+  emblemImage: 'trading-tools/theme/trophy-lifetime.png',
   emblemScale: 1.05,
-  bgImage: 'theme/bg-lifetime.jpg',   // Kosongkan '' untuk latar matte polos
+  bgImage: 'trading-tools/theme/bg-lifetime.jpg',   // Kosongkan '' untuk latar matte polos
   bgImageOpacity: 0.18,               // Transparansi gambar latar (0.05 - 0.35)
   plateText: 'LIFETIME',              // Teks ukiran di dudukan Piala Akrilik
   palette: {
@@ -94,10 +94,10 @@ LIFE: {
 
 ## 5. Cara Mengganti Background Acak Monthly PnL Recap
 
-Fitur **Monthly PnL Recap** otomatis memindai folder `/theme/` untuk gambar dengan pola nama berurutan:
-* `theme/theme1.png` *(atau `.jpg`, `.jpeg`, `.webp`)*
-* `theme/theme2.jpg`
-* `theme/theme3.webp`
+Fitur **Monthly PnL Recap** otomatis memindai folder `/trading-tools/theme/` untuk gambar dengan pola nama berurutan:
+* `trading-tools/theme/theme1.png` *(atau `.jpg`, `.jpeg`, `.webp`)*
+* `trading-tools/theme/theme2.jpg`
+* `trading-tools/theme/theme3.webp`
 * ...sampai maksimal `theme100.*`
 
 > **Catatan:** Jangan melompati lebih dari 5 nomor sekaligus karena scanner berhenti otomatis setelah 5 nomor beruntun tidak ditemukan. File `achievement.png`, `trophy-*.png`, dan file `.js`/`.css` tidak akan ikut terpindai.
@@ -106,7 +106,7 @@ Fitur **Monthly PnL Recap** otomatis memindai folder `/theme/` untuk gambar deng
 
 ## 6. Cara Mengganti Tema UI/UX Dashboard Utama
 
-Buka **`theme/dashboard-ui.css`**, lalu ubah variabel di blok paling atas `html[data-theme="graphite"]`:
+Buka **`trading-tools/theme/dashboard-ui.css`**, lalu ubah variabel di blok paling atas `html[data-theme="graphite"]`:
 
 ```css
 html[data-theme="graphite"] {
@@ -133,13 +133,13 @@ Jika ingin menambah font Google baru, tambahkan tautan Google Fonts-nya di `<hea
 
 | Kebutuhan Update | Langkah yang Dilakukan |
 | :--- | :--- |
-| **Ganti piala di semua sertifikat (PNG baru)** | Timpa `theme/achievement.png` → naikkan `assetVersion` di `theme/cert-config.js` → deploy. |
-| **Pakai piala berbeda untuk 1 sertifikat** | Upload PNG baru ke `/theme/` → arahkan `emblemImage` di slot target pada `cert-config.js` → naikkan `assetVersion`. |
-| **Kembali ke Piala Akrilik kode** | Ubah `emblemMode: 'acrylic'` di `default` (atau di slot tertentu) pada `theme/cert-config.js`. |
-| **Sembunyikan piala di 1 sertifikat** | Ubah `emblemMode: 'none'` pada slot sertifikat tersebut di `theme/cert-config.js`. |
-| **Ganti warna/font 1 sertifikat** | Edit `palette` atau `fonts` pada slot sertifikat tersebut di `theme/cert-config.js`. |
-| **Ganti warna/font dashboard utama** | Edit variabel CSS di bagian atas `theme/dashboard-ui.css`. |
-| **Tambah latar acak Monthly Recap** | Upload file `theme1.png`, `theme2.png`, dst. ke folder `/theme/`. |
+| **Ganti piala di semua sertifikat (PNG baru)** | Timpa `trading-tools/theme/achievement.png` → naikkan `assetVersion` di `trading-tools/theme/cert-config.js` → deploy. |
+| **Pakai piala berbeda untuk 1 sertifikat** | Upload PNG baru ke `/trading-tools/theme/` → arahkan `emblemImage` di slot target pada `cert-config.js` → naikkan `assetVersion`. |
+| **Kembali ke Piala Akrilik kode** | Ubah `emblemMode: 'acrylic'` di `default` (atau di slot tertentu) pada `trading-tools/theme/cert-config.js`. |
+| **Sembunyikan piala di 1 sertifikat** | Ubah `emblemMode: 'none'` pada slot sertifikat tersebut di `trading-tools/theme/cert-config.js`. |
+| **Ganti warna/font 1 sertifikat** | Edit `palette` atau `fonts` pada slot sertifikat tersebut di `trading-tools/theme/cert-config.js`. |
+| **Ganti warna/font dashboard utama** | Edit variabel CSS di bagian atas `trading-tools/theme/dashboard-ui.css`. |
+| **Tambah latar acak Monthly Recap** | Upload file `theme1.png`, `theme2.png`, dst. ke folder `/trading-tools/theme/`. |
 
 ---
 
@@ -148,15 +148,15 @@ Jika ingin menambah font Google baru, tambahkan tautan Google Fonts-nya di `<hea
 ### A. Tes Mode Piala via URL (Tanpa Edit Kode)
 Tambahkan parameter `&emblem=...` di ujung tautan Web Proof untuk membandingkan tampilan secara instan:
 * `&emblem=acrylic` → paksa Piala Akrilik 3D
-* `&emblem=image` → paksa gambar PNG dari `/theme/`
+* `&emblem=image` → paksa gambar PNG dari `/trading-tools/theme/`
 * `&emblem=medal` → paksa medali bulat klasik
 * `&emblem=none` → tanpa emblem
 
 ### B. Memaksa Browser & HP Memuat Update Terbaru (Anti-Cache)
-1. **Tiap menimpa file PNG di `/theme/`:** Naikkan `assetVersion` di `theme/cert-config.js` (misalnya `'3'` → `'4'`).
+1. **Tiap menimpa file PNG di `/trading-tools/theme/`:** Naikkan `assetVersion` di `trading-tools/theme/cert-config.js` (misalnya `'3'` → `'4'`).
 2. **Tiap mengedit `cert-config.js`, `cert-engine.js`, atau `dashboard-ui.css`:** Jika tampilan di HP belum berubah setelah deploy, naikkan angka versi `?v=...` pada tag pemanggil di `<head>` `index.html`:
    ```html
-   <link rel="stylesheet" href="theme/dashboard-ui.css?v=2">
-   <script src="theme/cert-config.js?v=2"></script>
-   <script src="theme/cert-engine.js?v=2"></script>
+   <link rel="stylesheet" href="trading-tools/theme/dashboard-ui.css?v=2">
+   <script src="trading-tools/theme/cert-config.js?v=2"></script>
+   <script src="trading-tools/theme/cert-engine.js?v=2"></script>
    ```

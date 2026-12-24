@@ -36,7 +36,7 @@ window.GBC_CERT_CONFIG = {
     emblemMode: 'auto',
 
     // Lokasi gambar piala utama (taruh file PNG transparan di folder theme/)
-    emblemImage: 'theme/achievement.png',
+    emblemImage: 'trading-tools/theme/achievement.png',
 
     // Skala ukuran piala (1.0 = normal, 1.1 = lebih besar 10%, 0.9 = lebih kecil 10%)
     emblemScale: 1.0,
@@ -95,7 +95,7 @@ window.GBC_CERT_CONFIG = {
   // A. Sertifikat Target Achievement / Funded / Payout (Web Proof 3:4)
   CERT: {
     emblemMode: 'auto',
-    emblemImage: 'theme/achievement.png',
+    emblemImage: 'trading-tools/theme/achievement.png',
     plateText: 'ACHIEVEMENT'
   },
 
@@ -103,7 +103,7 @@ window.GBC_CERT_CONFIG = {
   LIFE: {
     emblemMode: 'auto',
     // Jika file trophy-lifetime.png belum ada, otomatis jatuh ke theme/achievement.png -> Akrilik
-    emblemImage: 'theme/trophy-lifetime.png',
+    emblemImage: 'trading-tools/theme/trophy-lifetime.png',
     plateText: 'LIFETIME',
     palette: {
       goldLight: '#F6E8C3',
@@ -115,42 +115,42 @@ window.GBC_CERT_CONFIG = {
   // C. Bukti Eksekusi Trade (Web Proof 3:4)
   PNL: {
     emblemMode: 'auto',
-    emblemImage: 'theme/trophy-pnl.png',
+    emblemImage: 'trading-tools/theme/trophy-pnl.png',
     plateText: 'AUDITED'
   },
 
   // D. Sertifikat Target di Tab Command Intel · Trade Studio (5 Format)
   STUDIO: {
     emblemMode: 'auto',
-    emblemImage: 'theme/achievement.png',
+    emblemImage: 'trading-tools/theme/achievement.png',
     plateText: 'FUNDED'
   },
 
   // E. Kartu P/L Per Trade di Tab Command Intel · Trade Studio (1080x1744)
   STUDIO_CARD: {
     emblemMode: 'auto',
-    emblemImage: 'theme/trophy-pnl.png',
+    emblemImage: 'trading-tools/theme/trophy-pnl.png',
     plateText: 'VERIFIED'
   },
 
   // F. Kartu Hasil Backtest di Tab Backtest Lab (1200x675)
   BACKTEST: {
     emblemMode: 'auto',
-    emblemImage: 'theme/achievement.png',
+    emblemImage: 'trading-tools/theme/achievement.png',
     plateText: 'BACKTEST'
   },
 
   // G. Monthly PnL Recap Calendar PNG (Story 4:5, Square 1:1, Wide 4:3)
   RECAP: {
     emblemMode: 'auto',
-    emblemImage: 'theme/achievement.png',
+    emblemImage: 'trading-tools/theme/achievement.png',
     plateText: 'RECAP'
   },
 
   // H. Kartu PNG Trading Cost & ROI Tracker (persiapan tahap berikutnya)
   ROI: {
     emblemMode: 'auto',
-    emblemImage: 'theme/achievement.png',
+    emblemImage: 'trading-tools/theme/achievement.png',
     plateText: 'ROI AUDIT'
   }
 };

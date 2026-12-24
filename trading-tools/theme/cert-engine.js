@@ -15,7 +15,7 @@
 
   const FALLBACK_DEFAULT = {
     emblemMode: 'auto',
-    emblemImage: 'theme/achievement.png',
+    emblemImage: 'trading-tools/theme/achievement.png',
     emblemScale: 1.0,
     bgImage: '',
     bgImageOpacity: 0.16,
