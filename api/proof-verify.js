@@ -150,6 +150,15 @@ async function verifyCert(db, d) {
   if (!accountSnap || !accountSnapshotMatches(accountSnap.data() || {}, d)) {
     return { verified: false, reason: 'Akun atau snapshot balance/equity sertifikat tidak cocok dengan database.' };
   }
+  const history = await accountSnap.ref.collection('history').get();
+  const rows = history.docs.map(doc => doc.data() || {});
+  const wins = rows.filter(row => num(row.netProfit != null ? row.netProfit : row.profit) > 0).length;
+  const winRate = rows.length ? wins / rows.length * 100 : 0;
+  const expectedCount = num(d.count != null ? d.count : d.ct);
+  const expectedWinRate = num(d.winRate != null ? d.winRate : String(d.wr || '').replace('%', ''));
+  if (rows.length !== expectedCount || !closeEnough(winRate, expectedWinRate)) {
+    return { verified: false, reason: 'Jumlah trade atau win rate sertifikat tidak cocok dengan history database.' };
+  }
   const amount = d.payoutAmount != null ? d.payoutAmount : num(d.po && d.po.totalNum);
   const count = d.payoutCount != null ? d.payoutCount : num(d.po && d.po.count);
   if (amount > 0 && count > 0) {
@@ -159,20 +168,11 @@ async function verifyCert(db, d) {
     const tx = String(d.payoutTx || d.po && d.po.txHash || '').replace(/^0x/i, '').toLowerCase();
     const txMatches = !tx || matched.some(x => String(x.txHash || '').replace(/^0x/i, '').toLowerCase() === tx);
     if (matched.length === count && closeEnough(total, amount) && txMatches) {
-      return { verified: true, reason: 'Checksum URL, snapshot akun, dan payout registry cocok.', source: 'accounts/{accountId} + gbcPublic/payoutRegistry' };
+      return { verified: true, reason: 'Checksum URL, snapshot akun, history trade, dan payout registry cocok.', source: 'accounts/{accountId} + history + gbcPublic/payoutRegistry' };
     }
     return { verified: false, reason: 'Data payout sertifikat tidak cocok dengan payout registry.' };
   }
-  const history = await accountSnap.ref.collection('history').get();
-  const rows = history.docs.map(doc => doc.data() || {});
-  const wins = rows.filter(row => num(row.netProfit != null ? row.netProfit : row.profit) > 0).length;
-  const winRate = rows.length ? wins / rows.length * 100 : 0;
-  const expectedCount = num(d.count != null ? d.count : d.ct);
-  const expectedWinRate = num(d.winRate != null ? d.winRate : String(d.wr || '').replace('%', ''));
-  if (rows.length === expectedCount && closeEnough(winRate, expectedWinRate)) {
-    return { verified: true, reason: 'Checksum URL, snapshot akun, dan agregat trade history cocok.', source: 'accounts/{accountId} + accounts/{accountId}/history' };
-  }
-  return { verified: false, reason: 'Jumlah trade atau win rate sertifikat tidak cocok dengan history database.' };
+  return { verified: true, reason: 'Checksum URL, snapshot akun, dan agregat trade history cocok.', source: 'accounts/{accountId} + accounts/{accountId}/history' };
 }
 async function verifyLife(db, d) {
   const items = await getPayoutItems(db);
