@@ -45,13 +45,34 @@ function parseProof(rawUrl) {
     if (!checksumValid) return { checksumValid: false, type: '', data: null };
     try {
       const data = JSON.parse(decodeB64(legacyRaw));
-      return { checksumValid, type: String(data.t || '').toUpperCase(), data };
+      const type = String(data.t || '').toUpperCase();
+      if (type === 'PNL') return { checksumValid, type, data: {
+        id: data.id || data.ticket, login: data.login || data.lg, symbol: data.symbol || data.sy,
+        side: String(data.side || data.sd || '').toUpperCase(), volume: data.volume != null ? data.volume : data.vl,
+        net: data.net != null ? data.net : data.np, entry: data.entry != null ? data.entry : data.en,
+        exit: data.exit != null ? data.exit : data.ex
+      } };
+      if (type === 'CERT') return { checksumValid, type, data: {
+        login: data.login || data.lg, start: data.start != null ? data.start : data.sb,
+        equity: data.equity != null ? data.equity : data.eq, count: data.count != null ? data.count : data.ct,
+        winRate: data.winRate != null ? data.winRate : data.wr,
+        payoutAmount: data.payoutAmount != null ? data.payoutAmount : data.po && data.po.totalNum,
+        payoutCount: data.payoutCount != null ? data.payoutCount : data.po && data.po.count,
+        payoutTx: data.payoutTx || data.po && data.po.txHash
+      } };
+      if (type === 'LIFE') return { checksumValid, type, data: {
+        total: data.total != null ? data.total : data.life && data.life.totalNum,
+        count: data.count != null ? data.count : data.life && data.life.count,
+        firms: data.firms != null ? data.firms : data.life && data.life.firmCount,
+        accounts: data.accounts != null ? data.accounts : data.life && data.life.accountCount
+      } };
+      return { checksumValid, type, data };
     } catch (_) { return { checksumValid: false, type: '', data: null }; }
   }
   return { checksumValid: false, type: '', data: null };
 }
 const norm = v => String(v == null ? '' : v).trim().toLowerCase();
-const num = v => Number.isFinite(Number(v)) ? Number(v) : 0;
+const num = v => { const direct = Number(v); if (Number.isFinite(direct)) return direct; const cleaned = String(v == null ? '' : v).replace(/,/g, '').replace(/[^0-9.\\-]/g, ''); const parsed = Number(cleaned); return Number.isFinite(parsed) ? parsed : 0; };
 const closeEnough = (a, b) => Math.abs(num(a) - num(b)) <= Math.max(0.011, Math.abs(num(b)) * 0.00001);
 function accountLogin(data, id) {
   return norm(data.login || data.accountLogin || data.accountId || data.mt5Login || id);
