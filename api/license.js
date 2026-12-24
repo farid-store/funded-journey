@@ -289,6 +289,10 @@ async function activateLicense(req, res, body, services) {
     if (!snap.exists) fail('LICENSE KEY tidak ditemukan.', 404);
     const data = snap.data() || {};
     if (!activeLicense(data, now)) fail(data.status === 'paused' ? 'Lisensi sedang dijeda oleh admin.' : data.status === 'revoked' ? 'Lisensi sudah dicabut.' : 'Lisensi belum aktif atau sudah kedaluwarsa.', 403);
+    const assignedEmail = String(data.assignedEmail || '').trim().toLowerCase();
+    const accountEmail = String(user.email || '').trim().toLowerCase();
+    if (data.emailRestricted === true && assignedEmail && assignedEmail !== accountEmail) fail('LICENSE KEY ini terikat ke email ' + assignedEmail + '.', 403);
+    if (user.isAnonymous || !accountEmail || user.email_verified !== true) fail('Gunakan akun dengan email terverifikasi sebelum mengaktifkan lisensi.', 401);
     const activationSnap = await tx.get(activationRef);
     const uids = Array.isArray(data.activatedUids) ? data.activatedUids : [];
     if (!uids.includes(user.uid) && uids.length >= Math.max(1, Number(data.maxActivations) || 1)) {
@@ -325,7 +329,7 @@ async function activateLicense(req, res, body, services) {
   return { ok: true, license: { planId: licenseData.planId || 'full', planName: licenseData.planName || 'Full Access', expiresAt: licenseData.expiresAt || null, features } };
 }
 
-async function checkSession(req, res, services) {
+async function checkSession(req, res, services, requestedTool) {
   const { db, auth } = services;
 
   // Owner sessions are signed server-side and take priority over member license sessions.
@@ -346,6 +350,7 @@ async function checkSession(req, res, services) {
   }
 
   const user = await requireUser(req, auth);
+  if (user.isAnonymous || !user.email || user.email_verified !== true) fail('Login dengan akun yang emailnya sudah terverifikasi diperlukan.', 401);
   const payload = readSignedCookie(req, LICENSE_COOKIE, 'license');
   if (!payload || payload.uid !== user.uid || !payload.licenseId) {
     clearCookie(res, LICENSE_COOKIE);
@@ -359,9 +364,15 @@ async function checkSession(req, res, services) {
     return { ok: false, valid: false, error: 'LICENSE_INACTIVE' };
   }
   const data = licenseSnap.data() || {};
+  const assignedEmail = String(data.assignedEmail || '').trim().toLowerCase();
+  if (data.emailRestricted === true && assignedEmail && assignedEmail !== String(user.email || '').trim().toLowerCase()) {
+    clearCookie(res, LICENSE_COOKIE);
+    return { ok: false, valid: false, error: 'LICENSE_EMAIL_MISMATCH' };
+  }
   const allowed = Array.isArray(data.features) ? data.features : (settings.plans.find(p => p.id === data.planId)?.features || settings.features.map(f => f.id));
   const features = settings.features.filter(f => f.enabled && allowed.includes(f.id)).map(f => f.id);
-  await activationRef.set({ lastSeenAt: new Date().toISOString(), email: user.email || '' }, { merge: true });
+  const lastSeenAt = new Date().toISOString();
+  await activationRef.set({ lastSeenAt, email: user.email || '', lastTool: String(requestedTool || 'terminal').slice(0, 64), lastToolAt: lastSeenAt }, { merge: true });
   return {
     ok: true,
     valid: true,
@@ -401,7 +412,7 @@ async function createLicenses(body, services) {
     await db.collection(LICENSES).doc(hash).create({
       keyMask, planId, planName: plan.name, status: 'active',
       startsAt: now.toISOString(), expiresAt, maxActivations, activatedUids: [], activationCount: 0,
-      features: plan.features, note, assignedEmail,
+      features: plan.features, note, assignedEmail, emailRestricted: !!assignedEmail,
       createdAt: now.toISOString(), createdBy: 'owner', lastUsedAt: null, updatedAt: now.toISOString()
     });
     created.push({ key, keyMask, planId, planName: plan.name, expiresAt, maxActivations });
@@ -423,6 +434,7 @@ function safeLicense(data, id) {
     maxActivations: Number(data.maxActivations) || 1,
     activationCount: Array.isArray(data.activatedUids) ? data.activatedUids.length : 0,
     assignedEmail: data.assignedEmail || '',
+    emailRestricted: data.emailRestricted === true,
     note: data.note || '',
     createdAt: data.createdAt || '',
     lastUsedAt: data.lastUsedAt || ''
@@ -632,14 +644,15 @@ module.exports = async function handler(req, res) {
       await writeAudit(services.db, 'license.activate', result.license.planId, { planName: result.license.planName });
     } else if (action === 'session') {
       if (OWNER_KEY === '') fail('Konfigurasi lisensi belum lengkap.', 503);
-      result = await checkSession(req, res, services);
+      result = await checkSession(req, res, services, body.tool);
     } else if (action === 'release') {
       const user = await requireUser(req, services.auth);
       const payload = readSignedCookie(req, LICENSE_COOKIE, 'license');
       if (payload && payload.uid === user.uid && payload.licenseId) {
         const id = String(payload.licenseId);
-        await services.db.collection(LICENSES).doc(id).set({ activatedUids: admin.firestore.FieldValue.arrayRemove(user.uid), updatedAt: new Date().toISOString() }, { merge: true });
-        await services.db.collection(ACTIVATIONS).doc(id + '_' + user.uid).delete().catch(() => {});
+        const releasedAt = new Date().toISOString();
+        await services.db.collection(LICENSES).doc(id).set({ activatedUids: admin.firestore.FieldValue.arrayRemove(user.uid), updatedAt: releasedAt }, { merge: true });
+        await services.db.collection(ACTIVATIONS).doc(id + '_' + user.uid).set({ status: 'released', releasedAt, lastSeenAt: releasedAt }, { merge: true });
       }
       clearCookie(res, LICENSE_COOKIE);
       result = { ok: true };

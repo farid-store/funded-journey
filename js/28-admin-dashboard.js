@@ -61,7 +61,7 @@ function renderLicenses(){
   return '<tr><td><div class="ad-mono">'+esc(x.keyMask)+'</div><small class="ad-muted">'+esc(x.id.slice(0,12))+'…</small></td>'+
   '<td>'+esc(x.planName)+'<div class="ad-muted">'+esc(x.planId)+'</div></td><td><span class="ad-pill '+cls+'">'+esc(st)+'</span></td>'+
   '<td>'+Number(x.activationCount||0)+' / '+Number(x.maxActivations||1)+'</td><td>'+esc(date(x.expiresAt))+'</td>'+
-  '<td>'+esc(x.assignedEmail||'—')+'<div class="ad-muted">'+esc(x.note||'')+'</div></td><td><div class="ad-actions">'+
+  '<td>'+esc(x.emailRestricted&&x.assignedEmail?x.assignedEmail:'All accounts')+'<div class="ad-muted">'+esc(x.note||'')+'</div></td><td><div class="ad-actions">'+
   '<button class="ad-btn secondary" data-la="'+toggle+'" data-id="'+esc(x.id)+'">'+(toggle==='pause'?'PAUSE':'ACTIVATE')+'</button>'+
   '<button class="ad-btn secondary" data-la="extend" data-id="'+esc(x.id)+'">+30D</button>'+
   '<button class="ad-btn secondary" data-la="reset" data-id="'+esc(x.id)+'">RESET</button>'+
@@ -73,7 +73,7 @@ function renderMembers(){
  const rows=S.members.filter(x=>[x.uid,x.email,x.keyMask,x.planName,x.planId].join(' ').toLowerCase().includes(q));
  $('activationRows').innerHTML=rows.map(x=>'<tr><td><b>'+esc(x.email||'Anonymous user')+'</b><div class="ad-muted ad-mono">'+esc(x.uid)+'</div></td>'+
  '<td class="ad-mono">'+esc(x.keyMask||String(x.licenseId||'').slice(0,16))+'</td><td>'+esc(x.planName||x.planId||'—')+'</td>'+
- '<td>'+esc(date(x.activatedAt))+'</td><td>'+esc(date(x.lastSeenAt))+'</td><td><span class="ad-pill active">'+esc(x.status||'active')+'</span></td>'+
+ '<td>'+esc(date(x.activatedAt))+'</td><td>'+esc(date(x.lastSeenAt))+'<div class="ad-muted">Last tool: '+esc(x.lastTool||'—')+'</div></td><td><span class="ad-pill '+(x.status==='released'?'paused':'active')+'">'+esc(x.status||'active')+'</span></td>'+
  '<td><button class="ad-btn danger" data-mb="1" data-license="'+esc(x.licenseId)+'" data-uid="'+esc(x.uid)+'">RESET ACCESS</button></td></tr>').join('')||'<tr><td colspan="7" class="ad-empty">Belum ada aktivasi.</td></tr>';
 }
 function featureChecks(container,ids,attribute){

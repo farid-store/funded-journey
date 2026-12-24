@@ -322,11 +322,11 @@
             <div class="btx-grp btx-grp-sync" role="group" aria-label="Sinkronisasi akun dan cloud">
               <span class="btx-grp-lbl">Sync</span>
               <div class="btx-sync">
-                <button id="btCloudSave" class="btn ghost" type="button" title="Simpan backtest dan drawing ke Firestore">☁ Simpan<span class="cw"> Cloud</span></button><button id="btCloudRestore" class="btn ghost" type="button" title="Pulihkan sesi dari Firestore">↻ Pulihkan<span class="cw"> Cloud</span></button><button id="btCloudAuthToggle" class="btn ghost btx-sess" type="button" aria-expanded="false" aria-controls="btCloudAuthBox" title="Tampilkan / sembunyikan kolom sesi login"><span class="si">👤</span><span class="sl">Login</span><span class="caret">▾</span></button>
+                <button id="btCloudSave" class="btn ghost" type="button" title="Simpan backtest dan drawing ke akun yang sedang login">☁ Simpan<span class="cw"> Cloud</span></button><button id="btCloudRestore" class="btn ghost" type="button" title="Pulihkan sesi dari akun yang sedang login">↻ Pulihkan<span class="cw"> Cloud</span></button><span class="btx-sess" aria-label="Sesi akun bersama"><span class="si">●</span><span class="sl">Akun bersama</span></span>
               </div>
-              <span id="btCloudStatus" role="status" aria-live="polite">Cloud: menunggu login</span>
+              <span id="btCloudStatus" role="status" aria-live="polite">Cloud: menggunakan sesi akun Golden Break</span>
             </div>
-            <div id="btCloudAuthBox" hidden><span class="bt-auth-note">Login lintas perangkat: Google atau email/password. Jika memakai login anonim lama, hubungkan akun untuk mempertahankan UID/backup; bila akun sudah ada, backup anonim dapat disalin dengan konfirmasi.</span><input id="btCloudEmail" type="email" autocomplete="username" placeholder="Email" aria-label="Email akun Cloud"><input id="btCloudPassword" type="password" autocomplete="current-password" placeholder="Password (min. 6 karakter)" aria-label="Password akun Cloud"><button id="btCloudGoogle" class="btn ghost" type="button">G Login / Hubungkan</button><button id="btCloudEmailLink" class="btn ghost" type="button">Hubungkan / Daftar Email</button><button id="btCloudEmailLogin" class="btn ghost" type="button">Masuk Email</button></div>
+            
           </div>
           <div class="btx-quick">
             <button id="btQSell" class="btx-q sell" type="button"><small>SELL</small><b>—</b></button>

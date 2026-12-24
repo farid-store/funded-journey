@@ -9,80 +9,133 @@
     appId: '1:754781112163:web:cc9c398d8ad5e303b4f556',
     measurementId: 'G-WBLPS7B1VM'
   };
-
   function getAuth(){
-    if (!window.firebase || !firebase.auth || !firebase.initializeApp) throw new Error('Firebase Authentication belum tersedia.');
-    if (!firebase.apps || !firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    if(!window.firebase||!firebase.auth||!firebase.initializeApp)throw new Error('Firebase Authentication belum tersedia.');
+    if(!firebase.apps||!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
     return firebase.auth();
   }
-
-  let userPromise = null;
   function currentUser(){
-    const auth = getAuth();
-    if (auth.currentUser) return Promise.resolve(auth.currentUser);
-    if (userPromise) return userPromise;
-    userPromise = new Promise((resolve, reject) => {
-      let done = false, started = false, unsubscribe = function(){};
-      const finish = (err, user) => {
-        if (done) return;
-        done = true;
-        try { unsubscribe(); } catch (_) {}
-        userPromise = null;
-        err ? reject(err) : resolve(user);
-      };
-      unsubscribe = auth.onAuthStateChanged(user => {
-        if (user) return finish(null, user);
-        if (!started) {
-          started = true;
-          auth.signInAnonymously().catch(err => finish(new Error('Login sesi browser gagal: ' + (err.code || err.message))));
-        }
-      }, err => finish(err));
+    const auth=getAuth();
+    if(auth.currentUser)return Promise.resolve(auth.currentUser);
+    return new Promise((resolve,reject)=>{
+      let unsub=()=>{};
+      unsub=auth.onAuthStateChanged(user=>{try{unsub();}catch(_){}resolve(user||null);},err=>{try{unsub();}catch(_){}reject(err);});
     });
-    return userPromise;
   }
-
-  async function request(action, payload, needsUser){
-    const headers = { 'Content-Type': 'application/json' };
-    if (needsUser !== false) {
-      const user = await currentUser();
-      headers.Authorization = 'Bearer ' + await user.getIdToken();
+  async function signedInUser(){
+    const user=await currentUser();
+    if(!user||user.isAnonymous)throw new Error('Silakan login dengan Google atau email/password terlebih dahulu.');
+    if(user.emailVerified===false){
+      try{await user.sendEmailVerification();}catch(_){}
+      throw new Error('Email belum diverifikasi. Periksa inbox email, lalu login kembali setelah verifikasi.');
     }
-    const response = await fetch('/api/license', {
-      method: 'POST',
-      credentials: 'same-origin',
-      cache: 'no-store',
-      headers,
-      body: JSON.stringify(Object.assign({ action }, payload || {}))
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok || data.ok === false && data.error) {
-      const error = new Error(data.error || ('HTTP ' + response.status));
-      error.status = response.status;
-      throw error;
-    }
+    return user;
+  }
+  async function request(action,payload,needsUser){
+    const headers={'Content-Type':'application/json'};
+    if(needsUser!==false){const user=await signedInUser();headers.Authorization='Bearer '+await user.getIdToken(true);}
+    const response=await fetch('/api/license',{method:'POST',credentials:'same-origin',cache:'no-store',headers,body:JSON.stringify(Object.assign({action},payload||{}))});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||data.ok===false&&data.error){const error=new Error(data.error||('HTTP '+response.status));error.status=response.status;throw error;}
     return data;
   }
-
-  window.GBCLicense = {
-    verify: key => request('verify', { key }, true),
-    session: async () => {
-      // Probe the signed owner cookie first; a valid owner does not need a member Firebase token.
-      try {
-        const owner = await request('session', {}, false);
-        if (owner && owner.valid && owner.owner) return owner;
-      } catch (error) {
-        if (error.status !== 401) throw error;
+  async function readLocalBacktestSnapshot(){
+    try{return await new Promise(resolve=>{if(!window.indexedDB)return resolve(null);const req=indexedDB.open('ffx_bt',1);req.onerror=()=>resolve(null);req.onupgradeneeded=()=>{try{req.transaction.abort();}catch(_){}resolve(null);};req.onsuccess=()=>{const db=req.result;if(!db.objectStoreNames.contains('kv')){db.close();return resolve(null);}const q=db.transaction('kv','readonly').objectStore('kv').get('last');q.onsuccess=()=>{const v=q.result;db.close();resolve(v&&v.B?JSON.stringify(Object.assign({},v,{v:2,savedAt:Date.now()})):null);};q.onerror=()=>{db.close();resolve(null);};};});}catch(_){return null;}
+  }
+  async function prepareBacktestTransition(){
+    try{
+      if(window.__BT&&window.__BT.prepareAccountTransition)return await window.__BT.prepareAccountTransition();
+      const old=getAuth().currentUser;
+      const localRaw=await readLocalBacktestSnapshot();
+      if(!old||!old.isAnonymous){return localRaw?{sourceUid:null,raw:localRaw}:null;}
+      if(!firebase.firestore)return localRaw?{sourceUid:old.uid,raw:localRaw}:null;
+      const ref=firebase.firestore().collection('users').doc(old.uid).collection('backtestSnapshots').doc('latest');
+      const metaSnap=await ref.get();if(!metaSnap.exists)return {sourceUid:old.uid,raw:localRaw};
+      const meta=metaSnap.data()||{},chunks=await ref.collection('chunks').get();
+      const parts=chunks.docs.map(d=>d.data()).sort((a,b)=>Number(a.i)-Number(b.i));
+      if(parts.length!==Number(meta.chunkCount))throw new Error('Backup anonim belum lengkap; data sumber tetap dipertahankan.');
+      return {sourceUid:old.uid,raw:parts.map(x=>x.data||'').join(''),meta};
+    }catch(e){console.warn('Capture backtest before login',e);return null;}
+  }
+  async function finishBacktestTransition(snapshot){
+    try{
+      if(!snapshot)return;
+      if(window.__BT&&window.__BT.finishAccountTransition){await window.__BT.finishAccountTransition(snapshot);return;}
+      const user=getAuth().currentUser;if(!user||user.isAnonymous||!snapshot.raw||snapshot.sourceUid===user.uid||!firebase.firestore)return;
+      const db=firebase.firestore(),target=db.collection('users').doc(user.uid).collection('backtestSnapshots').doc('latest');
+      const existing=await target.get();if(existing.exists){console.info('Target backtest backup already exists; preserving both source and destination.');return;}
+      const raw=String(snapshot.raw),parsed=JSON.parse(raw),size=700000,parts=[];
+      for(let i=0;i<raw.length;i+=size)parts.push(raw.slice(i,i+size));
+      for(let i=0;i<parts.length;i+=5){const batch=db.batch();parts.slice(i,i+5).forEach((data,j)=>batch.set(target.collection('chunks').doc(String(i+j).padStart(5,'0')),{i:i+j,data}));await batch.commit();}
+      await target.set(Object.assign({},snapshot.meta||{},{v:2,name:parsed.name||'Backtest',savedAtMs:Date.now(),chunkCount:parts.length,bytes:raw.length,migratedFrom:snapshot.sourceUid}));
+    }catch(e){console.warn('Backtest migration after login',e);}
+  }
+  async function signInGoogle(){
+    const auth=getAuth(),provider=new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({prompt:'select_account'});
+    const old=auth.currentUser,transition=await prepareBacktestTransition();
+    try{
+      let user;
+      if(old&&old.isAnonymous){
+        try{user=(await old.linkWithPopup(provider)).user;}
+        catch(e){if(!['auth/credential-already-in-use','auth/account-exists-with-different-credential'].includes(e.code))throw e;user=(await auth.signInWithPopup(provider)).user;}
+      }else user=(await auth.signInWithPopup(provider)).user;
+      await finishBacktestTransition(transition);return user;
+    }catch(e){
+      if(e.code==='auth/popup-blocked'||e.code==='auth/cancelled-popup-request'){
+        try{if(transition)localStorage.setItem('gbc_auth_backtest_migration',JSON.stringify(transition));}catch(_){}
+        await auth.signInWithRedirect(provider);return null;
       }
-      // Standard members still require Firebase identity plus an active LICENSE KEY.
-      return request('session', {}, true);
+      throw e;
+    }
+  }
+  async function signInEmail(email,password){
+    const auth=getAuth(),old=auth.currentUser,transition=await prepareBacktestTransition();
+    let user;
+    if(old&&old.isAnonymous){
+      try{const cred=firebase.auth.EmailAuthProvider.credential(email,password);user=(await old.linkWithCredential(cred)).user;}
+      catch(e){if(!['auth/email-already-in-use','auth/credential-already-in-use'].includes(e.code))throw e;user=(await auth.signInWithEmailAndPassword(email,password)).user;}
+    }else user=(await auth.signInWithEmailAndPassword(email,password)).user;
+    await finishBacktestTransition(transition);return user;
+  }
+  async function registerEmail(email,password){
+    const auth=getAuth(),old=auth.currentUser,transition=await prepareBacktestTransition();
+    let user;
+    if(old&&old.isAnonymous){
+      try{const cred=firebase.auth.EmailAuthProvider.credential(email,password);user=(await old.linkWithCredential(cred)).user;}
+      catch(e){if(e.code!=='auth/email-already-in-use'&&e.code!=='auth/credential-already-in-use')throw e;user=(await auth.createUserWithEmailAndPassword(email,password)).user;}
+    }else user=(await auth.createUserWithEmailAndPassword(email,password)).user;
+    await finishBacktestTransition(transition);
+    await user.sendEmailVerification();return user;
+  }
+  function currentTool(){const s=document.querySelector('script[data-view]');return s&&s.dataset.view?s.dataset.view:(/terminal\.html$/.test(location.pathname)?'terminal':'trading-tools');}
+  try{
+    getAuth().getRedirectResult().then(async result=>{
+      if(!result||!result.user)return;
+      let pending=null;try{pending=JSON.parse(localStorage.getItem('gbc_auth_backtest_migration')||'null');}catch(_){}
+      if(pending){await finishBacktestTransition(pending);try{localStorage.removeItem('gbc_auth_backtest_migration');}catch(_){}}
+      window.dispatchEvent(new Event('gbc-auth-returned'));
+    }).catch(error=>{if(error&&error.code!=='auth/no-auth-event')console.warn('Firebase redirect sign-in',error);});
+  }catch(_){}
+  window.GBCLicense={
+    currentUser,
+    signInGoogle,
+    signInEmail,
+    registerEmail,
+    signOut:()=>getAuth().signOut(),
+    verify:key=>request('verify',{key},true),
+    session:async()=>{
+      try{const owner=await request('session',{tool:currentTool()},false);if(owner&&owner.valid&&owner.owner)return owner;}
+      catch(error){if(error.status!==401)throw error;}
+      return request('session',{tool:currentTool()},true);
     },
-    release: () => request('release', {}, true),
-    publicSettings: async () => {
-      const response = await fetch('/api/license?action=public%3Asettings', { credentials:'same-origin', cache:'no-store' });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'Tidak bisa memuat pengaturan publik.');
+    release:()=>request('release',{},true),
+    publicSettings:async()=>{
+      const response=await fetch('/api/license?action=public%3Asettings',{credentials:'same-origin',cache:'no-store'});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.error||'Tidak bisa memuat pengaturan publik.');
       return data;
     },
-    admin: (action, payload) => request(action, payload, false)
+    admin:(action,payload)=>request(action,payload,false)
   };
 })();
