@@ -9,80 +9,94 @@
     appId: '1:754781112163:web:cc9c398d8ad5e303b4f556',
     measurementId: 'G-WBLPS7B1VM'
   };
-
   function getAuth(){
-    if (!window.firebase || !firebase.auth || !firebase.initializeApp) throw new Error('Firebase Authentication belum tersedia.');
-    if (!firebase.apps || !firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    if(!window.firebase||!firebase.auth||!firebase.initializeApp)throw new Error('Firebase Authentication belum tersedia.');
+    if(!firebase.apps||!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
     return firebase.auth();
   }
-
-  let userPromise = null;
   function currentUser(){
-    const auth = getAuth();
-    if (auth.currentUser) return Promise.resolve(auth.currentUser);
-    if (userPromise) return userPromise;
-    userPromise = new Promise((resolve, reject) => {
-      let done = false, started = false, unsubscribe = function(){};
-      const finish = (err, user) => {
-        if (done) return;
-        done = true;
-        try { unsubscribe(); } catch (_) {}
-        userPromise = null;
-        err ? reject(err) : resolve(user);
-      };
-      unsubscribe = auth.onAuthStateChanged(user => {
-        if (user) return finish(null, user);
-        if (!started) {
-          started = true;
-          auth.signInAnonymously().catch(err => finish(new Error('Login sesi browser gagal: ' + (err.code || err.message))));
-        }
-      }, err => finish(err));
+    const auth=getAuth();
+    if(auth.currentUser)return Promise.resolve(auth.currentUser);
+    return new Promise((resolve,reject)=>{
+      let unsub=()=>{};
+      unsub=auth.onAuthStateChanged(user=>{try{unsub();}catch(_){}resolve(user||null);},err=>{try{unsub();}catch(_){}reject(err);});
     });
-    return userPromise;
   }
-
-  async function request(action, payload, needsUser){
-    const headers = { 'Content-Type': 'application/json' };
-    if (needsUser !== false) {
-      const user = await currentUser();
-      headers.Authorization = 'Bearer ' + await user.getIdToken();
+  async function signedInUser(){
+    const user=await currentUser();
+    if(!user||user.isAnonymous)throw new Error('Silakan login dengan Google atau email/password terlebih dahulu.');
+    if(user.emailVerified===false){
+      try{await user.sendEmailVerification();}catch(_){}
+      throw new Error('Email belum diverifikasi. Periksa inbox email, lalu login kembali setelah verifikasi.');
     }
-    const response = await fetch('/api/license', {
-      method: 'POST',
-      credentials: 'same-origin',
-      cache: 'no-store',
-      headers,
-      body: JSON.stringify(Object.assign({ action }, payload || {}))
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok || data.ok === false && data.error) {
-      const error = new Error(data.error || ('HTTP ' + response.status));
-      error.status = response.status;
-      throw error;
-    }
+    return user;
+  }
+  async function request(action,payload,needsUser){
+    const headers={'Content-Type':'application/json'};
+    if(needsUser!==false){const user=await signedInUser();headers.Authorization='Bearer '+await user.getIdToken(true);}
+    const response=await fetch('/api/license',{method:'POST',credentials:'same-origin',cache:'no-store',headers,body:JSON.stringify(Object.assign({action},payload||{}))});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||data.ok===false&&data.error){const error=new Error(data.error||('HTTP '+response.status));error.status=response.status;throw error;}
     return data;
   }
-
-  window.GBCLicense = {
-    verify: key => request('verify', { key }, true),
-    session: async () => {
-      // Probe the signed owner cookie first; a valid owner does not need a member Firebase token.
-      try {
-        const owner = await request('session', {}, false);
-        if (owner && owner.valid && owner.owner) return owner;
-      } catch (error) {
-        if (error.status !== 401) throw error;
+  async function signInGoogle(){
+    const auth=getAuth(),provider=new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({prompt:'select_account'});
+    const old=auth.currentUser;
+    try{
+      if(old&&old.isAnonymous){
+        try{return (await old.linkWithPopup(provider)).user;}
+        catch(e){if(!['auth/credential-already-in-use','auth/account-exists-with-different-credential'].includes(e.code))throw e;}
       }
-      // Standard members still require Firebase identity plus an active LICENSE KEY.
-      return request('session', {}, true);
+      return (await auth.signInWithPopup(provider)).user;
+    }catch(e){
+      if(e.code==='auth/popup-blocked'||e.code==='auth/cancelled-popup-request'){
+        await auth.signInWithRedirect(provider);return null;
+      }
+      throw e;
+    }
+  }
+  async function signInEmail(email,password){
+    const auth=getAuth(),old=auth.currentUser;
+    if(old&&old.isAnonymous){
+      try{
+        const cred=firebase.auth.EmailAuthProvider.credential(email,password);
+        return (await old.linkWithCredential(cred)).user;
+      }catch(e){if(!['auth/email-already-in-use','auth/credential-already-in-use'].includes(e.code))throw e;}
+    }
+    return (await auth.signInWithEmailAndPassword(email,password)).user;
+  }
+  async function registerEmail(email,password){
+    const auth=getAuth(),old=auth.currentUser;
+    let user;
+    if(old&&old.isAnonymous){
+      try{
+        const cred=firebase.auth.EmailAuthProvider.credential(email,password);
+        user=(await old.linkWithCredential(cred)).user;
+      }catch(e){if(e.code!=='auth/email-already-in-use'&&e.code!=='auth/credential-already-in-use')throw e;user=(await auth.createUserWithEmailAndPassword(email,password)).user;}
+    }else user=(await auth.createUserWithEmailAndPassword(email,password)).user;
+    await user.sendEmailVerification();
+    return user;
+  }
+  window.GBCLicense={
+    currentUser,
+    signInGoogle,
+    signInEmail,
+    registerEmail,
+    signOut:()=>getAuth().signOut(),
+    verify:key=>request('verify',{key},true),
+    session:async()=>{
+      try{const owner=await request('session',{},false);if(owner&&owner.valid&&owner.owner)return owner;}
+      catch(error){if(error.status!==401)throw error;}
+      return request('session',{},true);
     },
-    release: () => request('release', {}, true),
-    publicSettings: async () => {
-      const response = await fetch('/api/license?action=public%3Asettings', { credentials:'same-origin', cache:'no-store' });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'Tidak bisa memuat pengaturan publik.');
+    release:()=>request('release',{},true),
+    publicSettings:async()=>{
+      const response=await fetch('/api/license?action=public%3Asettings',{credentials:'same-origin',cache:'no-store'});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.error||'Tidak bisa memuat pengaturan publik.');
       return data;
     },
-    admin: (action, payload) => request(action, payload, false)
+    admin:(action,payload)=>request(action,payload,false)
   };
 })();
