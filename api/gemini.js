@@ -21,6 +21,8 @@ function normalizePart(part) {
   return out;
 }
 
+const hits = new Map();
+
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -28,6 +30,16 @@ module.exports = async function handler(req, res) {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Method not allowed. Gunakan POST.' });
   }
+
+  // Hanya terima panggilan dari situs sendiri, maksimal 20 permintaan/menit per IP.
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '');
+  let from = '';
+  try { from = new URL(req.headers.origin || req.headers.referer || '').host; } catch (_) {}
+  if (from !== host) return res.status(403).json({ error: { message: 'Akses ditolak.' } });
+  const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim(), now = Date.now();
+  const recent = (hits.get(ip) || []).filter(t => now - t < 60000);
+  if (recent.length >= 20) return res.status(429).json({ error: { message: 'Terlalu banyak permintaan. Coba 1 menit lagi.' } });
+  hits.set(ip, recent.concat(now));
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
