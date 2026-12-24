@@ -288,9 +288,6 @@ async function activateLicense(req, res, body, services) {
     const snap = await tx.get(licenseRef);
     if (!snap.exists) fail('LICENSE KEY tidak ditemukan.', 404);
     const data = snap.data() || {};
-    if (data.assignedEmail && String(data.assignedEmail).trim().toLowerCase() !== String(user.email || '').trim().toLowerCase()) {
-      fail('LICENSE KEY ini terikat ke email lain.', 403);
-    }
     if (!activeLicense(data, now)) fail(data.status === 'paused' ? 'Lisensi sedang dijeda oleh admin.' : data.status === 'revoked' ? 'Lisensi sudah dicabut.' : 'Lisensi belum aktif atau sudah kedaluwarsa.', 403);
     const activationSnap = await tx.get(activationRef);
     const uids = Array.isArray(data.activatedUids) ? data.activatedUids : [];
