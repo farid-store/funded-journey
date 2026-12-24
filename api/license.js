@@ -702,7 +702,8 @@ async function adminAction(req, res, body, services) {
         const batch = await services.auth.listUsers(1000, pageToken);
         for (const u of batch.users) {
           const lastLoginAt = u.metadata && u.metadata.lastSignInTime ? new Date(u.metadata.lastSignInTime).toISOString() : '';
-          if (!lastLoginAt) continue;
+          // Only backfill accounts with an email. Anonymous/no-email accounts are managed from existing registry rows.
+          if (!lastLoginAt || !String(u.email || '').trim()) continue;
           const old = merged.get(u.uid) || {};
           merged.set(u.uid, { ...old, id: u.uid, uid: u.uid, email: String(u.email || old.email || '').toLowerCase(), displayName: u.displayName || old.displayName || '', photoURL: u.photoURL || old.photoURL || '', providerIds: (u.providerData || []).map(p => p.providerId).filter(Boolean), emailVerified: !!u.emailVerified, createdAt: old.createdAt || (u.metadata.creationTime ? new Date(u.metadata.creationTime).toISOString() : ''), lastLoginAt: old.lastLoginAt || lastLoginAt, lastSeenAt: old.lastSeenAt || lastLoginAt, loginCount: Number(old.loginCount || 0) });
         }
@@ -713,6 +714,28 @@ async function adminAction(req, res, body, services) {
     const items = [...merged.values()].sort((a, b) => Date.parse(b.lastSeenAt || 0) - Date.parse(a.lastSeenAt || 0)).slice(0, 500);
     return { ok: true, items };
   }
+  if (action === 'admin:member-delete') {
+    const uid = String(body.uid || '').trim();
+    if (!uid || uid.length > 128 || uid.includes('/')) fail('UID member tidak valid.', 400);
+    const memberRef = db.collection(REGISTERED_MEMBERS).doc(uid);
+    const memberSnap = await memberRef.get();
+    const memberData = memberSnap.exists ? memberSnap.data() || {} : {};
+    const authUser = await services.auth.getUser(uid).catch(error => {
+      if (error && error.code === 'auth/user-not-found') return null;
+      throw error;
+    });
+    const email = String((authUser && authUser.email) || memberData.email || '').trim();
+    if (email) fail('Member dengan email tidak boleh dihapus melalui aksi ini.', 403);
+    let authDeleted = false;
+    if (authUser && !authUser.email && !authUser.phoneNumber && !(authUser.providerData || []).length) {
+      await services.auth.deleteUser(uid);
+      authDeleted = true;
+    }
+    if (memberSnap.exists) await memberRef.delete();
+    await writeAudit(db, 'member.delete-no-email', uid, { authDeleted, registryDeleted: memberSnap.exists });
+    return { ok: true, authDeleted, registryDeleted: memberSnap.exists };
+  }
+
   if (action === 'admin:members') {
     const snap = await db.collection(ACTIVATIONS).orderBy('lastSeenAt', 'desc').limit(250).get();
     return { ok: true, items: snap.docs.map(d => ({ id: d.id, ...d.data() })) };
@@ -871,7 +894,7 @@ module.exports = async function handler(req, res) {
 
     if (action === 'member:touch') {
       const user = await requireUser(req, services.auth);
-      if (user.isAnonymous || !user.uid) fail('Akun member tidak valid.', 401);
+      if (user.isAnonymous || !user.uid || !String(user.email || '').trim()) fail('Hanya akun dengan email yang dapat dicatat sebagai Registered Member.', 401);
       const now = new Date().toISOString(), ref = services.db.collection(REGISTERED_MEMBERS).doc(user.uid);
       const authRecord = await services.auth.getUser(user.uid).catch(() => null);
       const providers = authRecord && Array.isArray(authRecord.providerData) ? authRecord.providerData.map(p => p.providerId).filter(Boolean) : [String(user.firebase?.sign_in_provider || 'unknown')];
