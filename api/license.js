@@ -434,7 +434,7 @@ async function adminAction(req, res, body, services) {
   const action = body.action;
   if (action === 'admin:auth') {
     if (!OWNER_KEY) fail('PARTNERS_ADMIN_KEY belum dikonfigurasi di Vercel.', 503);
-    await enforceRateLimit(db, req, 'admin-auth', 6, 15 * 60 * 1000);
+    await enforceRateLimit(db, req, 'admin-auth', 20, 15 * 60 * 1000);
     if (!same(body.key, OWNER_KEY)) fail('Kunci admin salah.', 401);
     const exp = Math.floor(Date.now() / 1000) + ADMIN_MAX_SECONDS;
     setCookie(res, ADMIN_COOKIE, signPayload({ role: 'owner', exp }, 'admin'), ADMIN_MAX_SECONDS);
