@@ -225,8 +225,14 @@
         </div>
       </div>
 
-      <div class="section-head"><div><h2>Live Positions</h2><p>Posisi yang sedang berjalan</p></div><button class="btn ghost" data-jump="positions">Lihat semua</button></div>
+      <div class="section-head"><div><h2>Live Positions</h2><p>Posisi market yang sedang terbuka</p></div><button class="btn ghost" data-jump="positions">Lihat semua</button></div>
       <div class="card table-card"><div class="table-scroll"><table id="overviewPos"></table></div></div>
+
+      <div class="section-head" style="margin-top:18px"><div><h2>Pending Orders</h2><p>Limit / Stop orders yang menunggu eksekusi</p></div><button class="btn ghost" data-jump="orders">Lihat semua</button></div>
+      <div class="card table-card"><div class="table-scroll"><table id="overviewOrders"></table></div></div>
+
+      <div class="section-head" style="margin-top:18px"><div><h2>Trade History</h2><p>Transaksi tertutup tersimpan di Firestore · <b id="overviewHistoryCount">—</b></p></div><button class="btn ghost" data-jump="history">Lihat semua</button></div>
+      <div class="card table-card"><div class="table-scroll"><table id="overviewHistory"></table></div></div>
     </section>
 
     <section id="view-control" class="view">
