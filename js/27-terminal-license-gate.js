@@ -6,7 +6,7 @@
   const rootId='gbc-terminal-license-root';
   let checking=false,interval=null,authBusy=false;
   const style=document.createElement('style');
-  style.textContent="#"+rootId+"{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at 65% 0%,rgba(181,137,63,.13),transparent 40%),rgba(5,8,12,.98);color:#edf1f6;font-family:Inter,Arial,sans-serif;visibility:visible!important}"+
+  style.textContent="#"+rootId+"{position:fixed;inset:78px 0 0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at 65% 0%,rgba(181,137,63,.13),transparent 40%),rgba(5,8,12,.98);color:#edf1f6;font-family:Inter,Arial,sans-serif;visibility:visible!important}"+
     "#"+rootId+" *{box-sizing:border-box}#"+rootId+" .gbc-license-card{width:min(420px,100%);max-height:min(86dvh,560px);overflow-y:auto;padding:20px;border:1px solid rgba(217,182,111,.42);background:#0d1219;box-shadow:0 30px 100px rgba(0,0,0,.65)}"+
     "#"+rootId+" .gbc-license-kicker{color:#d9b66f;font:700 10px JetBrains Mono,monospace;letter-spacing:.18em}#"+rootId+" h2{font:600 24px Georgia,serif;margin:8px 0}#"+rootId+" p{font-size:12px;line-height:1.7;color:#99a5b2}"+
     "#"+rootId+" label{display:block;margin:16px 0 12px;color:#9ba5b3;font:10px JetBrains Mono,monospace;letter-spacing:.13em}#"+rootId+" input{display:block;width:100%;height:43px;margin-top:6px;padding:0 13px;background:#080d13;border:1px solid rgba(217,182,111,.25);color:#f4f0e6;font:13px JetBrains Mono,monospace}"+
@@ -14,6 +14,7 @@
     "#"+rootId+" .gbc-license-status{min-height:22px;margin-top:12px;font-size:11px;line-height:1.6;color:#d4b875}#"+rootId+" .gbc-license-status.error{color:#e58f84}#"+rootId+" .gbc-license-status.ok{color:#83d9a8}#"+rootId+" .gbc-license-foot{display:flex;justify-content:space-between;gap:12px;margin-top:18px;font-size:10px}#"+rootId+" a{color:#d9b66f;text-decoration:none}"+
     "#"+rootId+" .gbc-loader{width:34px;height:34px;margin:24px auto;border:2px solid rgba(217,182,111,.2);border-top-color:#d9b66f;border-radius:50%;animation:gbc-spin .8s linear infinite}@keyframes gbc-spin{to{transform:rotate(360deg)}}"+
     "#"+rootId+" .gbc-auth-switch{display:flex;gap:8px;margin:12px 0}#"+rootId+" .gbc-auth-switch button{flex:1;margin:0}#"+rootId+" .gbc-hidden{display:none!important}html.gbc-license-pending body>*:not(#"+rootId+"){visibility:hidden!important}";
+  style.textContent += "@media(max-width:900px){#"+rootId+"{top:66px!important}}";
   document.head.appendChild(style);
   function makeRoot(){
     let root=document.getElementById(rootId);if(root)return root;
