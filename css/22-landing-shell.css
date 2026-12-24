@@ -124,3 +124,8 @@ td,th{border-color:rgba(222,185,111,.12)!important}
  .gbc-mobile-nav .gbc-home{width:44px;height:44px;min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){.gbc-mobile-nav,.gbc-shell-cta{transition:none!important}}
+
+
+/* Keep the shared account header interactive while the license gate covers content */
+html.gbc-license-pending body>*:not(#gbc-terminal-license-root):not(.gbc-shell-header){visibility:hidden!important}
+html.gbc-license-pending .gbc-shell-header{position:relative;z-index:2147483001;visibility:visible!important;pointer-events:auto!important}
