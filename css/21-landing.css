@@ -43,3 +43,17 @@
 .gb-lock-mark{position:relative;border:0;width:48px;height:48px}
 .gb-lock-mark:before{content:"";position:absolute;left:15px;top:5px;width:18px;height:17px;border:2px solid var(--gb-gold);border-bottom:0;border-radius:12px 12px 0 0}
 .gb-lock-mark:after{content:"";position:absolute;left:9px;top:20px;width:30px;height:23px;border:1px solid rgba(217,182,111,.85);background:rgba(217,182,111,.10);box-shadow:inset 0 0 0 1px rgba(217,182,111,.08)}
+
+
+/* Compact license entry dialog: fit within short desktop and mobile viewports */
+.gb-modal{padding:12px;overflow-y:auto}
+.gb-modal-card{width:min(420px,100%);max-height:min(82dvh,590px);overflow-y:auto;padding:22px 24px}
+.gb-modal-card h2{font-size:24px;line-height:1.15;margin:7px 0}
+.gb-modal-card p{font-size:11px;line-height:1.5;margin:0 0 8px;max-width:52ch}
+.gb-field{margin:11px 0 9px}
+.gb-field input{height:44px;font-size:12px}
+.gb-modal-card .gb-btn{min-height:43px}
+.gb-request-link{margin:9px auto 0}
+.gb-form-status{min-height:16px;margin-top:7px;font-size:10px}
+@media(max-height:740px){.gb-modal-card{max-height:90dvh;padding:17px 20px}.gb-modal-card h2{font-size:22px}.gb-modal-card .gb-kicker{font-size:9px}.gb-field{margin:8px 0}.gb-field span{margin-bottom:5px}.gb-field input{height:41px}.gb-modal-card .gb-btn{min-height:40px}.gb-request-link{margin-top:6px}}
+@media(max-width:620px){.gb-modal{padding:10px;align-items:center}.gb-modal-card{max-height:88dvh;padding:19px 17px}.gb-modal-card h2{font-size:22px}.gb-modal-card p{font-size:10px}.gb-field{margin:9px 0}.gb-field input{height:43px}}
