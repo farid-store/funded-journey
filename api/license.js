@@ -443,6 +443,25 @@ function safeLicense(data, id) {
 }
 
 
+
+function encryptLicenseKey(value) {
+  if (!OWNER_KEY) fail('PARTNERS_ADMIN_KEY belum dikonfigurasi di Vercel.', 503);
+  const key = crypto.createHash('sha256').update(OWNER_KEY).digest();
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const encrypted = Buffer.concat([cipher.update(String(value), 'utf8'), cipher.final()]);
+  return [iv.toString('base64'), cipher.getAuthTag().toString('base64'), encrypted.toString('base64')].join('.');
+}
+
+function decryptLicenseKey(value) {
+  const parts = String(value || '').split('.');
+  if (parts.length !== 3 || !OWNER_KEY) fail('Data license key terenkripsi tidak valid.', 500);
+  const key = crypto.createHash('sha256').update(OWNER_KEY).digest();
+  const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(parts[0], 'base64'));
+  decipher.setAuthTag(Buffer.from(parts[1], 'base64'));
+  return Buffer.concat([decipher.update(Buffer.from(parts[2], 'base64')), decipher.final()]).toString('utf8');
+}
+
 function gmailBase64Url(value) {
   return Buffer.from(value).toString('base64').replace(/=/g, '').replace(/\\+/g, '-').replace(/\\//g, '_');
 }
@@ -514,9 +533,9 @@ async function approveAndSendLicense(requestId, services) {
     if (!requestSnap.exists) fail('Request lisensi tidak ditemukan.', 404);
     requestData = requestSnap.data() || {};
     if (requestData.status === 'rejected') fail('Request yang ditolak tidak dapat disetujui.');
-    if (requestData.licenseKey && requestData.licenseId) {
+    if ((requestData.licenseKeyEnc || requestData.licenseKey) && requestData.licenseId) {
       licenseData = {
-        licenseKey: requestData.licenseKey,
+        licenseKey: requestData.licenseKeyEnc ? decryptLicenseKey(requestData.licenseKeyEnc) : requestData.licenseKey,
         licenseId: requestData.licenseId,
         keyMask: requestData.keyMask,
         planId: requestData.planId,
@@ -547,7 +566,7 @@ async function approveAndSendLicense(requestId, services) {
     });
     licenseData = { licenseKey: key, licenseId: hash, keyMask, planId: plan.id, planName: plan.name, expiresAt, maxActivations: plan.maxActivations };
     tx.update(requestRef, {
-      status: 'approved', licenseKey: key, licenseId: hash, keyMask,
+      status: 'approved', licenseKeyEnc: encryptLicenseKey(key), licenseId: hash, keyMask,
       planId: plan.id, planName: plan.name, expiresAt,
       maxActivations: plan.maxActivations, emailStatus: 'sending',
       emailAttemptedAt: now.toISOString(), updatedAt: now.toISOString(), reviewedBy: 'owner'
@@ -555,7 +574,7 @@ async function approveAndSendLicense(requestId, services) {
   });
   requestData = (await requestRef.get()).data() || requestData;
   licenseData = Object.assign({}, licenseData || {}, {
-    licenseKey: requestData.licenseKey,
+    licenseKey: requestData.licenseKeyEnc ? decryptLicenseKey(requestData.licenseKeyEnc) : requestData.licenseKey,
     licenseId: requestData.licenseId,
     keyMask: requestData.keyMask,
     planId: requestData.planId,
@@ -610,7 +629,7 @@ async function adminAction(req, res, body, services) {
 
   if (action === 'admin:requests') {
     const snap = await db.collection(LICENSE_REQUESTS).orderBy('createdAt', 'desc').limit(300).get();
-    return { ok: true, items: snap.docs.map(d => ({ id: d.id, ...d.data() })) };
+    return { ok: true, items: snap.docs.map(d => { const data = d.data() || {}; return { id: d.id, ...data, licenseIssued: !!(data.licenseKeyEnc || data.licenseKey), licenseKey: undefined, licenseKeyEnc: undefined }; }) };
   }
 
   if (action === 'admin:request-update') {
