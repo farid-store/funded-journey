@@ -40,7 +40,7 @@
     return data;
   }
   async function readLocalBacktestSnapshot(){
-    try{return await new Promise(resolve=>{if(!window.indexedDB)return resolve(null);const req=indexedDB.open('ffx_bt',1);req.onerror=()=>resolve(null);req.onupgradeneeded=()=>{try{req.result.close();}catch(_){}resolve(null);};req.onsuccess=()=>{const db=req.result;if(!db.objectStoreNames.contains('kv')){db.close();return resolve(null);}const q=db.transaction('kv','readonly').objectStore('kv').get('last');q.onsuccess=()=>{const v=q.result;db.close();resolve(v&&v.B?JSON.stringify(Object.assign({},v,{v:2,savedAt:Date.now()})):null);};q.onerror=()=>{db.close();resolve(null);};};});}catch(_){return null;}
+    try{return await new Promise(resolve=>{if(!window.indexedDB)return resolve(null);const req=indexedDB.open('ffx_bt',1);req.onerror=()=>resolve(null);req.onupgradeneeded=()=>{try{req.transaction.abort();}catch(_){}resolve(null);};req.onsuccess=()=>{const db=req.result;if(!db.objectStoreNames.contains('kv')){db.close();return resolve(null);}const q=db.transaction('kv','readonly').objectStore('kv').get('last');q.onsuccess=()=>{const v=q.result;db.close();resolve(v&&v.B?JSON.stringify(Object.assign({},v,{v:2,savedAt:Date.now()})):null);};q.onerror=()=>{db.close();resolve(null);};};});}catch(_){return null;}
   }
   async function prepareBacktestTransition(){
     try{
