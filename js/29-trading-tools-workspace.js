@@ -50,7 +50,8 @@ function navigate(tool,view,writeHash=true){
 }
 function renderPageBar(tool,view){
  const bar=$('#gbcToolPageBar');if(!bar)return;
- if(!tool||tool.id==='account-dashboard'&&view==='overview'&&!location.hash){bar.hidden=true;return;}
+ if(!tool){bar.hidden=true;const hub=$('#gbcToolHub');if(hub)hub.hidden=false;return;}
+ const hub=$('#gbcToolHub');if(hub)hub.hidden=tool.id==='account-dashboard';
  bar.hidden=false;
  $('#gbcPageGroup').textContent=tool.g;
  $('#gbcPageTitle').textContent=tool.n;
@@ -61,7 +62,7 @@ function renderPageBar(tool,view){
  });
 }
 function routeFromHash(){
- const m=location.hash.match(/^#tool=([^&]+)/);if(!m){currentTool=null;const bar=$('#gbcToolPageBar');if(bar)bar.hidden=true;return false;}
+ const m=location.hash.match(/^#tool=([^&]+)/);if(!m){currentTool=null;const bar=$('#gbcToolPageBar');if(bar)bar.hidden=true;const hub=$('#gbcToolHub');if(hub)hub.hidden=false;return false;}
  let id='';try{id=decodeURIComponent(m[1]);}catch(e){return false;}
  const tool=TOOLS.find(t=>t.id===id);if(!tool)return false;
  navigate(tool,tool.p,false);return true;
@@ -104,7 +105,7 @@ function init(){
    nav.addEventListener('click',e=>{
      const tab=e.target.closest('.tab[data-view]');if(!tab)return;
      const view=tab.dataset.view;
-     if(view==='overview'){if(location.hash)history.pushState({},' ',location.pathname+location.search);currentTool=null;const bar=$('#gbcToolPageBar');if(bar)bar.hidden=true;return;}
+     if(view==='overview'){if(location.hash)history.pushState({},'',location.pathname+location.search);currentTool=null;const bar=$('#gbcToolPageBar');if(bar)bar.hidden=true;const hub=$('#gbcToolHub');if(hub)hub.hidden=false;return;}
      const tool=TOOLS.find(t=>t.r.some(r=>r[1]===view));
      if(tool){currentTool=tool;const hash='#tool='+encodeURIComponent(tool.id);if(location.hash!==hash)history.pushState({tool:tool.id},'',hash);requestAnimationFrame(()=>renderPageBar(tool,view));}
    });
