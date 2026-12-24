@@ -111,13 +111,6 @@ html,body{background:radial-gradient(ellipse at 78% 0%,rgba(174,132,55,.10),tran
 .gbc-directory-mode #view-overview>.gbc-tool-hub{display:block!important}
 .gbc-tool-mode #gbcToolHub{display:none!important}
 .gbc-tool-mode #gbcToolPageBar{display:block!important}
-.gbc-tool-mode #view-overview>.arena,
-.gbc-tool-mode #view-overview>#integrityCard,
-.gbc-tool-mode #view-overview>.section-head,
-.gbc-tool-mode #view-overview>.grid2,
-.gbc-tool-mode #view-overview>.card,
-.gbc-tool-mode #view-overview>.kpis,
-.gbc-tool-mode #view-overview>#questBoard{display:initial}
 .gbc-tool-hub{margin:0!important}
 .gbc-tool-card a{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 .gbc-tool-pagebar{margin:0 0 16px;padding:18px 20px;border:1px solid var(--gbw-line-strong);background:linear-gradient(120deg,rgba(217,182,111,.075),rgba(255,255,255,.012)),var(--gbw-panel-2)}
