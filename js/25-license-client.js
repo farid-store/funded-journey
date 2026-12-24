@@ -2,7 +2,7 @@
   'use strict';
   const FIREBASE_CONFIG = {
     apiKey: 'AIzaSyBgg7ej9CMfb3XbVJynMvZ80mwEzmOv2VA',
-    authDomain: 'funded-journey-nu.vercel.app',
+    authDomain: 'funded-journey.firebaseapp.com',
     projectId: 'funded-journey',
     storageBucket: 'funded-journey.firebasestorage.app',
     messagingSenderId: '754781112163',
