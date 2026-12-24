@@ -22,7 +22,7 @@ function section(name){
 function showLogin(){ $('adminLogin').hidden=false; $('adminShell').hidden=true; }
 async function enter(){ $('adminLogin').hidden=true; $('adminShell').hidden=false; await loadAll(); }
 async function boot(){
- try{await api('admin:stats');await enter();}
+ try{await api('admin:session');await enter();}
  catch(_){showLogin();}
 }
 async function login(){
@@ -30,11 +30,11 @@ async function login(){
  try{
   await api('admin:auth',{key:$('ownerKey').value});
   $('ownerKey').value='';
-  // Confirm that the browser accepted the HttpOnly owner cookie before navigating.
-  await api('admin:stats');
   s.textContent='Owner terverifikasi. Membuka dashboard…';
-  location.replace('/admin.html?owner=1');
- }catch(e){s.textContent=e.message;}
+  // Redirect immediately after the server issues the HttpOnly cookie.
+  // Session validation and dashboard data loading happen on the destination page.
+  location.replace('/admin.html?owner=1&t='+Date.now());
+ }catch(e){s.textContent=(e.message||'Verifikasi gagal.')+(e.status?' (HTTP '+e.status+')':'');}
  finally{b.disabled=false;b.textContent='AUTHENTICATE';}
 }
 async function loadAll(){
