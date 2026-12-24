@@ -383,6 +383,46 @@
     } catch(e){ return false; }
   }
 
+  // Embed portable verification metadata in PNG tEXt chunks. The website remains the authority:
+  // imported metadata is only a lookup hint; /api/proof-verify rechecks the original proof against Firestore.
+  function gbcPngCrc32(bytes){
+    let crc=0xffffffff;
+    for(let i=0;i<bytes.length;i++){crc^=bytes[i];for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}
+    return (crc^0xffffffff)>>>0;
+  }
+  function gbcPngChunk(type,data){
+    const enc=new TextEncoder(), t=enc.encode(type), out=new Uint8Array(12+data.length);
+    const view=new DataView(out.buffer);view.setUint32(0,data.length);
+    out.set(t,4);out.set(data,8);view.setUint32(8+data.length,gbcPngCrc32(out.subarray(4,8+data.length)));
+    return out;
+  }
+  async function gbcEmbedProofMetadata(blob){
+    const entries={
+      GBC_VERIFICATION_URL:location.href,
+      GBC_ISSUER:'Golden Break Capital',
+      GBC_FORMAT:'GBC-PROOF-METADATA-1',
+      GBC_PROOF_TYPE:certType,
+      GBC_PROOF_ID:String(data&&data.id||''),
+      GBC_CHECKSUM:String(sigShown||''),
+      GBC_DATABASE_STATUS:valid?'VERIFIED':'NOT VERIFIED',
+      GBC_PROOF_DATA:JSON.stringify(data||{})
+    };
+    const bytes=new Uint8Array(await blob.arrayBuffer());
+    const sig=[137,80,78,71,13,10,26,10];
+    if(bytes.length<20||!sig.every((v,i)=>bytes[i]===v))return blob;
+    const enc=new TextEncoder(), chunks=[];let offset=8;
+    while(offset+12<=bytes.length){
+      const len=new DataView(bytes.buffer,bytes.byteOffset+offset,4).getUint32(0);
+      const end=offset+12+len;if(end>bytes.length)break;
+      const type=new TextDecoder().decode(bytes.subarray(offset+4,offset+8));
+      if(type==='IEND')break;
+      chunks.push(bytes.slice(offset,end));offset=end;
+    }
+    const metadata=Object.entries(entries).map(([k,v])=>gbcPngChunk('tEXt',enc.encode(k+'\\0'+String(v))));
+    const iend=bytes.slice(offset);
+    return new Blob([bytes.slice(0,8),...chunks,...metadata,iend],{type:'image/png'});
+  }
+
   /* ===== HD 3:4 PNG EXPORTER (1200 x 1600) · Terhubung Penuh ke theme/cert-engine.js ===== */
   async function exportProofPng34(){
     try { if(document.fonts && document.fonts.ready) await document.fonts.ready; } catch(e){}
@@ -734,20 +774,20 @@
     const fname = `GBC-Proof-${String(data.id || 'Record').replace(/[^a-z0-9_-]/gi, '')}-3x4.png`;
     return new Promise(resolve => {
       if(cv.toBlob){
-        cv.toBlob(blob => {
-          if(!blob){ resolve(false); return; }
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url; a.download = fname;
-          document.body.appendChild(a); a.click(); a.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 4000);
-          resolve(true);
-        }, 'image/png');
+        cv.toBlob(async rawBlob => {
+          if(!rawBlob){ resolve(false); return; }
+          try{
+            const blob=await gbcEmbedProofMetadata(rawBlob);
+            const url=URL.createObjectURL(blob);
+            const a=document.createElement('a');a.href=url;a.download=fname;
+            document.body.appendChild(a);a.click();a.remove();
+            setTimeout(()=>URL.revokeObjectURL(url),5000);resolve(true);
+          }catch(err){console.warn('[GBC proof metadata]',err);resolve(false);}
+        },'image/png');
       } else {
-        const a = document.createElement('a');
-        a.href = cv.toDataURL('image/png'); a.download = fname;
-        document.body.appendChild(a); a.click(); a.remove();
-        resolve(true);
+        const a=document.createElement('a');
+        a.href=cv.toDataURL('image/png');a.download=fname;
+        document.body.appendChild(a);a.click();a.remove();resolve(true);
       }
     });
   }
