@@ -25,6 +25,7 @@
       <button class="active" data-tab="overview">Overview</button>
       <button data-tab="licenses">License Keys</button>
       <button data-tab="activations">Members & Activations</button>
+      <button data-tab="requests">License Requests</button>
       <button data-tab="plans">Plans</button>
       <button data-tab="features">Feature Access</button>
       <button data-tab="landing">Landing & Notice</button>
@@ -51,6 +52,10 @@
     <section class="ad-section" data-section="activations">
       <div class="ad-toolbar"><div><button class="ad-btn secondary" id="refreshActivations">REFRESH ACTIVATIONS</button></div><input id="activationSearch" placeholder="Cari UID, email, key, plan…"></div>
       <div class="ad-table-wrap"><table><thead><tr><th>MEMBER / UID</th><th>LICENSE</th><th>PLAN</th><th>ACTIVATED</th><th>LAST SEEN</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody id="activationRows"><tr><td colspan="7" class="ad-empty">Memuat aktivasi…</td></tr></tbody></table></div>
+    </section>
+    <section class="ad-section" data-section="requests">
+      <div class="ad-toolbar"><div><button class="ad-btn secondary" id="refreshRequests">REFRESH REQUESTS</button></div><input id="requestSearch" placeholder="Cari nama, email, broker, UID…"></div>
+      <div class="ad-table-wrap"><table><thead><tr><th>MEMBER / EMAIL</th><th>BROKER / PROPFIRM</th><th>ACCOUNT ID</th><th>SUBMITTED</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody id="requestRows"><tr><td colspan="6" class="ad-empty">Memuat request…</td></tr></tbody></table></div>
     </section>
     <section class="ad-section" data-section="plans">
       <div class="ad-card"><h2>Plan Manager</h2><p class="ad-muted">Paket menentukan masa berlaku default, batas aktivasi, dan fitur yang disertakan pada LICENSE KEY baru.</p><div class="ad-plan-grid" id="planCards"></div></div>
