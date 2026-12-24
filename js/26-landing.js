@@ -21,7 +21,12 @@
   async function loginGoogle(intent='license-request'){
     try{
       sessionStorage.setItem('gbc_after_google_login',intent);
-      await window.GBCLicense.signInGoogle();
+      const user=await window.GBCLicense.signInGoogle();
+      if(!user)return; // mode redirect: halaman akan dimuat ulang
+      sessionStorage.removeItem('gbc_after_google_login');
+      await refreshOverviewGate();
+      if(intent==='license-request'){requestForm.hidden=false;await populateRequestEmail();}
+      else open();
     }catch(e){alert(e.message||'Login Google gagal.');}
   }
   async function handleHeaderAccess(){
