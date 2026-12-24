@@ -53,6 +53,7 @@
       const result=await window.GBCLicense.requestLicense({
         fullName:$('requestFullName').value.trim(),
         broker:$('requestBroker').value.trim(),
+        whatsappNumber:$('requestWhatsapp').value.trim(),
         accountId:$('requestAccountId').value.trim()
       });
       out.className='gb-form-status ok';
