@@ -161,4 +161,65 @@
     },
     admin:(action,payload)=>request(action,payload,false)
   };
+
+  // Shared account identity for the landing page, terminal, and every tool page.
+  function initAccountHeader(){
+    const header=document.querySelector('.gbc-shell-header');
+    if(!header||header.querySelector('.gbc-account-menu'))return;
+    const oldCta=header.querySelector('.gbc-shell-cta');
+    if(oldCta)oldCta.classList.add('gbc-shell-cta-replaced');
+    const wrap=document.createElement('div');
+    wrap.className='gbc-account-menu';
+    wrap.innerHTML='<button class="gbc-account-trigger" id="gbcAccountTrigger" type="button" aria-haspopup="true" aria-expanded="false"><span class="gbc-account-avatar" id="gbcAccountAvatar">G</span><span class="gbc-account-copy"><strong id="gbcAccountName">LOGIN</strong><small id="gbcAccountEmail">Masuk ke akun Golden Break</small></span><span class="gbc-account-chevron" aria-hidden="true">⌄</span></button><div class="gbc-account-dropdown" id="gbcAccountDropdown" hidden><div class="gbc-account-state" id="gbcAccountState">ACCOUNT</div><button type="button" data-gbc-account-action="license">MASUKKAN LICENSE <span>↗</span></button><button type="button" class="gbc-account-logout" data-gbc-account-action="logout">KELUAR</button></div></div>';
+    header.appendChild(wrap);
+    const trigger=wrap.querySelector('#gbcAccountTrigger'),dropdown=wrap.querySelector('#gbcAccountDropdown');
+    let activeUid=null,licenseCheck=0;
+    const close=()=>{dropdown.hidden=true;trigger.setAttribute('aria-expanded','false');wrap.classList.remove('is-open');};
+    const initials=user=>String(user.displayName||user.email||'G').trim().split(/[\\s@._-]+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'G';
+    function render(user){
+      activeUid=user&& !user.isAnonymous ? user.uid : null;
+      const avatar=wrap.querySelector('#gbcAccountAvatar'),name=wrap.querySelector('#gbcAccountName'),email=wrap.querySelector('#gbcAccountEmail'),state=wrap.querySelector('#gbcAccountState');
+      avatar.replaceChildren();
+      if(activeUid){
+        const label=user.displayName||String(user.email||'').split('@')[0]||'Account';
+        name.textContent=label;email.textContent=user.email||'Email tidak tersedia';
+        if(user.photoURL){const img=document.createElement('img');img.alt='';img.referrerPolicy='no-referrer';img.src=user.photoURL;img.onerror=()=>{img.remove();avatar.textContent=initials(user);};avatar.appendChild(img);}else avatar.textContent=initials(user);
+        state.textContent='MEMERIKSA AKSES LISENSI…';
+      }else{
+        name.textContent='LOGIN';email.textContent='Masuk ke akun Golden Break';avatar.textContent='G';state.textContent='BELUM LOGIN';
+      }
+      close();
+      if(!activeUid)return;
+      const check=++licenseCheck;
+      window.GBCLicense.session().then(result=>{
+        if(check!==licenseCheck||activeUid!==user.uid)return;
+        state.textContent=result&&result.valid?'LICENSE AKTIF':'LOGIN BERHASIL · BELUM ADA LICENSE';
+      }).catch(()=>{
+        if(check===licenseCheck&&activeUid===user.uid)state.textContent='LOGIN BERHASIL · BELUM ADA LICENSE';
+      });
+    }
+    trigger.addEventListener('click',async()=>{
+      if(!activeUid){try{await window.GBCLicense.signInGoogle();}catch(e){console.warn('Google sign-in',e);alert(e.message||'Login Google gagal.');}return;}
+      const opening=dropdown.hidden;dropdown.hidden=!opening;trigger.setAttribute('aria-expanded',String(opening));wrap.classList.toggle('is-open',opening);
+    });
+    dropdown.addEventListener('click',async e=>{
+      const button=e.target.closest('[data-gbc-account-action]');if(!button)return;
+      const action=button.dataset.gbcAccountAction;close();
+      if(action==='license'){
+        if(typeof window.GBCOpenLicenseEntry==='function'){window.GBCOpenLicenseEntry();return;}
+        location.href='/?license=1';return;
+      }
+      if(action==='logout'){
+        button.disabled=true;
+        try{await window.GBCLicense.signOut();location.href='/';}
+        catch(err){button.disabled=false;alert(err.message||'Tidak dapat keluar dari akun.');}
+      }
+    });
+    document.addEventListener('click',e=>{if(!wrap.contains(e.target))close();});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+    try{getAuth().onAuthStateChanged(user=>render(user));}catch(e){render(null);}
+    window.addEventListener('gbc-auth-returned',()=>currentUser().then(render).catch(()=>render(null)));
+    window.addEventListener('gbc-member-synced',()=>currentUser().then(render).catch(()=>{}));
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initAccountHeader,{once:true});else initAccountHeader();
 })();
