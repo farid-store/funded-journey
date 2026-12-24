@@ -129,3 +129,110 @@ td,th{border-color:rgba(222,185,111,.12)!important}
 /* Keep the shared account header interactive while the license gate covers content */
 html.gbc-license-pending body>*:not(#gbc-terminal-license-root):not(.gbc-shell-header){visibility:hidden!important}
 html.gbc-license-pending .gbc-shell-header{position:relative;z-index:2147483001;visibility:visible!important;pointer-events:auto!important}
+
+
+/* ==========================================================================
+   GBC PROFESSIONAL PASS — shared shell, terminal overview and stable loading
+   Presentation-only. Keeps existing IDs, data bindings and application logic.
+   ========================================================================== */
+.gbc-shell-header{
+  min-height:76px;
+  margin-bottom:22px;
+  border-bottom-color:rgba(217,182,111,.22);
+}
+.gbc-shell-brand{font-size:10px;letter-spacing:.14em}
+.gbc-shell-mark{width:30px;height:30px}
+.gbc-shell-links{gap:clamp(14px,2vw,26px)}
+.gbc-shell-links a{
+  position:relative;padding:10px 0;
+  color:#9da7b4;font-size:9px;letter-spacing:.11em;
+  transition:color .18s ease;
+}
+.gbc-shell-links a:hover{color:#f1e4c8}
+.gbc-shell-links a:focus-visible,.gbc-shell-cta:focus-visible,
+.gbc-account-trigger:focus-visible{outline:2px solid var(--gb-gold);outline-offset:3px}
+.gbc-shell-cta{
+  min-height:40px;padding:0 16px;
+  border-color:rgba(217,182,111,.52);
+  background:rgba(217,182,111,.10);
+  color:#e5c987;font-size:9px;letter-spacing:.12em;
+  transition:background .18s ease,border-color .18s ease;
+}
+.gbc-shell-cta:hover{background:rgba(217,182,111,.18);border-color:#d9b66f}
+.gbc-account-trigger{border-color:rgba(217,182,111,.28);background:rgba(255,255,255,.018)}
+.gbc-account-copy strong{font-size:10px}
+.gbc-account-dropdown{border-color:rgba(217,182,111,.3)}
+.gbc-account-dropdown button{font-size:9px}
+.gbc-shell-header + .hud{margin-top:0}
+
+/* Calm, readable terminal hierarchy */
+.hud{gap:12px!important;margin-bottom:14px!important}
+.hud .brand,.hud .ticker,.hud .res,.hud .top-actions{
+  box-shadow:0 12px 34px rgba(0,0,0,.18)!important;
+}
+.hud .ticker{min-height:112px}
+.hud .res{gap:8px!important}
+.hud .rchip{
+  min-width:0;border:1px solid rgba(217,182,111,.12)!important;
+  background:rgba(255,255,255,.018)!important;
+}
+.hud .rchip label{
+  color:#9da7b4!important;font-size:9px!important;
+  letter-spacing:.1em;text-transform:uppercase;
+}
+.hud .rchip b{font-variant-numeric:tabular-nums;letter-spacing:-.025em}
+.hud .top-actions{
+  align-items:center;gap:8px!important;
+  border:1px solid rgba(217,182,111,.16)!important;
+}
+.hud .top-actions .btn{
+  min-height:36px;padding:0 11px;font-size:9px;
+  border-color:rgba(217,182,111,.18);
+}
+.hud .top-actions .sel{min-height:38px;min-width:min(240px,100%)}
+#eaStrip,#accountStrip{
+  gap:7px!important;padding:10px 12px!important;
+  border:1px solid rgba(217,182,111,.14)!important;
+  background:rgba(16,21,29,.78)!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.12)!important;
+}
+#eaStrip .pill2,#accountStrip>span{
+  min-height:30px!important;padding:5px 10px!important;
+  border-radius:2px!important;
+  border-color:rgba(217,182,111,.12)!important;
+  background:rgba(255,255,255,.018)!important;
+}
+#accountStrip>span{font-size:10px!important;color:#9da7b4!important}
+#accountStrip>span b{color:#e6eaf0!important;font-variant-numeric:tabular-nums}
+#diagBanner:empty,#alertsBox:empty{display:none!important}
+#alertsBox:not(:empty){margin:10px 0 14px}
+.alerts{border-color:rgba(217,164,78,.28)!important}
+.tt-bar{margin-top:14px!important}
+.tt-bar>a,.tt-menu>summary{transition:background .18s ease,border-color .18s ease}
+.tt-directory-card{box-shadow:0 10px 28px rgba(0,0,0,.12)!important}
+.tt-directory-card:hover{transform:translateY(-1px)!important}
+
+/* Avoid artificial flashes and motion-heavy transitions during navigation. */
+html{scroll-behavior:auto}
+body,.app,.gbc-shell-header,.hud,.gpanel,.card,.panel{
+  animation:none!important;
+}
+.gbc-shell-header,.gbc-shell-header *{
+  animation:none!important;
+}
+@media(max-width:900px){
+  .gbc-shell-header{min-height:64px;margin-bottom:12px}
+  .gbc-shell-brand{font-size:9px}
+  .gbc-shell-cta{min-height:36px}
+  .hud{gap:10px!important}
+  .hud .ticker{min-height:96px}
+}
+@media(max-width:560px){
+  .gbc-shell-header{width:calc(100% - 24px);gap:8px}
+  .gbc-shell-mark{width:27px;height:27px}
+  .gbc-shell-cta{padding:0 10px;font-size:7px}
+  .gbc-account-trigger{border-color:rgba(217,182,111,.4)}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
