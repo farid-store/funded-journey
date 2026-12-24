@@ -75,8 +75,8 @@ function renderRequests(){
   const st=x.status||'pending';
   return '<tr><td><b>'+esc(x.fullName||'—')+'</b><div class="ad-muted">'+esc(x.email||'—')+'</div><small class="ad-muted ad-mono">'+esc(x.uid||'')+'</small></td>'+
   '<td>'+esc(x.broker||'—')+'</td><td class="ad-mono">'+esc(x.accountId||'—')+'</td><td>'+esc(date(x.createdAt))+'</td>'+
-  '<td><span class="ad-pill '+(st==='approved'?'active':st==='rejected'?'revoked':'paused')+'">'+esc(st)+'</span></td>'+
-  '<td><div class="ad-actions"><button class="ad-btn secondary" data-rq="reviewing" data-id="'+esc(x.id)+'">REVIEW</button><button class="ad-btn" data-rq="approved" data-id="'+esc(x.id)+'">APPROVE</button><button class="ad-btn danger" data-rq="rejected" data-id="'+esc(x.id)+'">REJECT</button></div></td></tr>';
+  '<td><span class="ad-pill '+(x.emailStatus==='sent'?'active':x.emailStatus==='failed'?'revoked':st==='approved'?'paused':st==='rejected'?'revoked':'paused')+'">'+esc(st)+(x.emailStatus?' · EMAIL '+esc(x.emailStatus.toUpperCase()):'')+'</span>'+(x.emailSentAt?'<div class="ad-muted">'+esc(date(x.emailSentAt))+'</div>':'')+(x.emailError?'<div class="ad-muted">'+esc(x.emailError)+'</div>':'')+'</td>'+
+  '<td><div class="ad-actions">'+(x.licenseKey?'<button class="ad-btn" data-rq="resend" data-id="'+esc(x.id)+'">RESEND EMAIL</button>':st!=='rejected'?'<button class="ad-btn" data-rq="approve-send" data-id="'+esc(x.id)+'">APPROVE &amp; SEND LICENSE</button>':'')+'<button class="ad-btn secondary" data-rq="reviewing" data-id="'+esc(x.id)+'">REVIEW</button>'+(st!=='approved'&&!x.licenseKey?'<button class="ad-btn danger" data-rq="rejected" data-id="'+esc(x.id)+'">REJECT</button>':'')+'</div></td></tr>';
  }).join('')||'<tr><td colspan="6" class="ad-empty">Belum ada request lisensi.</td></tr>';
 }
 function renderMembers(){
@@ -130,7 +130,7 @@ $('adminLogout').addEventListener('click',async()=>{try{await api('admin:logout'
 $('createLicenseOpen').addEventListener('click',()=>{$('createdKeys').hidden=true;$('createLicenseForm').reset();$('createLicenseMessage').textContent='';$('createCount').value=1;renderPlans();$('createLicenseModal').classList.add('open');});
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>closeModal(b.dataset.close)));
 $('createLicenseModal').addEventListener('click',e=>{if(e.target.id==='createLicenseModal')closeModal('createLicenseModal');});
-$('requestRows').addEventListener('click',async e=>{const b=e.target.closest('[data-rq]');if(!b)return;const status=b.dataset.rq;if(status==='rejected'&&!confirm('Tolak request lisensi ini?'))return;b.disabled=true;try{await api('admin:request-update',{id:b.dataset.id,status});await loadAll();}catch(x){$('globalMessage').textContent=x.message;}finally{b.disabled=false;}});
+$('requestRows').addEventListener('click',async e=>{const b=e.target.closest('[data-rq]');if(!b)return;const action=b.dataset.rq;if(action==='rejected'&&!confirm('Tolak request lisensi ini?'))return;if(action==='approve-send'&&!confirm('Setujui request, terbitkan satu license key, lalu kirim ke email pemohon?'))return;if(action==='resend'&&!confirm('Kirim ulang email dengan license key yang sama?'))return;b.disabled=true;const label=b.textContent;b.textContent='PROCESSING…';try{if(action==='approve-send')await api('admin:request-approve-send',{id:b.dataset.id});else if(action==='resend')await api('admin:request-resend',{id:b.dataset.id});else await api('admin:request-update',{id:b.dataset.id,status:action});await loadAll();}catch(x){$('globalMessage').textContent=x.message;await loadAll();}finally{b.disabled=false;b.textContent=label;}});
 $('requestSearch').addEventListener('input',renderRequests);
 $('refreshRequests').addEventListener('click',loadAll);
 $('licenseSearch').addEventListener('input',renderLicenses);$('licenseFilter').addEventListener('change',renderLicenses);$('activationSearch').addEventListener('input',renderMembers);
