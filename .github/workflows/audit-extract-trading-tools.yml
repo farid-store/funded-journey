@@ -1,4 +1,4 @@
-name: Audit and extract Trading Tools ZIP
+name: Audit Trading Tools ZIP against main
 on:
   push:
     branches:
@@ -8,20 +8,47 @@ on:
 permissions:
   contents: read
 jobs:
-  extract:
+  audit:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Extract archive
+        with:
+          path: zip-source
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main-source
+      - name: Extract and compare
         run: |
-          test -f "trading-tools (1).zip"
-          mkdir -p /tmp/trading-tools-audit
-          unzip -oq "trading-tools (1).zip" -d /tmp/trading-tools-audit
-          echo "Archive contents:"
-          find /tmp/trading-tools-audit -type f | sort
-          test "$(find /tmp/trading-tools-audit -type f | wc -l)" -gt 0
+          python - <<'PY'
+          import re, hashlib, zipfile
+          from pathlib import Path
+          archive=Path('zip-source/trading-tools (1).zip')
+          out=Path('/tmp/zip-extracted'); out.mkdir()
+          with zipfile.ZipFile(archive) as z: z.extractall(out)
+          main=Path('main-source/trading-tools')
+          report=['ZIP vs MAIN — Trading Tools audit',f'ZIP bytes: {archive.stat().st_size}']
+          files=sorted(p for p in out.rglob('*') if p.is_file())
+          report.append(f'ZIP file count: {len(files)}')
+          for p in files:
+              rel=p.relative_to(out); q=main/rel; b=p.read_bytes()
+              sha=hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest()
+              if q.exists():
+                  mb=q.read_bytes(); ms=hashlib.sha1(b'blob '+str(len(mb)).encode()+b'\\0'+mb).hexdigest()
+                  report.append(f'{"IDENTICAL" if sha==ms else "DIFFERENT"} {rel} | ZIP {len(b)} {sha} | MAIN {len(mb)} {ms}')
+              else: report.append(f'NEW_IN_ZIP {rel} | {len(b)} {sha}')
+          report.append('--- Link and asset checks ---')
+          for p in sorted(out.glob('tool-*.html'))+[out/'trading-tools.html']:
+              s=p.read_text(errors='ignore')
+              dash=re.findall(r'<a[^>]*class=["\\']tt-dash["\\'][^>]*href=["\\']([^"\\']+)',s)
+              report.append(f'{p.name}: dashboard_link={dash or "MISSING"}; tt_bar={s.count("class=\\"tt-bar\\"")}; license_gate={"27-terminal-license-gate.js" in s}')
+              for ref in re.findall(r'(?:src|href)=["\\']([^"\\']+)["\\']',s):
+                  if ref.startswith(('http:','https:','data:','#','mailto:','javascript:')): continue
+                  if not (p.parent/ref.split('?')[0]).exists(): report.append(f'  MISSING_ASSET {p.name} -> {ref}')
+          Path('/tmp/audit-report.txt').write_text('\\n'.join(report))
+          print('\\n'.join(report))
+          PY
       - uses: actions/upload-artifact@v4
         with:
-          name: trading-tools-1-extracted
-          path: /tmp/trading-tools-audit/
-          if-no-files-found: error
+          name: trading-tools-zip-audit-report
+          path: /tmp/audit-report.txt
