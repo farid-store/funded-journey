@@ -442,6 +442,141 @@ function safeLicense(data, id) {
   };
 }
 
+
+function gmailBase64Url(value) {
+  return Buffer.from(value).toString('base64').replace(/=/g, '').replace(/\\+/g, '-').replace(/\\//g, '_');
+}
+
+async function sendLicenseEmail(requestData, licenseData) {
+  const clientId = String(process.env.GMAIL_CLIENT_ID || '').trim();
+  const clientSecret = String(process.env.GMAIL_CLIENT_SECRET || '').trim();
+  const refreshToken = String(process.env.GMAIL_REFRESH_TOKEN || '').trim();
+  const sender = String(process.env.GMAIL_SENDER_EMAIL || 'farid04siddiq@gmail.com').trim().toLowerCase();
+  if (!clientId || !clientSecret || !refreshToken) {
+    fail('Gmail API belum dikonfigurasi. Isi GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, dan GMAIL_REFRESH_TOKEN di Vercel.', 503);
+  }
+  const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id: clientId,
+      client_secret: clientSecret,
+      refresh_token: refreshToken,
+      grant_type: 'refresh_token'
+    }).toString()
+  });
+  const tokenData = await tokenResponse.json().catch(() => ({}));
+  if (!tokenResponse.ok || !tokenData.access_token) {
+    console.error('[gbc-gmail-token]', tokenData.error || tokenResponse.status);
+    fail('Autorisasi Gmail gagal. Periksa OAuth client dan refresh token.', 502);
+  }
+  const recipient = String(requestData.email || '').trim().toLowerCase();
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(recipient)) fail('Email penerima request tidak valid.', 400);
+  const expiry = licenseData.expiresAt
+    ? new Date(licenseData.expiresAt).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })
+    : 'Tidak terbatas';
+  const key = String(licenseData.licenseKey || '');
+  const name = cleanText(requestData.fullName, 100, 'Trader');
+  const broker = cleanText(requestData.broker, 100, '—');
+  const escapeHtml = value => String(value || '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const html = `<!doctype html><html><body style="margin:0;padding:32px 12px;background:#080b10;font-family:Arial,sans-serif;color:#e9edf2"><div style="max-width:600px;margin:0 auto;background:#10151d;border:1px solid #303846;border-radius:14px;overflow:hidden"><div style="padding:28px 32px;border-bottom:1px solid #303846"><div style="font-size:12px;letter-spacing:3px;color:#c8a96b;font-weight:bold">GOLDEN BREAK CAPITAL</div><div style="font-size:11px;letter-spacing:2px;color:#8490a0;margin-top:8px">TRADING INTELLIGENCE</div></div><div style="padding:32px"><div style="font-size:11px;letter-spacing:2px;color:#c8a96b">LICENSE APPROVAL</div><h1 style="font-size:25px;line-height:1.3;margin:12px 0;color:#fff">Your license has been approved.</h1><p style="color:#b5bfcc;line-height:1.7">Hello ${escapeHtml(name)}, your access request has been approved. Your Golden Break Capital license details are below.</p><div style="margin:26px 0;padding:20px;background:#090d13;border:1px solid #665638;border-radius:10px"><div style="font-size:10px;letter-spacing:2px;color:#c8a96b;margin-bottom:10px">YOUR LICENSE KEY</div><div style="font-family:monospace;font-size:18px;letter-spacing:1px;color:#fff;word-break:break-all">${escapeHtml(key)}</div></div><table style="width:100%;border-collapse:collapse;color:#c4ccd6;font-size:13px"><tr><td style="padding:9px 0;color:#8490a0">Account</td><td style="padding:9px 0;text-align:right">${escapeHtml(recipient)}</td></tr><tr><td style="padding:9px 0;color:#8490a0">Broker / Prop Firm</td><td style="padding:9px 0;text-align:right">${escapeHtml(broker)}</td></tr><tr><td style="padding:9px 0;color:#8490a0">Plan</td><td style="padding:9px 0;text-align:right">${escapeHtml(licenseData.planName || 'Full Access')}</td></tr><tr><td style="padding:9px 0;color:#8490a0">Valid until</td><td style="padding:9px 0;text-align:right">${escapeHtml(expiry)}</td></tr></table><p style="margin:28px 0 8px;color:#b5bfcc;line-height:1.7">Open your Golden Break Capital terminal, sign in using this email address, and enter the license key to activate your access.</p><a href="https://funded-journey-nu.vercel.app/" style="display:inline-block;margin-top:14px;padding:13px 20px;background:#c8a96b;color:#111;text-decoration:none;font-weight:bold;border-radius:6px">ACCESS TRADING TERMINAL</a><p style="margin-top:30px;font-size:11px;color:#788493;line-height:1.6">This message was sent automatically by Golden Break Capital. Keep your license key private and do not share it with others.</p></div><div style="padding:18px 32px;border-top:1px solid #303846;color:#687585;font-size:10px;letter-spacing:1px">GOLDEN BREAK CAPITAL · PRIVATE MEMBER ACCESS</div></div></body></html>`;
+  const subject = 'Golden Break Capital | Your License Has Been Approved';
+  const mime = [
+    'From: Golden Break Capital <' + sender + '>',
+    'To: ' + recipient,
+    'Subject: ' + subject,
+    'MIME-Version: 1.0',
+    'Content-Type: text/html; charset=UTF-8',
+    'Content-Transfer-Encoding: base64',
+    '',
+    Buffer.from(html, 'utf8').toString('base64')
+  ].join('\\r\\n');
+  const sendResponse = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + tokenData.access_token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ raw: gmailBase64Url(mime) })
+  });
+  const sendData = await sendResponse.json().catch(() => ({}));
+  if (!sendResponse.ok || !sendData.id) {
+    console.error('[gbc-gmail-send]', sendData.error && sendData.error.message || sendResponse.status);
+    fail('License sudah dibuat, tetapi email gagal dikirim. Gunakan RESEND EMAIL setelah konfigurasi Gmail diperbaiki.', 502);
+  }
+  return { messageId: sendData.id, sender };
+}
+
+async function approveAndSendLicense(requestId, services) {
+  const { db } = services;
+  if (!/^[A-Za-z0-9_-]{8,100}$/.test(requestId)) fail('Request lisensi tidak valid.');
+  const requestRef = db.collection(LICENSE_REQUESTS).doc(requestId);
+  let requestData, licenseData;
+  await db.runTransaction(async tx => {
+    const requestSnap = await tx.get(requestRef);
+    if (!requestSnap.exists) fail('Request lisensi tidak ditemukan.', 404);
+    requestData = requestSnap.data() || {};
+    if (requestData.status === 'rejected') fail('Request yang ditolak tidak dapat disetujui.');
+    if (requestData.licenseKey && requestData.licenseId) {
+      licenseData = {
+        licenseKey: requestData.licenseKey,
+        licenseId: requestData.licenseId,
+        keyMask: requestData.keyMask,
+        planId: requestData.planId,
+        planName: requestData.planName,
+        expiresAt: requestData.expiresAt || null,
+        maxActivations: requestData.maxActivations || 1
+      };
+      tx.update(requestRef, { status: 'approved', emailStatus: 'sending', emailAttemptedAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+      return;
+    }
+    const settings = await getSettings(db);
+    const plan = settings.plans.find(p => p.id === 'full' && p.enabled) || settings.plans.find(p => p.enabled);
+    if (!plan) fail('Tidak ada plan aktif untuk menerbitkan lisensi.', 409);
+    const key = randomKey();
+    const hash = crypto.createHash('sha256').update(key).digest('hex');
+    const now = new Date();
+    const expiresAt = plan.durationDays > 0 ? new Date(now.getTime() + plan.durationDays * 86400000).toISOString() : null;
+    const keyMask = 'GBC-••••-••••-' + key.slice(-4);
+    const licenseRef = db.collection(LICENSES).doc(hash);
+    tx.create(licenseRef, {
+      keyMask, planId: plan.id, planName: plan.name, status: 'active',
+      startsAt: now.toISOString(), expiresAt, maxActivations: plan.maxActivations,
+      activatedUids: [], activationCount: 0, features: plan.features,
+      note: 'Approved license request ' + requestId,
+      assignedEmail: String(requestData.email || '').trim().toLowerCase(),
+      emailRestricted: true, createdAt: now.toISOString(), createdBy: 'owner',
+      lastUsedAt: null, updatedAt: now.toISOString(), requestId
+    });
+    licenseData = { licenseKey: key, licenseId: hash, keyMask, planId: plan.id, planName: plan.name, expiresAt, maxActivations: plan.maxActivations };
+    tx.update(requestRef, {
+      status: 'approved', licenseKey: key, licenseId: hash, keyMask,
+      planId: plan.id, planName: plan.name, expiresAt,
+      maxActivations: plan.maxActivations, emailStatus: 'sending',
+      emailAttemptedAt: now.toISOString(), updatedAt: now.toISOString(), reviewedBy: 'owner'
+    });
+  });
+  requestData = (await requestRef.get()).data() || requestData;
+  licenseData = Object.assign({}, licenseData || {}, {
+    licenseKey: requestData.licenseKey,
+    licenseId: requestData.licenseId,
+    keyMask: requestData.keyMask,
+    planId: requestData.planId,
+    planName: requestData.planName,
+    expiresAt: requestData.expiresAt || null,
+    maxActivations: requestData.maxActivations || 1
+  });
+  try {
+    const sent = await sendLicenseEmail(requestData, licenseData);
+    const sentAt = new Date().toISOString();
+    await requestRef.set({ emailStatus: 'sent', emailSentAt: sentAt, emailMessageId: sent.messageId, emailSender: sent.sender, emailError: '', updatedAt: sentAt }, { merge: true });
+    await writeAudit(db, 'license.request.email-sent', requestId, { email: requestData.email, licenseId: licenseData.licenseId, messageId: sent.messageId });
+    return { ok: true, emailStatus: 'sent', email: requestData.email, keyMask: licenseData.keyMask };
+  } catch (error) {
+    const failedAt = new Date().toISOString();
+    await requestRef.set({ emailStatus: 'failed', emailError: cleanText(error.message, 240, 'Email gagal dikirim.'), updatedAt: failedAt }, { merge: true });
+    await writeAudit(db, 'license.request.email-failed', requestId, { email: requestData.email, licenseId: licenseData.licenseId, error: cleanText(error.message, 180, '') });
+    throw error;
+  }
+}
+
 async function adminAction(req, res, body, services) {
   const { db } = services;
   const action = body.action;
@@ -481,13 +616,18 @@ async function adminAction(req, res, body, services) {
   if (action === 'admin:request-update') {
     const id = String(body.id || '');
     const status = String(body.status || '');
-    if (!/^[A-Za-z0-9_-]{8,100}$/.test(id) || !['reviewing', 'approved', 'rejected'].includes(status)) fail('Request atau status tidak valid.');
+    if (!/^[A-Za-z0-9_-]{8,100}$/.test(id) || !['reviewing', 'rejected'].includes(status)) fail('Request atau status tidak valid.');
     const ref = db.collection(LICENSE_REQUESTS).doc(id);
     const snap = await ref.get();
     if (!snap.exists) fail('Request lisensi tidak ditemukan.', 404);
+    if ((snap.data() || {}).licenseKey && status === 'rejected') fail('Request yang sudah memiliki license key tidak dapat ditolak. Cabut lisensi dari tab License Keys jika diperlukan.', 409);
     await ref.set({ status, adminNote: cleanText(body.adminNote, 300, ''), updatedAt: new Date().toISOString(), reviewedBy: 'owner' }, { merge: true });
     await writeAudit(db, 'license.request.' + status, id, { email: snap.data().email || '' });
     return { ok: true };
+  }
+
+  if (action === 'admin:request-approve-send' || action === 'admin:request-resend') {
+    return approveAndSendLicense(String(body.id || ''), services);
   }
 
   if (action === 'admin:list') {
