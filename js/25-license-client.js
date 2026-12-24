@@ -79,6 +79,14 @@
     await finishBacktestTransition(transition);
     await user.sendEmailVerification();return user;
   }
+  function currentTool(){const s=document.querySelector('script[data-view]');return s&&s.dataset.view?s.dataset.view:(/terminal\\.html$/.test(location.pathname)?'terminal':'trading-tools');}
+  try{
+    getAuth().getRedirectResult().then(async result=>{
+      if(!result||!result.user)return;
+      let pending=null;try{pending=JSON.parse(localStorage.getItem('gbc_auth_backtest_migration')||'null');}catch(_){}
+      if(pending){await finishBacktestTransition(pending);try{localStorage.removeItem('gbc_auth_backtest_migration');}catch(_){}}
+    }).catch(error=>{if(error&&error.code!=='auth/no-auth-event')console.warn('Firebase redirect sign-in',error);});
+  }catch(_){}
   window.GBCLicense={
     currentUser,
     signInGoogle,
@@ -87,9 +95,9 @@
     signOut:()=>getAuth().signOut(),
     verify:key=>request('verify',{key},true),
     session:async()=>{
-      try{const owner=await request('session',{},false);if(owner&&owner.valid&&owner.owner)return owner;}
+      try{const owner=await request('session',{tool:currentTool()},false);if(owner&&owner.valid&&owner.owner)return owner;}
       catch(error){if(error.status!==401)throw error;}
-      return request('session',{},true);
+      return request('session',{tool:currentTool()},true);
     },
     release:()=>request('release',{},true),
     publicSettings:async()=>{
