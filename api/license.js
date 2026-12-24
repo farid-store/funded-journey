@@ -678,7 +678,7 @@ async function adminAction(req, res, body, services) {
       '',
       'Mohon jaga kerahasiaan license key ini dan jangan membagikannya kepada pihak lain.',
       '— Golden Break Capital'
-    ].join('\\n');
+    ].join('\n');
     return { ok: true, url: 'https://wa.me/' + phone + '?text=' + encodeURIComponent(message), phone };
   }
 
