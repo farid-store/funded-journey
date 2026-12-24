@@ -71,13 +71,15 @@
 .tt-directory-card{position:relative;display:flex;flex-direction:column;min-height:150px;padding:17px;border:1px solid var(--line,rgba(255,255,255,.12));border-radius:12px;background:linear-gradient(145deg,rgba(255,255,255,.035),rgba(255,255,255,.012));color:inherit;text-decoration:none;transition:border-color .18s,transform .18s}.tt-directory-card:hover{border-color:rgba(212,166,60,.7);transform:translateY(-2px)}
 .tt-directory-index{font:600 10px 'JetBrains Mono',monospace;color:#d4a63c;margin-bottom:13px}.tt-directory-card strong{font:650 16px 'Chakra Petch',sans-serif}.tt-directory-card small{margin-top:6px;color:var(--muted,#9ca5b1);font-size:11px;line-height:1.5}.tt-directory-open{margin-top:auto;padding-top:15px;color:#d4a63c;font:700 9px 'JetBrains Mono',monospace;letter-spacing:.1em}.tt-directory-foot{padding:16px 0;color:var(--muted,#858e9a);font:10px 'JetBrains Mono',monospace;letter-spacing:.12em;border-top:1px solid var(--line,rgba(255,255,255,.1))}.tt-directory-foot span{color:#d4a63c}
 @media(max-width:900px){.tt-directory-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){#ttDirectory{padding:18px 14px}.tt-directory-heading{align-items:flex-start}.tt-directory-count{font-size:9px;padding:7px 9px}.tt-directory-grid{grid-template-columns:1fr}.tt-directory-card{min-height:130px}}
-</style></head>
+</style><link rel="stylesheet" href="css/22-landing-shell.css">
+</head>
 <body>
 <div class="world" aria-hidden="true">
   <div class="stars"></div><div class="horizon"></div><div class="floor"></div><div class="sparks"></div>
 </div>
 
 <div class="app">
+  <div class="gbc-shell-header"><a class="gbc-shell-brand" href="/"><span class="gbc-shell-mark"><span>G</span></span><span>GOLDEN BREAK CAPITAL<small>TRADING INTELLIGENCE</small></span></a><nav class="gbc-shell-links"><a href="/">Platform</a><a href="/terminal.html">Tools Directory</a><a href="/trading-tools/tool-account-dashboard.html">Account Dashboard</a></nav><a class="gbc-shell-cta" href="/terminal.html">OPEN TERMINAL ↗</a></div>
   <header class="hud">
     <div class="brand gpanel tilt">
       <div class="logo" aria-label="Golden Break Terminal"><div class="coin">
@@ -1357,7 +1359,9 @@
     <p style="color:var(--faint);font-size:9.5px;margin-top:12px;line-height:1.6">Data diambil langsung dari explorer/node publik (Blockstream, TronGrid, Etherscan, BSC RPC) di sisi browser member. Hanya alamat wallet publik yang digunakan — tidak ada private key yang pernah disimpan atau dikirim ke mana pun. Khusus wallet BEP20 (BNB Chain), riwayat transaksi masuk hanya mencakup beberapa jam terakhir karena memakai node RPC gratis; saldo live tetap akurat.</p>
   </section>
 
+      <nav class="gbc-mobile-nav" aria-label="Navigasi utama"><a href="/trading-tools/tool-account-dashboard.html"><span>▤</span>Account</a><a href="/trading-tools/tool-trend.html"><span>⌁</span>Market</a><a href="/trading-tools/tool-liquidity.html"><span>◫</span>Liquidity</a><a class="gbc-home" href="/" aria-label="Home">G</a><a href="/trading-tools/tool-backtest.html"><span>◷</span>Backtest</a><a href="/trading-tools/tool-journal.html"><span>≡</span>Journal</a><a href="/trading-tools/tool-risk.html"><span>◇</span>Risk</a></nav>
       <footer class="footer">Golden Break Terminal · Firebase-powered account monitoring · EA: FaridFX_FiboManager_EA.mq5 v4.14 · Harga XAU/USD: feed publik (bukan harga broker) · Not financial advice</footer>
+      <div class="gbc-site-footer"><span>© GOLDEN BREAK CAPITAL</span><span>TRADING INTELLIGENCE · LICENSED ACCESS</span><a href="/">HOME ↗</a></div>
     </div>
   </div>
 </div>
