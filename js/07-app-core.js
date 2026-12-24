@@ -610,9 +610,9 @@
     renderGuardMini(a);
 
     $('overviewPos').innerHTML = positionTable(p.slice(0,8), false, false);
-    $('overviewOrders').innerHTML = orderTable(o.slice(0,8));
+    if ($('overviewOrders')) $('overviewOrders').innerHTML = orderTable(o.slice(0,8));
     const recentHistory = [...historyCache].sort((x,y)=>Number(y.closeTime||0)-Number(x.closeTime||0));
-    $('overviewHistory').innerHTML = historyRowsTable(recentHistory.slice(0,10));
+    if ($('overviewHistory')) $('overviewHistory').innerHTML = historyRowsTable(recentHistory.slice(0,10));
     const historyCount = $('overviewHistoryCount');
     if (historyCount) historyCount.textContent = historyCache.length.toLocaleString('id-ID') + ' trade';
     drawEquity(a);
