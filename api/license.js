@@ -693,8 +693,25 @@ async function adminAction(req, res, body, services) {
   }
 
   if (action === 'admin:registered-members') {
-    const snap = await db.collection(REGISTERED_MEMBERS).orderBy('lastSeenAt', 'desc').limit(500).get();
-    return { ok: true, items: snap.docs.map(d => ({ id: d.id, ...d.data() })) };
+    const snap = await db.collection(REGISTERED_MEMBERS).orderBy('lastSeenAt', 'desc').limit(1000).get();
+    const merged = new Map(snap.docs.map(d => [d.id, { id: d.id, ...d.data() }]));
+    // Backfill the admin view from Firebase Auth metadata so members who signed in before this feature are not omitted.
+    try {
+      let pageToken;
+      for (let page = 0; page < 20; page++) {
+        const batch = await services.auth.listUsers(1000, pageToken);
+        for (const u of batch.users) {
+          const lastLoginAt = u.metadata && u.metadata.lastSignInTime ? new Date(u.metadata.lastSignInTime).toISOString() : '';
+          if (!lastLoginAt) continue;
+          const old = merged.get(u.uid) || {};
+          merged.set(u.uid, { ...old, id: u.uid, uid: u.uid, email: String(u.email || old.email || '').toLowerCase(), displayName: u.displayName || old.displayName || '', photoURL: u.photoURL || old.photoURL || '', providerIds: (u.providerData || []).map(p => p.providerId).filter(Boolean), emailVerified: !!u.emailVerified, createdAt: old.createdAt || (u.metadata.creationTime ? new Date(u.metadata.creationTime).toISOString() : ''), lastLoginAt: old.lastLoginAt || lastLoginAt, lastSeenAt: old.lastSeenAt || lastLoginAt, loginCount: Number(old.loginCount || 0) });
+        }
+        pageToken = batch.pageToken;
+        if (!pageToken) break;
+      }
+    } catch (error) { console.warn('[gbc-member-backfill]', error && error.message || error); }
+    const items = [...merged.values()].sort((a, b) => Date.parse(b.lastSeenAt || 0) - Date.parse(a.lastSeenAt || 0)).slice(0, 500);
+    return { ok: true, items };
   }
   if (action === 'admin:members') {
     const snap = await db.collection(ACTIVATIONS).orderBy('lastSeenAt', 'desc').limit(250).get();
