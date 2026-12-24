@@ -329,7 +329,7 @@ async function activateLicense(req, res, body, services) {
   return { ok: true, license: { planId: licenseData.planId || 'full', planName: licenseData.planName || 'Full Access', expiresAt: licenseData.expiresAt || null, features } };
 }
 
-async function checkSession(req, res, services) {
+async function checkSession(req, res, services, requestedTool) {
   const { db, auth } = services;
 
   // Owner sessions are signed server-side and take priority over member license sessions.
@@ -364,9 +364,15 @@ async function checkSession(req, res, services) {
     return { ok: false, valid: false, error: 'LICENSE_INACTIVE' };
   }
   const data = licenseSnap.data() || {};
+  const assignedEmail = String(data.assignedEmail || '').trim().toLowerCase();
+  if (assignedEmail && assignedEmail !== String(user.email || '').trim().toLowerCase()) {
+    clearCookie(res, LICENSE_COOKIE);
+    return { ok: false, valid: false, error: 'LICENSE_EMAIL_MISMATCH' };
+  }
   const allowed = Array.isArray(data.features) ? data.features : (settings.plans.find(p => p.id === data.planId)?.features || settings.features.map(f => f.id));
   const features = settings.features.filter(f => f.enabled && allowed.includes(f.id)).map(f => f.id);
-  await activationRef.set({ lastSeenAt: new Date().toISOString(), email: user.email || '' }, { merge: true });
+  const lastSeenAt = new Date().toISOString();
+  await activationRef.set({ lastSeenAt, email: user.email || '', lastTool: String(requestedTool || 'terminal').slice(0, 64), lastToolAt: lastSeenAt }, { merge: true });
   return {
     ok: true,
     valid: true,
@@ -637,7 +643,7 @@ module.exports = async function handler(req, res) {
       await writeAudit(services.db, 'license.activate', result.license.planId, { planName: result.license.planName });
     } else if (action === 'session') {
       if (OWNER_KEY === '') fail('Konfigurasi lisensi belum lengkap.', 503);
-      result = await checkSession(req, res, services);
+      result = await checkSession(req, res, services, body.tool);
     } else if (action === 'release') {
       const user = await requireUser(req, services.auth);
       const payload = readSignedCookie(req, LICENSE_COOKIE, 'license');
