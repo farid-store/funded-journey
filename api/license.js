@@ -639,7 +639,7 @@ async function adminAction(req, res, body, services) {
     const ref = db.collection(LICENSE_REQUESTS).doc(id);
     const snap = await ref.get();
     if (!snap.exists) fail('Request lisensi tidak ditemukan.', 404);
-    if ((snap.data() || {}).licenseKey && status === 'rejected') fail('Request yang sudah memiliki license key tidak dapat ditolak. Cabut lisensi dari tab License Keys jika diperlukan.', 409);
+    if (((snap.data() || {}).licenseKeyEnc || (snap.data() || {}).licenseKey) && status === 'rejected') fail('Request yang sudah memiliki license key tidak dapat ditolak. Cabut lisensi dari tab License Keys jika diperlukan.', 409);
     await ref.set({ status, adminNote: cleanText(body.adminNote, 300, ''), updatedAt: new Date().toISOString(), reviewedBy: 'owner' }, { merge: true });
     await writeAudit(db, 'license.request.' + status, id, { email: snap.data().email || '' });
     return { ok: true };
