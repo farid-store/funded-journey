@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Membuat trading-tools.html + 15 halaman tool dari index.html.
-Jalankan ulang (python3 build-tools.py) setiap kali index.html diubah.
+"""Membuat trading-tools.html + 15 halaman tool dari terminal.html Funded Journey.
+Jalankan ulang (python3 build-tools.py) setiap kali terminal.html diubah.
 Ganti daftar TOOLS untuk menambah/mengganti tool."""
 import html, pathlib
 ROOT = pathlib.Path(__file__).parent
@@ -28,10 +28,11 @@ def menu(active):
 src = (ROOT.parent/'terminal.html').read_text(encoding='utf-8')
 for view, slug, title, _ in TOOLS:
     assert f'data-view="{view}"' in src and f'id="view-{view}"' in src, view
-    s = src.replace('</head>', '<link rel="stylesheet" href="css/trading-tools.css">\n</head>', 1)
+    s = src
     head, sep, tail = s.partition('<title>')
     s = head + sep + html.escape(title) + ' · ' + tail
     s = s.replace('href="css/', 'href="../css/').replace('src="js/', 'src="../js/').replace('href="theme/', 'href="../theme/').replace('src="theme/', 'src="../theme/')
+    s = s.replace('</head>', '<link rel="stylesheet" href="css/trading-tools.css">\\n</head>', 1)
     nav = (f'<div class="tt-bar"><a href="trading-tools.html">← Trading Tools</a>'
            f'<details class="tt-menu"><summary>{html.escape(title)}</summary><nav>{menu(view)}</nav></details></div>\n  ')
     assert '<div class="layout">' in s
