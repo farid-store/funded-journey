@@ -114,6 +114,7 @@
       if(!result||!result.user)return;
       let pending=null;try{pending=JSON.parse(localStorage.getItem('gbc_auth_backtest_migration')||'null');}catch(_){}
       if(pending){await finishBacktestTransition(pending);try{localStorage.removeItem('gbc_auth_backtest_migration');}catch(_){}}
+      window.dispatchEvent(new Event('gbc-auth-returned'));
     }).catch(error=>{if(error&&error.code!=='auth/no-auth-event')console.warn('Firebase redirect sign-in',error);});
   }catch(_){}
   window.GBCLicense={
