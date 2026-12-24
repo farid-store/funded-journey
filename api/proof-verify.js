@@ -84,7 +84,11 @@ async function getPayoutItems(db) {
 }
 function payoutAccountMatch(item, login) {
   const wanted = norm(login);
-  return [item.accountId, item.login, item.accountLabel].some(v => norm(v) === wanted);
+  const values = [item.accountId, item.login, item.accountLabel].map(norm).filter(Boolean);
+  if (values.includes(wanted)) return true;
+  const digits = value => String(value || '').match(/\\d{4,}/g) || [];
+  const wantedDigits = new Set(digits(wanted));
+  return wantedDigits.size > 0 && values.some(value => digits(value).some(part => wantedDigits.has(part)));
 }
 async function verifyPnl(db, d) {
   if (!d || !d.id || !d.login || !d.symbol) return { verified: false, reason: 'Payload transaksi tidak lengkap.' };
@@ -112,7 +116,9 @@ async function verifyPnl(db, d) {
       closeEnough(row.volume, d.volume),
       closeEnough(row.openPrice, d.entry),
       closeEnough(row.closePrice, d.exit),
-      closeEnough(net, d.net)
+      closeEnough(net, d.net),
+      !d.sl || d.sl === '-' || (row.sl != null || row.stopLoss != null) && closeEnough(row.sl != null ? row.sl : row.stopLoss, d.sl),
+      !d.tp || d.tp === '-' || (row.tp != null || row.takeProfit != null) && closeEnough(row.tp != null ? row.tp : row.takeProfit, d.tp)
     ];
     if (checks.every(Boolean)) return { verified: true, reason: 'Checksum URL dan rekaman MT5 cocok.', source: 'accounts/{accountId}/history' };
   }
