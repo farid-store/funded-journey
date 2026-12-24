@@ -29,6 +29,7 @@ const ALLOWED_ACTIONS = [
 const WALLET_NETWORKS = ['usdt-trc20', 'usdt-erc20', 'usdt-bep20', 'btc'];
 
 const lastPollAt = new Map();
+const pinFails = new Map();
 const pendingHintAt = new Map();
 let breakerUntil = 0;
 
@@ -218,7 +219,15 @@ module.exports = async (req, res) => {
 
     // ============ POST (b): dashboard / admin ============
     const tokenOk = verifyEaToken(req, body.token).ok;
+    // Rem brute force PIN: 8 kali salah = terkunci 10 menit per IP.
+    const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+    const bad = pinFails.get(ip);
+    if (!tokenOk && bad && bad.n >= 8 && Date.now() - bad.at < 600000) {
+      return res.status(429).json({ ok: false, error: 'Terlalu banyak PIN salah. Coba lagi 10 menit.' });
+    }
     const pinOk = PIN && safeEq(String(body.pin ?? '').trim(), PIN);
+    if (pinOk) pinFails.delete(ip);
+    else if (!tokenOk && body.pin) pinFails.set(ip, { n: (bad && Date.now() - bad.at < 600000 ? bad.n : 0) + 1, at: Date.now() });
     if (!tokenOk && !pinOk) {
       return PIN
         ? res.status(401).json({ ok: false, error: 'PIN salah' })
