@@ -662,8 +662,8 @@ module.exports = async function handler(req, res) {
       const broker = cleanText(body.broker, 100, '');
       const accountId = cleanText(body.accountId, 80, '');
       if (!fullName || !broker) fail('Nama lengkap dan nama broker/prop firm wajib diisi.', 400);
-      const pending = await services.db.collection(LICENSE_REQUESTS).where('uid', '==', user.uid).where('status', '==', 'pending').limit(1).get();
-      if (!pending.empty) fail('Masih ada request lisensi Anda yang menunggu ditinjau admin.', 409);
+      const prior = await services.db.collection(LICENSE_REQUESTS).where('uid', '==', user.uid).limit(20).get();
+      if (prior.docs.some(doc => (doc.data() || {}).status === 'pending')) fail('Masih ada request lisensi Anda yang menunggu ditinjau admin.', 409);
       const now = new Date().toISOString();
       const ref = services.db.collection(LICENSE_REQUESTS).doc();
       await ref.create({ uid: user.uid, email, fullName, broker, accountId, status: 'pending', createdAt: now, updatedAt: now, source: 'landing' });
