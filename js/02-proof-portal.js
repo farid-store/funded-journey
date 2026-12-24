@@ -1197,12 +1197,12 @@
     ]);
 
     return `
-      <article class="card ${valid ? '' : 'bad'}">
+      <article class="card ${valid ? '' : (dbCheckState === 'pending' ? 'checking' : 'bad')}">
         <div class="topline"></div>
         <div class="inner">
           <div class="head">
             <span class="issuer">${isLife ? 'Lifetime Reward Proof' : (isCert ? (data.po ? 'Achievement &amp; Payout Proof' : 'Target Achievement Proof') : 'Audited Execution Proof')}</span>
-            <span class="badge ${valid ? '' : 'bad'}"><i></i>${valid ? 'VERIFIED' : (dbCheckState === 'pending' ? 'CHECKING' : 'NOT VERIFIED')}</span>
+            <span class="badge ${valid ? '' : (dbCheckState === 'pending' ? 'checking' : 'bad')}"><i></i>${valid ? 'VERIFIED' : (dbCheckState === 'pending' ? 'CHECKING' : 'NOT VERIFIED')}</span>
           </div>
 
           <div class="hero">
