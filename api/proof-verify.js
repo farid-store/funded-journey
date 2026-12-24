@@ -132,6 +132,13 @@ module.exports = async function handler(req, res) {
   res.setHeader('Referrer-Policy', 'same-origin');
   if (req.method !== 'POST') return fail(res, 405, 'Gunakan POST.');
   try {
+    const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
+    const now = Date.now();
+    global.__gbcProofRate = global.__gbcProofRate || new Map();
+    const prior = global.__gbcProofRate.get(ip) || [];
+    const recent = prior.filter(ts => now - ts < 60000);
+    if (recent.length >= 30) return fail(res, 429, 'Terlalu banyak permintaan verifikasi. Coba lagi sebentar.');
+    recent.push(now); global.__gbcProofRate.set(ip, recent);
     if (!admin.apps.length) {
       const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
       if (!raw) return fail(res, 503, 'FIREBASE_SERVICE_ACCOUNT belum dikonfigurasi.');
