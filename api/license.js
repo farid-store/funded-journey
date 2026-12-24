@@ -374,6 +374,8 @@ async function checkSession(req, res, services, requestedTool) {
   const allowed = Array.isArray(data.features) ? data.features : (settings.plans.find(p => p.id === data.planId)?.features || settings.features.map(f => f.id));
   const features = settings.features.filter(f => f.enabled && allowed.includes(f.id)).map(f => f.id);
   const lastSeenAt = new Date().toISOString();
+  const refreshedExp = Math.min(Math.floor(Date.now() / 1000) + SESSION_MAX_SECONDS, data.expiresAt ? Math.floor(Date.parse(data.expiresAt) / 1000) : Infinity);
+  setCookie(res, LICENSE_COOKIE, signPayload({ uid: user.uid, licenseId: String(payload.licenseId), exp: refreshedExp }, 'license'), Math.max(0, refreshedExp - Math.floor(Date.now() / 1000)));
   await activationRef.set({ lastSeenAt, email: user.email || '', lastTool: String(requestedTool || 'terminal').slice(0, 64), lastToolAt: lastSeenAt }, { merge: true });
   return {
     ok: true,
