@@ -632,7 +632,7 @@ async function adminAction(req, res, body, services) {
   }
 
   if (action === 'admin:requests') {
-    const snap = await db.collection(LICENSE_REQUESTS).orderBy('createdAt', 'desc').limit(300).get();
+    const snap = await db.collection(LICENSE_REQUESTS).orderBy('createdAt', 'desc').get();
     return { ok: true, items: snap.docs.map(d => { const data = d.data() || {}; return { id: d.id, ...data, licenseIssued: !!(data.licenseKeyEnc || data.licenseKey), licenseKey: undefined, licenseKeyEnc: undefined }; }) };
   }
 
