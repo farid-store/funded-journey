@@ -702,8 +702,7 @@ async function adminAction(req, res, body, services) {
         const batch = await services.auth.listUsers(1000, pageToken);
         for (const u of batch.users) {
           const lastLoginAt = u.metadata && u.metadata.lastSignInTime ? new Date(u.metadata.lastSignInTime).toISOString() : '';
-          // Only backfill accounts with an email. Anonymous/no-email accounts are managed from existing registry rows.
-          if (!lastLoginAt || !String(u.email || '').trim()) continue;
+          if (!lastLoginAt) continue;
           const old = merged.get(u.uid) || {};
           merged.set(u.uid, { ...old, id: u.uid, uid: u.uid, email: String(u.email || old.email || '').toLowerCase(), displayName: u.displayName || old.displayName || '', photoURL: u.photoURL || old.photoURL || '', providerIds: (u.providerData || []).map(p => p.providerId).filter(Boolean), emailVerified: !!u.emailVerified, createdAt: old.createdAt || (u.metadata.creationTime ? new Date(u.metadata.creationTime).toISOString() : ''), lastLoginAt: old.lastLoginAt || lastLoginAt, lastSeenAt: old.lastSeenAt || lastLoginAt, loginCount: Number(old.loginCount || 0) });
         }
@@ -726,8 +725,10 @@ async function adminAction(req, res, body, services) {
     });
     const email = String((authUser && authUser.email) || memberData.email || '').trim();
     if (email) fail('Member dengan email tidak boleh dihapus melalui aksi ini.', 403);
+    const isAnonymousAuth = !!authUser && !authUser.email && !authUser.phoneNumber && !(authUser.providerData || []).length;
+    if (authUser && !isAnonymousAuth) fail('Akun tanpa email ini bukan Anonymous Authentication. Akun Firebase tidak dihapus.', 409);
     let authDeleted = false;
-    if (authUser && !authUser.email && !authUser.phoneNumber && !(authUser.providerData || []).length) {
+    if (isAnonymousAuth) {
       await services.auth.deleteUser(uid);
       authDeleted = true;
     }
