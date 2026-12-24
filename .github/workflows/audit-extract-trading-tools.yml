@@ -32,21 +32,21 @@ jobs:
           report.append(f'ZIP file count: {len(files)}')
           for p in files:
               rel=p.relative_to(out); q=main/rel; b=p.read_bytes()
-              sha=hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest()
+              sha=hashlib.sha1(b'blob '+str(len(b)).encode()+bytes([0])+b).hexdigest()
               if q.exists():
-                  mb=q.read_bytes(); ms=hashlib.sha1(b'blob '+str(len(mb)).encode()+b'\\0'+mb).hexdigest()
+                  mb=q.read_bytes(); ms=hashlib.sha1(b'blob '+str(len(mb)).encode()+bytes([0])+mb).hexdigest()
                   report.append(f'{"IDENTICAL" if sha==ms else "DIFFERENT"} {rel} | ZIP {len(b)} {sha} | MAIN {len(mb)} {ms}')
               else: report.append(f'NEW_IN_ZIP {rel} | {len(b)} {sha}')
           report.append('--- Link and asset checks ---')
           for p in sorted(out.glob('tool-*.html'))+[out/'trading-tools.html']:
               s=p.read_text(errors='ignore')
-              dash=re.findall(r'<a[^>]*class=["\\']tt-dash["\\'][^>]*href=["\\']([^"\\']+)',s)
+              dash=re.findall(r'<a[^>]*href="([^"]+)"[^>]*>Account Dashboard',s)
               report.append(f'{p.name}: dashboard_link={dash or "MISSING"}; tt_bar={s.count("class=\\"tt-bar\\"")}; license_gate={"27-terminal-license-gate.js" in s}')
-              for ref in re.findall(r'(?:src|href)=["\\']([^"\\']+)["\\']',s):
+              for ref in re.findall(r'(?:src|href)="([^"]+)"',s):
                   if ref.startswith(('http:','https:','data:','#','mailto:','javascript:')): continue
                   if not (p.parent/ref.split('?')[0]).exists(): report.append(f'  MISSING_ASSET {p.name} -> {ref}')
-          Path('/tmp/audit-report.txt').write_text('\\n'.join(report))
-          print('\\n'.join(report))
+          Path('/tmp/audit-report.txt').write_text(chr(10).join(report))
+          print(chr(10).join(report))
           PY
       - uses: actions/upload-artifact@v4
         with:
