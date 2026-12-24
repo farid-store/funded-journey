@@ -17,16 +17,7 @@
 <script src="/js/25-license-client.js"></script>
 </head>
 <body class="gbc-landing">
-<header class="gb-wrap gb-header">
-  <a class="gb-brand" href="/">
-    <span class="gb-mark"><span>G</span></span>
-    <span>GOLDEN BREAK CAPITAL<small>TRADING INTELLIGENCE</small></span>
-  </a>
-  <nav class="gb-nav">
-    <a href="#platform">Platform</a><a href="#modules">Modules</a><a href="#access">Access</a>
-    <button class="gb-btn gb-nav-cta" id="openLicense">LICENSE ACCESS <span aria-hidden="true">↗</span></button>
-  </nav>
-</header>
+<header class="gbc-shell-header"><a class="gbc-shell-brand" href="/"><span class="gbc-shell-mark"><span>G</span></span><span>GOLDEN BREAK CAPITAL<small>TRADING INTELLIGENCE</small></span></a><nav class="gbc-shell-links"><a href="#platform">Platform</a><a href="#modules">Modules</a><a href="#access">Access</a><a href="/terminal.html">Tools Directory</a></nav><button class="gbc-shell-cta" id="openLicense" type="button">LICENSE ACCESS ↗</button></header>
 <main>
 <section class="gb-wrap gb-hero" id="platform">
   <div>
@@ -89,6 +80,16 @@
       <label class="gb-field"><span>LICENSE KEY</span><input id="licenseKey" name="licenseKey" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="GBC-XXXXXXXX-XXXXXXXX-..."></label>
       <button class="gb-btn" id="licenseSubmit" type="submit">VERIFY & ENTER TERMINAL <span aria-hidden="true">↗</span></button>
       <div class="gb-form-status" id="licenseStatus" role="status" aria-live="polite"></div>
+    </form>
+    <button class="gb-request-link" id="openRequestForm" type="button">Belum Punya Lisensi? Request Sekarang</button>
+    <form id="licenseRequestForm" hidden>
+      <div class="gb-request-divider">LICENSE REQUEST</div>
+      <label class="gb-field"><span>EMAIL AKUN GOOGLE</span><input id="requestEmail" type="email" readonly aria-readonly="true" placeholder="Login dengan Google terlebih dahulu"></label>
+      <label class="gb-field"><span>NAMA LENGKAP</span><input id="requestFullName" maxlength="100" required autocomplete="name"></label>
+      <label class="gb-field"><span>NAMA BROKER / PROPFIRM</span><input id="requestBroker" maxlength="100" required placeholder="Contoh: FTMO / Exness"></label>
+      <label class="gb-field"><span>ID AKUN (OPSIONAL)</span><input id="requestAccountId" maxlength="80" placeholder="Masukkan jika ada"></label>
+      <button class="gb-btn" id="sendLicenseRequest" type="submit">KIRIM REQUEST ↗</button>
+      <div class="gb-form-status" id="requestStatus" role="status" aria-live="polite"></div>
     </form>
     <a class="gb-support" id="modalSupport" href="mailto:support@goldenbreakcapital.com" hidden>Need help with your license?</a>
   </div>
