@@ -333,7 +333,9 @@
     } catch(e){ valid = false; }
   }
 
-  const checksumValid = valid;\n  valid = false;\n  const isCert = data && data.t === 'CERT';
+  const checksumValid = valid;
+  valid = false;
+  const isCert = data && data.t === 'CERT';
   const isLife = data && data.t === 'LIFE';
   const certType = isLife ? 'LIFE' : (isCert ? 'CERT' : 'PNL');
   const progPct = isCert && data?.tgNum > 0 ? Math.min(100, Math.max(0, (data.pct / data.tgNum) * 100)) : 100;
@@ -1365,7 +1367,8 @@
     const legal=sr && sr.querySelector('.legal');
     if(legal) legal.textContent='STATUS DATABASE: '+dbCheckReason+' Proof hanya berstatus VERIFIED jika checksum URL dan data sumber sama-sama cocok.';
   }
-\n  function mount(){
+
+  function mount(){
     const old = document.getElementById('gbcProofPortal');
     if(old){
       if(old.dataset.v === '6.0') return;
@@ -1443,7 +1446,8 @@
       };
     }
 
-    verifyProofAgainstDatabase(sr);\n    hydrateFromFirestore(sr);
+    verifyProofAgainstDatabase(sr);
+    hydrateFromFirestore(sr);
   }
 
   if(document.body) mount();
