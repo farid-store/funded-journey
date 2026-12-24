@@ -650,8 +650,9 @@ module.exports = async function handler(req, res) {
       const payload = readSignedCookie(req, LICENSE_COOKIE, 'license');
       if (payload && payload.uid === user.uid && payload.licenseId) {
         const id = String(payload.licenseId);
-        await services.db.collection(LICENSES).doc(id).set({ activatedUids: admin.firestore.FieldValue.arrayRemove(user.uid), updatedAt: new Date().toISOString() }, { merge: true });
-        await services.db.collection(ACTIVATIONS).doc(id + '_' + user.uid).delete().catch(() => {});
+        const releasedAt = new Date().toISOString();
+        await services.db.collection(LICENSES).doc(id).set({ activatedUids: admin.firestore.FieldValue.arrayRemove(user.uid), updatedAt: releasedAt }, { merge: true });
+        await services.db.collection(ACTIVATIONS).doc(id + '_' + user.uid).set({ status: 'released', releasedAt, lastSeenAt: releasedAt }, { merge: true });
       }
       clearCookie(res, LICENSE_COOKIE);
       result = { ok: true };
