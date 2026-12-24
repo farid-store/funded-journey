@@ -379,7 +379,7 @@
     currentAccountId = id;
     localStorage.setItem('faridfx_last_account', id);
     clearAccountListeners();
-    historyCache = []; marketBarsCache = []; dailyPnlMap = new Map(); equityCurveCache = []; newsCache = []; commandsCache = [];
+    historyCache = []; overviewHistoryExpanded = false; marketBarsCache = []; dailyPnlMap = new Map(); equityCurveCache = []; newsCache = []; commandsCache = [];
     currentAccount = null; receivedAt = 0; histLimit = 300;           // jangan menampilkan data akun lama pada akun baru
     { const st = $('state'), ct = $('content'); if (st) { st.style.display = 'block'; st.innerHTML = '<h2>Memuat akun ' + esc(id) + '…</h2><p>Menunggu snapshot terbaru dari EA.</p>'; } if (ct) ct.style.display = 'none'; }
     if (window.__FXUI) window.__FXUI.update();
