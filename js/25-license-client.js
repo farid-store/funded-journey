@@ -39,12 +39,18 @@
     if(!response.ok||data.ok===false&&data.error){const error=new Error(data.error||('HTTP '+response.status));error.status=response.status;throw error;}
     return data;
   }
+  async function readLocalBacktestSnapshot(){
+    try{return await new Promise(resolve=>{if(!window.indexedDB)return resolve(null);const req=indexedDB.open('ffx_bt',1);req.onerror=()=>resolve(null);req.onupgradeneeded=()=>{try{req.result.close();}catch(_){}resolve(null);};req.onsuccess=()=>{const db=req.result;if(!db.objectStoreNames.contains('kv')){db.close();return resolve(null);}const q=db.transaction('kv','readonly').objectStore('kv').get('last');q.onsuccess=()=>{const v=q.result;db.close();resolve(v&&v.B?JSON.stringify(Object.assign({},v,{v:2,savedAt:Date.now()})):null);};q.onerror=()=>{db.close();resolve(null);};};});}catch(_){return null;}
+  }
   async function prepareBacktestTransition(){
     try{
       if(window.__BT&&window.__BT.prepareAccountTransition)return await window.__BT.prepareAccountTransition();
-      const old=getAuth().currentUser;if(!old||!old.isAnonymous||!firebase.firestore)return null;
+      const old=getAuth().currentUser;
+      const localRaw=await readLocalBacktestSnapshot();
+      if(!old||!old.isAnonymous){return localRaw?{sourceUid:null,raw:localRaw}:null;}
+      if(!firebase.firestore)return localRaw?{sourceUid:old.uid,raw:localRaw}:null;
       const ref=firebase.firestore().collection('users').doc(old.uid).collection('backtestSnapshots').doc('latest');
-      const metaSnap=await ref.get();if(!metaSnap.exists)return {sourceUid:old.uid,raw:null};
+      const metaSnap=await ref.get();if(!metaSnap.exists)return {sourceUid:old.uid,raw:localRaw};
       const meta=metaSnap.data()||{},chunks=await ref.collection('chunks').get();
       const parts=chunks.docs.map(d=>d.data()).sort((a,b)=>Number(a.i)-Number(b.i));
       if(parts.length!==Number(meta.chunkCount))throw new Error('Backup anonim belum lengkap; data sumber tetap dipertahankan.');
