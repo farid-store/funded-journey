@@ -74,20 +74,10 @@
     const auth=getAuth(),provider=new firebase.auth.GoogleAuthProvider();
     provider.setCustomParameters({prompt:'select_account'});
     const old=auth.currentUser,transition=await prepareBacktestTransition();
-    try{
-      let user;
-      if(old&&old.isAnonymous){
-        try{user=(await old.linkWithPopup(provider)).user;}
-        catch(e){if(!['auth/credential-already-in-use','auth/account-exists-with-different-credential'].includes(e.code))throw e;user=(await auth.signInWithPopup(provider)).user;}
-      }else user=(await auth.signInWithPopup(provider)).user;
-      await finishBacktestTransition(transition);return user;
-    }catch(e){
-      if(e.code==='auth/popup-blocked'||e.code==='auth/cancelled-popup-request'){
-        try{if(transition)localStorage.setItem('gbc_auth_backtest_migration',JSON.stringify(transition));}catch(_){}
-        await auth.signInWithRedirect(provider);return null;
-      }
-      throw e;
-    }
+    try{if(transition)localStorage.setItem('gbc_auth_backtest_migration',JSON.stringify(transition));}catch(_){}
+    if(old&&old.isAnonymous)await old.linkWithRedirect(provider);
+    else await auth.signInWithRedirect(provider);
+    return null;
   }
   async function signInEmail(email,password){
     const auth=getAuth(),old=auth.currentUser,transition=await prepareBacktestTransition();
