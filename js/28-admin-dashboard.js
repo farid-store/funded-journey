@@ -1,8 +1,8 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
-const S={stats:null,licenses:[],members:[],settings:null,logs:[]};
-const titles={overview:'Overview',licenses:'License Keys',activations:'Members & Activations',plans:'Plans',features:'Feature Access',landing:'Landing & Notice',logs:'Audit Logs'};
+const S={stats:null,licenses:[],members:[],requests:[],settings:null,logs:[]};
+const titles={overview:'Overview',licenses:'License Keys',activations:'Members & Activations',requests:'License Requests',plans:'Plans',features:'Feature Access',landing:'Landing & Notice',logs:'Audit Logs'};
 let busy=false,createdKeys='';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=v=>{if(!v)return '—';const d=new Date(v);return isNaN(d)?'—':d.toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'});};
@@ -40,8 +40,8 @@ async function login(){
 async function loadAll(){
  if(busy)return;busy=true;$('globalMessage').textContent='Memuat dashboard…';
  try{
-  const r=await Promise.all([api('admin:stats'),api('admin:list'),api('admin:members'),api('admin:settings:get'),api('admin:audit')]);
-  S.stats=r[0];S.licenses=r[1].items||[];S.members=r[2].items||[];S.settings=r[3].settings;S.logs=r[4].items||[];
+  const r=await Promise.all([api('admin:stats'),api('admin:list'),api('admin:members'),api('admin:requests'),api('admin:settings:get'),api('admin:audit')]);
+  S.stats=r[0];S.licenses=r[1].items||[];S.members=r[2].items||[];S.requests=r[3].items||[];S.settings=r[4].settings;S.logs=r[5].items||[];
   render();$('globalMessage').textContent='';
  }catch(e){$('globalMessage').textContent=e.message;if(e.status===401)showLogin();}
  finally{busy=false;}
@@ -50,7 +50,7 @@ function render(){
  const x=S.stats||{};
  $('statTotal').textContent=x.total??0;$('statActive').textContent=x.active??0;$('statPaused').textContent=x.paused??0;$('statRevoked').textContent=(x.revoked??0)+' revoked';$('statActivations').textContent=x.activations??0;
  $('overviewLogs').innerHTML=S.logs.slice(0,6).map(v=>'<div style="padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06)"><span class="ad-mono">'+esc(v.action)+'</span><span class="ad-muted"> · '+esc(date(v.createdAt))+'</span><div class="ad-muted">'+esc(v.targetId||'—')+'</div></div>').join('')||'<div class="ad-empty">Belum ada aktivitas.</div>';
- renderLicenses();renderMembers();renderPlans();renderFeatures();fillLanding();renderLogs();
+ renderLicenses();renderMembers();renderRequests();renderPlans();renderFeatures();fillLanding();renderLogs();
 }
 function renderLicenses(){
  const q=$('licenseSearch').value.trim().toLowerCase(),f=$('licenseFilter').value;
@@ -67,6 +67,17 @@ function renderLicenses(){
   '<button class="ad-btn secondary" data-la="reset" data-id="'+esc(x.id)+'">RESET</button>'+
   '<button class="ad-btn danger" data-la="revoke" data-id="'+esc(x.id)+'">REVOKE</button></div></td></tr>';
  }).join('')||'<tr><td colspan="7" class="ad-empty">Tidak ada lisensi.</td></tr>';
+}
+function renderRequests(){
+ const q=($('requestSearch')?.value||'').trim().toLowerCase();
+ const rows=S.requests.filter(x=>!q||[x.fullName,x.email,x.broker,x.accountId,x.uid,x.status].join(' ').toLowerCase().includes(q));
+ $('requestRows').innerHTML=rows.map(x=>{
+  const st=x.status||'pending';
+  return '<tr><td><b>'+esc(x.fullName||'—')+'</b><div class="ad-muted">'+esc(x.email||'—')+'</div><small class="ad-muted ad-mono">'+esc(x.uid||'')+'</small></td>'+
+  '<td>'+esc(x.broker||'—')+'</td><td class="ad-mono">'+esc(x.accountId||'—')+'</td><td>'+esc(date(x.createdAt))+'</td>'+
+  '<td><span class="ad-pill '+(st==='approved'?'active':st==='rejected'?'revoked':'paused')+'">'+esc(st)+'</span></td>'+
+  '<td><div class="ad-actions"><button class="ad-btn secondary" data-rq="reviewing" data-id="'+esc(x.id)+'">REVIEW</button><button class="ad-btn" data-rq="approved" data-id="'+esc(x.id)+'">APPROVE</button><button class="ad-btn danger" data-rq="rejected" data-id="'+esc(x.id)+'">REJECT</button></div></td></tr>';
+ }).join('')||'<tr><td colspan="6" class="ad-empty">Belum ada request lisensi.</td></tr>';
 }
 function renderMembers(){
  const q=$('activationSearch').value.trim().toLowerCase();
@@ -119,6 +130,9 @@ $('adminLogout').addEventListener('click',async()=>{try{await api('admin:logout'
 $('createLicenseOpen').addEventListener('click',()=>{$('createdKeys').hidden=true;$('createLicenseForm').reset();$('createLicenseMessage').textContent='';$('createCount').value=1;renderPlans();$('createLicenseModal').classList.add('open');});
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>closeModal(b.dataset.close)));
 $('createLicenseModal').addEventListener('click',e=>{if(e.target.id==='createLicenseModal')closeModal('createLicenseModal');});
+$('requestRows').addEventListener('click',async e=>{const b=e.target.closest('[data-rq]');if(!b)return;const status=b.dataset.rq;if(status==='rejected'&&!confirm('Tolak request lisensi ini?'))return;b.disabled=true;try{await api('admin:request-update',{id:b.dataset.id,status});await loadAll();}catch(x){$('globalMessage').textContent=x.message;}finally{b.disabled=false;}});
+$('requestSearch').addEventListener('input',renderRequests);
+$('refreshRequests').addEventListener('click',loadAll);
 $('licenseSearch').addEventListener('input',renderLicenses);$('licenseFilter').addEventListener('change',renderLicenses);$('activationSearch').addEventListener('input',renderMembers);
 ['refreshLicenses','refreshActivations','refreshLogs'].forEach(id=>$(id).addEventListener('click',loadAll));
 $('licenseRows').addEventListener('click',e=>{const b=e.target.closest('[data-la]');if(b)licenseAction(b);});
