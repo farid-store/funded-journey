@@ -27,8 +27,14 @@ async function boot(){
 }
 async function login(){
  const b=$('adminLoginBtn'),s=$('adminLoginStatus');b.disabled=true;b.textContent='AUTHENTICATING…';s.textContent='';
- try{await api('admin:auth',{key:$('ownerKey').value});$('ownerKey').value='';await enter();}
- catch(e){s.textContent=e.message;}
+ try{
+  await api('admin:auth',{key:$('ownerKey').value});
+  $('ownerKey').value='';
+  // Confirm that the browser accepted the HttpOnly owner cookie before navigating.
+  await api('admin:stats');
+  s.textContent='Owner terverifikasi. Membuka dashboard…';
+  location.replace('/admin.html?owner=1');
+ }catch(e){s.textContent=e.message;}
  finally{b.disabled=false;b.textContent='AUTHENTICATE';}
 }
 async function loadAll(){
@@ -108,6 +114,7 @@ async function licenseAction(b){
 }
 $('adminLoginForm').addEventListener('submit',e=>{e.preventDefault();login();});
 $('adminNav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)section(b.dataset.tab);});
+$('openOwnerTerminal').addEventListener('click',()=>{location.href='/terminal.html';});
 $('adminLogout').addEventListener('click',async()=>{try{await api('admin:logout');}catch(_){}location.reload();});
 $('createLicenseOpen').addEventListener('click',()=>{$('createdKeys').hidden=true;$('createLicenseForm').reset();$('createLicenseMessage').textContent='';$('createCount').value=1;renderPlans();$('createLicenseModal').classList.add('open');});
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>closeModal(b.dataset.close)));

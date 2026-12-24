@@ -57,6 +57,7 @@
     if(!state.valid)throw new Error('Lisensi belum aktif. Masukkan LICENSE KEY.');
     applyFeatures(state.license?.features||[]);
     window.__GBC_LICENSE_ACTIVE=true;
+    window.__GBC_OWNER_MODE=state.owner===true;
     document.documentElement.classList.remove('gbc-license-pending');
     if(root)root.remove();
     if(interval)clearInterval(interval);
@@ -65,9 +66,9 @@
       checking=true;
       try{
         const latest=await window.GBCLicense.session();
-        if(!latest.valid){window.__GBC_LICENSE_ACTIVE=false;document.documentElement.classList.add('gbc-license-pending');makeRoot();if(interval)clearInterval(interval);interval=null;}
-        else applyFeatures(latest.license?.features||[]);
-      }catch(_){window.__GBC_LICENSE_ACTIVE=false;document.documentElement.classList.add('gbc-license-pending');makeRoot();if(interval)clearInterval(interval);interval=null;}
+        if(!latest.valid){window.__GBC_LICENSE_ACTIVE=false;window.__GBC_OWNER_MODE=false;document.documentElement.classList.add('gbc-license-pending');makeRoot();if(interval)clearInterval(interval);interval=null;}
+        else {window.__GBC_OWNER_MODE=latest.owner===true;applyFeatures(latest.license?.features||[]);}
+      }catch(_){window.__GBC_LICENSE_ACTIVE=false;window.__GBC_OWNER_MODE=false;document.documentElement.classList.add('gbc-license-pending');makeRoot();if(interval)clearInterval(interval);interval=null;}
       finally{checking=false;}
     },90000);
     return true;

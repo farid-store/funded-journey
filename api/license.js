@@ -327,6 +327,24 @@ async function activateLicense(req, res, body, services) {
 
 async function checkSession(req, res, services) {
   const { db, auth } = services;
+
+  // Owner sessions are signed server-side and take priority over member license sessions.
+  // This lets the owner use the terminal without consuming a LICENSE KEY activation.
+  const ownerSession = readSignedCookie(req, ADMIN_COOKIE, 'admin');
+  if (ownerSession && ownerSession.role === 'owner') {
+    return {
+      ok: true,
+      valid: true,
+      owner: true,
+      license: {
+        planId: 'owner',
+        planName: 'Owner Access',
+        expiresAt: null,
+        features: FEATURE_SEED.map(feature => feature[0])
+      }
+    };
+  }
+
   const user = await requireUser(req, auth);
   const payload = readSignedCookie(req, LICENSE_COOKIE, 'license');
   if (!payload || payload.uid !== user.uid || !payload.licenseId) {
