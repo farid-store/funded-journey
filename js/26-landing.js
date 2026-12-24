@@ -16,9 +16,9 @@
       $('gbTvWidget').closest('.gb-visual').classList.add('is-locked');
     }
   }
-  async function loginGoogle(){
+  async function loginGoogle(intent='license-request'){
     try{
-      sessionStorage.setItem('gbc_after_google_login','license-request');
+      sessionStorage.setItem('gbc_after_google_login',intent);
       await window.GBCLicense.signInGoogle();
     }catch(e){alert(e.message||'Login Google gagal.');}
   }
@@ -26,11 +26,11 @@
     const user=await window.GBCLicense.currentUser().catch(()=>null);
     if(user&&!user.isAnonymous){open();return;}
     sessionStorage.setItem('gbc_after_google_login','license-access');
-    loginGoogle();
+    loginGoogle('license-access');
   }
   $('overviewLogin')?.addEventListener('click',handleHeaderAccess);
   $('openLicense')?.addEventListener('click',handleHeaderAccess);
-  $('requestEmailLogin')?.addEventListener('click',loginGoogle);
+  $('requestEmailLogin')?.addEventListener('click',()=>loginGoogle('license-request'));
   refreshOverviewGate();
   window.addEventListener('gbc-auth-returned',refreshOverviewGate);
   const auth=firebase.auth();
