@@ -858,7 +858,7 @@ module.exports = async function handler(req, res) {
       const providers = authRecord && Array.isArray(authRecord.providerData) ? authRecord.providerData.map(p => p.providerId).filter(Boolean) : [String(user.firebase?.sign_in_provider || 'unknown')];
       const patch = { uid:user.uid, email:String(user.email||'').toLowerCase(), emailVerified:user.email_verified===true, displayName:String((authRecord&&authRecord.displayName)||user.name||''), photoURL:String((authRecord&&authRecord.photoURL)||''), providerIds:providers, lastSeenAt:now, updatedAt:now };
       await services.db.runTransaction(async tx => { const snap=await tx.get(ref); if(!snap.exists)patch.createdAt=now; if(body.newSession===true){patch.lastLoginAt=now;patch.loginCount=services.FieldValue.increment(1);} tx.set(ref,patch,{merge:true}); });
-      return { ok:true };
+      return res.status(200).json({ ok:true });
     }
     if (action === 'public:settings') {
       const settings = await getSettings(services.db);
