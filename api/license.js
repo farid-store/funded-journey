@@ -289,6 +289,10 @@ async function activateLicense(req, res, body, services) {
     if (!snap.exists) fail('LICENSE KEY tidak ditemukan.', 404);
     const data = snap.data() || {};
     if (!activeLicense(data, now)) fail(data.status === 'paused' ? 'Lisensi sedang dijeda oleh admin.' : data.status === 'revoked' ? 'Lisensi sudah dicabut.' : 'Lisensi belum aktif atau sudah kedaluwarsa.', 403);
+    const assignedEmail = String(data.assignedEmail || '').trim().toLowerCase();
+    const accountEmail = String(user.email || '').trim().toLowerCase();
+    if (assignedEmail && assignedEmail !== accountEmail) fail('LICENSE KEY ini terikat ke email ' + assignedEmail + '.', 403);
+    if (user.isAnonymous || !accountEmail) fail('Gunakan akun Google atau email/password sebelum mengaktifkan lisensi.', 401);
     const activationSnap = await tx.get(activationRef);
     const uids = Array.isArray(data.activatedUids) ? data.activatedUids : [];
     if (!uids.includes(user.uid) && uids.length >= Math.max(1, Number(data.maxActivations) || 1)) {
@@ -346,6 +350,7 @@ async function checkSession(req, res, services) {
   }
 
   const user = await requireUser(req, auth);
+  if (user.isAnonymous || !user.email) fail('Login dengan Google atau email/password diperlukan.', 401);
   const payload = readSignedCookie(req, LICENSE_COOKIE, 'license');
   if (!payload || payload.uid !== user.uid || !payload.licenseId) {
     clearCookie(res, LICENSE_COOKIE);
