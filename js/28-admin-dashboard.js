@@ -73,7 +73,7 @@ function renderMembers(){
  const rows=S.members.filter(x=>[x.uid,x.email,x.keyMask,x.planName,x.planId].join(' ').toLowerCase().includes(q));
  $('activationRows').innerHTML=rows.map(x=>'<tr><td><b>'+esc(x.email||'Anonymous user')+'</b><div class="ad-muted ad-mono">'+esc(x.uid)+'</div></td>'+
  '<td class="ad-mono">'+esc(x.keyMask||String(x.licenseId||'').slice(0,16))+'</td><td>'+esc(x.planName||x.planId||'—')+'</td>'+
- '<td>'+esc(date(x.activatedAt))+'</td><td>'+esc(date(x.lastSeenAt))+'<div class="ad-muted">Last tool: '+esc(x.lastTool||'—')+'</div></td><td><span class="ad-pill active">'+esc(x.status||'active')+'</span></td>'+
+ '<td>'+esc(date(x.activatedAt))+'</td><td>'+esc(date(x.lastSeenAt))+'<div class="ad-muted">Last tool: '+esc(x.lastTool||'—')+'</div></td><td><span class="ad-pill '+(x.status==='released'?'paused':'active')+'">'+esc(x.status||'active')+'</span></td>'+
  '<td><button class="ad-btn danger" data-mb="1" data-license="'+esc(x.licenseId)+'" data-uid="'+esc(x.uid)+'">RESET ACCESS</button></td></tr>').join('')||'<tr><td colspan="7" class="ad-empty">Belum ada aktivasi.</td></tr>';
 }
 function featureChecks(container,ids,attribute){
