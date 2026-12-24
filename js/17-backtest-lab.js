@@ -2037,7 +2037,7 @@ function bind(){
 }
 window.__BT.geo=()=>geo;window.__BT.api={openMenu,placeFromMenu,reverseById,flipPending,step,rewindOne};
 window.__BT.prepareAccountTransition=async()=>{const u=cloudUser();return {sourceUid:u&&u.isAnonymous?u.uid:null,raw:await captureLocalOrAnonymousRaw(u&&u.isAnonymous?u.uid:null)};};
-window.__BT.finishAccountTransition=async snapshot=>{const u=cloudUser();if(!u||u.isAnonymous||!snapshot||!snapshot.raw)return false;if(snapshot.sourceUid&&snapshot.sourceUid!==u.uid)return migrateAnonymousBackup(snapshot.raw,snapshot.sourceUid);if(!snapshot.sourceUid){try{await cloudSaveNow(false);return true;}catch(e){console.warn('Backtest initial cloud sync',e);return false;}}return true;};
+window.__BT.finishAccountTransition=async snapshot=>{const u=cloudUser();if(!u||u.isAnonymous||!snapshot||!snapshot.raw)return false;if(snapshot.sourceUid&&snapshot.sourceUid!==u.uid)return migrateAnonymousBackup(snapshot.raw,snapshot.sourceUid);try{if(S.B)await cloudSaveNow(false);else await writeCloudRaw(u.uid,snapshot.raw,snapshot.sourceUid?'sesi akun yang sama':'sesi lokal');return true;}catch(e){console.warn('Backtest initial cloud sync',e);return false;}};
 bind();offerResume();dirty();
 })();
 
