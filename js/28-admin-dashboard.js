@@ -1,0 +1,163 @@
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const S={stats:null,licenses:[],members:[],settings:null,logs:[]};
+const titles={overview:'Overview',licenses:'License Keys',activations:'Members & Activations',plans:'Plans',features:'Feature Access',landing:'Landing & Notice',logs:'Audit Logs'};
+let busy=false,createdKeys='';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const date=v=>{if(!v)return '—';const d=new Date(v);return isNaN(d)?'—':d.toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'});};
+const statusOf=x=>x.status==='active'&&x.expiresAt&&Date.parse(x.expiresAt)<=Date.now()?'expired':x.status;
+function msg(id,value,error){const e=$(id);if(e){e.textContent=value||'';e.className='ad-message'+(error?' error':'');}}
+async function api(action,payload){
+ const r=await fetch('/api/license',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({action:action},payload||{}))});
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok||d.ok===false&&d.error){const e=new Error(d.error||('HTTP '+r.status));e.status=r.status;throw e;}
+ return d;
+}
+function section(name){
+ document.querySelectorAll('.ad-section').forEach(x=>x.classList.toggle('active',x.dataset.section===name));
+ document.querySelectorAll('#adminNav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===name));
+ $('pageTitle').textContent=titles[name]||name;
+}
+function showLogin(){ $('adminLogin').hidden=false; $('adminShell').hidden=true; }
+async function enter(){ $('adminLogin').hidden=true; $('adminShell').hidden=false; await loadAll(); }
+async function boot(){
+ try{await api('admin:stats');await enter();}
+ catch(_){showLogin();}
+}
+async function login(){
+ const b=$('adminLoginBtn'),s=$('adminLoginStatus');b.disabled=true;b.textContent='AUTHENTICATING…';s.textContent='';
+ try{await api('admin:auth',{key:$('ownerKey').value});$('ownerKey').value='';await enter();}
+ catch(e){s.textContent=e.message;}
+ finally{b.disabled=false;b.textContent='AUTHENTICATE';}
+}
+async function loadAll(){
+ if(busy)return;busy=true;$('globalMessage').textContent='Memuat dashboard…';
+ try{
+  const r=await Promise.all([api('admin:stats'),api('admin:list'),api('admin:members'),api('admin:settings:get'),api('admin:audit')]);
+  S.stats=r[0];S.licenses=r[1].items||[];S.members=r[2].items||[];S.settings=r[3].settings;S.logs=r[4].items||[];
+  render();$('globalMessage').textContent='';
+ }catch(e){$('globalMessage').textContent=e.message;if(e.status===401)showLogin();}
+ finally{busy=false;}
+}
+function render(){
+ const x=S.stats||{};
+ $('statTotal').textContent=x.total??0;$('statActive').textContent=x.active??0;$('statPaused').textContent=x.paused??0;$('statRevoked').textContent=(x.revoked??0)+' revoked';$('statActivations').textContent=x.activations??0;
+ $('overviewLogs').innerHTML=S.logs.slice(0,6).map(v=>'<div style="padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06)"><span class="ad-mono">'+esc(v.action)+'</span><span class="ad-muted"> · '+esc(date(v.createdAt))+'</span><div class="ad-muted">'+esc(v.targetId||'—')+'</div></div>').join('')||'<div class="ad-empty">Belum ada aktivitas.</div>';
+ renderLicenses();renderMembers();renderPlans();renderFeatures();fillLanding();renderLogs();
+}
+function renderLicenses(){
+ const q=$('licenseSearch').value.trim().toLowerCase(),f=$('licenseFilter').value;
+ const rows=S.licenses.filter(x=>(!q||[x.keyMask,x.planName,x.planId,x.assignedEmail,x.note].join(' ').toLowerCase().includes(q))&&(f==='all'||statusOf(x)===f));
+ $('licenseRows').innerHTML=rows.map(x=>{
+  const st=statusOf(x),cls=st==='active'?'active':st==='paused'?'paused':st==='revoked'?'revoked':'expired';
+  const toggle=st==='active'?'pause':'activate';
+  return '<tr><td><div class="ad-mono">'+esc(x.keyMask)+'</div><small class="ad-muted">'+esc(x.id.slice(0,12))+'…</small></td>'+
+  '<td>'+esc(x.planName)+'<div class="ad-muted">'+esc(x.planId)+'</div></td><td><span class="ad-pill '+cls+'">'+esc(st)+'</span></td>'+
+  '<td>'+Number(x.activationCount||0)+' / '+Number(x.maxActivations||1)+'</td><td>'+esc(date(x.expiresAt))+'</td>'+
+  '<td>'+esc(x.assignedEmail||'—')+'<div class="ad-muted">'+esc(x.note||'')+'</div></td><td><div class="ad-actions">'+
+  '<button class="ad-btn secondary" data-la="'+toggle+'" data-id="'+esc(x.id)+'">'+(toggle==='pause'?'PAUSE':'ACTIVATE')+'</button>'+
+  '<button class="ad-btn secondary" data-la="extend" data-id="'+esc(x.id)+'">+30D</button>'+
+  '<button class="ad-btn secondary" data-la="reset" data-id="'+esc(x.id)+'">RESET</button>'+
+  '<button class="ad-btn danger" data-la="revoke" data-id="'+esc(x.id)+'">REVOKE</button></div></td></tr>';
+ }).join('')||'<tr><td colspan="7" class="ad-empty">Tidak ada lisensi.</td></tr>';
+}
+function renderMembers(){
+ const q=$('activationSearch').value.trim().toLowerCase();
+ const rows=S.members.filter(x=>[x.uid,x.email,x.keyMask,x.planName,x.planId].join(' ').toLowerCase().includes(q));
+ $('activationRows').innerHTML=rows.map(x=>'<tr><td><b>'+esc(x.email||'Anonymous user')+'</b><div class="ad-muted ad-mono">'+esc(x.uid)+'</div></td>'+
+ '<td class="ad-mono">'+esc(x.keyMask||String(x.licenseId||'').slice(0,16))+'</td><td>'+esc(x.planName||x.planId||'—')+'</td>'+
+ '<td>'+esc(date(x.activatedAt))+'</td><td>'+esc(date(x.lastSeenAt))+'</td><td><span class="ad-pill active">'+esc(x.status||'active')+'</span></td>'+
+ '<td><button class="ad-btn danger" data-mb="1" data-license="'+esc(x.licenseId)+'" data-uid="'+esc(x.uid)+'">RESET ACCESS</button></td></tr>').join('')||'<tr><td colspan="7" class="ad-empty">Belum ada aktivasi.</td></tr>';
+}
+function featureChecks(container,ids,attribute){
+ const chosen=new Set(ids||[]);
+ $(container).innerHTML=(S.settings.features||[]).map(f=>'<label class="ad-feature"><input type="checkbox" '+attribute+'="'+esc(f.id)+'" '+(chosen.has(f.id)?'checked':'')+'><span><b>'+esc(f.title)+'</b><small>'+esc(f.description)+'</small></span></label>').join('');
+}
+function renderPlans(){
+ const plans=S.settings.plans||[];
+ $('planCards').innerHTML=plans.map(p=>'<div class="ad-plan"><b>'+esc(p.name)+'</b><p>'+esc(p.description||'')+'</p><small>'+(p.durationDays?p.durationDays+' days':'Permanent')+' · '+p.maxActivations+' activations · '+(p.enabled?'Enabled':'Disabled')+'</small><div class="ad-actions"><button class="ad-btn secondary" data-pe="'+esc(p.id)+'">EDIT</button><button class="ad-btn danger" data-pd="'+esc(p.id)+'">DELETE</button></div></div>').join('')||'<div class="ad-empty">Belum ada paket.</div>';
+ $('createPlan').innerHTML=plans.filter(p=>p.enabled).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');
+ featureChecks('planFeatureOptions',(plans.find(p=>p.id===$('planId').value)||{}).features||S.settings.features.filter(f=>f.enabled).map(f=>f.id),'data-pf');
+}
+function renderFeatures(){featureChecks('globalFeatureOptions',S.settings.features.filter(f=>f.enabled).map(f=>f.id),'data-gf');}
+function fillLanding(){
+ const s=S.settings||{},l=s.landing||{},a=s.announcement||{};
+ $('landEyebrow').value=l.eyebrow||'';$('landHeadline').value=l.headline||'';$('landSubheadline').value=l.subheadline||'';
+ $('landDescription').value=l.description||'';$('landCta').value=l.ctaLabel||'';$('landSupport').value=l.supportUrl||'';
+ $('globalEnabled').checked=s.globalEnabled!==false;$('maintenance').checked=s.maintenance===true;
+ $('announceEnabled').checked=a.enabled===true;$('announceTitle').value=a.title||'';$('announceBody').value=a.body||'';
+}
+function renderLogs(){
+ $('auditRows').innerHTML=S.logs.map(x=>'<tr><td>'+esc(date(x.createdAt))+'</td><td class="ad-mono">'+esc(x.action)+'</td><td>'+esc(x.targetId||'—')+'</td><td class="ad-muted">'+esc(JSON.stringify(x.details||{}))+'</td></tr>').join('')||'<tr><td colspan="4" class="ad-empty">Belum ada log.</td></tr>';
+}
+function closeModal(id){$(id).classList.remove('open');}
+function resetPlan(){ $('planForm').reset();$('planId').disabled=false;$('planDays').value=30;$('planActivations').value=1;$('planEnabled').checked=true;$('planFormTitle').textContent='Create / Edit Plan';featureChecks('planFeatureOptions',S.settings.features.filter(f=>f.enabled).map(f=>f.id),'data-pf');msg('planMessage','');}
+async function licenseAction(b){
+ const id=b.dataset.id,a=b.dataset.la;
+ if((a==='reset'||a==='revoke')&&!confirm(a==='reset'?'Reset seluruh aktivasi lisensi ini?':'Cabut lisensi ini sekarang?'))return;
+ b.disabled=true;
+ try{
+  if(a==='reset')await api('admin:reset',{id:id});
+  else if(a==='revoke')await api('admin:update',{id:id,status:'revoked'});
+  else if(a==='extend')await api('admin:update',{id:id,extendDays:30});
+  else await api('admin:update',{id:id,status:a==='pause'?'paused':'active'});
+  await loadAll();
+ }catch(e){$('globalMessage').textContent=e.message;}
+ finally{b.disabled=false;}
+}
+$('adminLoginForm').addEventListener('submit',e=>{e.preventDefault();login();});
+$('adminNav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)section(b.dataset.tab);});
+$('adminLogout').addEventListener('click',async()=>{try{await api('admin:logout');}catch(_){}location.reload();});
+$('createLicenseOpen').addEventListener('click',()=>{$('createdKeys').hidden=true;$('createLicenseForm').reset();$('createLicenseMessage').textContent='';$('createCount').value=1;renderPlans();$('createLicenseModal').classList.add('open');});
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>closeModal(b.dataset.close)));
+$('createLicenseModal').addEventListener('click',e=>{if(e.target.id==='createLicenseModal')closeModal('createLicenseModal');});
+$('licenseSearch').addEventListener('input',renderLicenses);$('licenseFilter').addEventListener('change',renderLicenses);$('activationSearch').addEventListener('input',renderMembers);
+['refreshLicenses','refreshActivations','refreshLogs'].forEach(id=>$(id).addEventListener('click',loadAll));
+$('licenseRows').addEventListener('click',e=>{const b=e.target.closest('[data-la]');if(b)licenseAction(b);});
+$('activationRows').addEventListener('click',async e=>{
+ const b=e.target.closest('[data-mb]');if(!b)return;
+ if(!confirm('Reset aktivasi untuk pengguna ini?'))return;
+ b.disabled=true;try{await api('admin:member-block',{licenseId:b.dataset.license,uid:b.dataset.uid});await loadAll();}catch(x){$('globalMessage').textContent=x.message;}finally{b.disabled=false;}
+});
+$('createLicenseForm').addEventListener('submit',async e=>{
+ e.preventDefault();const b=$('createLicenseSubmit');b.disabled=true;b.textContent='GENERATING…';
+ try{
+  const r=await api('admin:create',{planId:$('createPlan').value,count:$('createCount').value,days:$('createDays').value===''?undefined:$('createDays').value,maxActivations:$('createActivations').value===''?undefined:$('createActivations').value,assignedEmail:$('createEmail').value,note:$('createNote').value});
+  createdKeys=(r.keys||[]).map(x=>x.key).join('\n');$('createdKeyText').textContent=createdKeys;$('createdKeys').hidden=false;
+  $('createLicenseMessage').textContent=(r.keys||[]).length+' key dibuat. Simpan sekarang; key lengkap hanya ditampilkan sekali.';await loadAll();
+ }catch(x){$('createLicenseMessage').textContent=x.message;}
+ finally{b.disabled=false;b.textContent='GENERATE LICENSE';}
+});
+$('copyCreatedKeys').addEventListener('click',async()=>{
+ if(!createdKeys)return;
+ try{await navigator.clipboard.writeText(createdKeys);}
+ catch(_){const t=document.createElement('textarea');t.value=createdKeys;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();}
+ $('copyCreatedKeys').textContent='COPIED';
+});
+$('planCards').addEventListener('click',async e=>{
+ const eb=e.target.closest('[data-pe]'),db=e.target.closest('[data-pd]');
+ if(eb){const p=S.settings.plans.find(x=>x.id===eb.dataset.pe);if(!p)return;$('planId').value=p.id;$('planId').disabled=true;$('planName').value=p.name;$('planDays').value=p.durationDays;$('planActivations').value=p.maxActivations;$('planDescription').value=p.description||'';$('planEnabled').checked=p.enabled!==false;$('planFormTitle').textContent='Edit Plan · '+p.name;featureChecks('planFeatureOptions',p.features||[],'data-pf');section('plans');}
+ if(db){if(!confirm('Hapus plan ini? Jika masih digunakan lisensi, server akan menolak.'))return;try{const r=await api('admin:plan-delete',{id:db.dataset.pd});S.settings.plans=r.plans;renderPlans();await loadAll();}catch(x){msg('planMessage',x.message,true);}}
+});
+$('planForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const features=[...document.querySelectorAll('[data-pf]:checked')].map(x=>x.dataset.pf);
+ try{const r=await api('admin:plan-save',{plan:{id:$('planId').value,name:$('planName').value,description:$('planDescription').value,durationDays:$('planDays').value,maxActivations:$('planActivations').value,enabled:$('planEnabled').checked,features}});S.settings.plans=r.plans;renderPlans();resetPlan();msg('planMessage','Paket berhasil disimpan.');}
+ catch(x){msg('planMessage',x.message,true);}
+});
+$('planReset').addEventListener('click',resetPlan);
+$('saveFeatures').addEventListener('click',async()=>{
+ const features=S.settings.features.map(f=>({id:f.id,enabled:!!document.querySelector('[data-gf="'+f.id+'"]')?.checked}));
+ try{const r=await api('admin:features-save',{features:features});S.settings.features=r.features;renderFeatures();msg('featureMessage','Pengaturan fitur tersimpan.');}
+ catch(x){msg('featureMessage',x.message,true);}
+});
+$('landingForm').addEventListener('submit',async e=>{
+ e.preventDefault();const support=$('landSupport').value.trim();
+ if(support&&!/^https:\/\//i.test(support)&&!/^mailto:/i.test(support)){msg('landingMessage','URL dukungan harus https:// atau mailto:.',true);return;}
+ const settings=Object.assign({},S.settings,{landing:{eyebrow:$('landEyebrow').value,headline:$('landHeadline').value,subheadline:$('landSubheadline').value,description:$('landDescription').value,ctaLabel:$('landCta').value,supportUrl:support},announcement:{enabled:$('announceEnabled').checked,title:$('announceTitle').value,body:$('announceBody').value},globalEnabled:$('globalEnabled').checked,maintenance:$('maintenance').checked});
+ try{const r=await api('admin:settings:save',{settings:settings});S.settings=r.settings;fillLanding();msg('landingMessage','Pengaturan landing page tersimpan.');}
+ catch(x){msg('landingMessage',x.message,true);}
+});
+boot();
+})();
