@@ -77,7 +77,7 @@ function renderRequests(){
   '<td>'+esc(x.broker||'—')+'</td><td>'+esc(x.whatsappNumber||'—')+'</td><td class="ad-mono">'+esc(x.accountId||'—')+'</td><td>'+esc(date(x.createdAt))+'</td>'+
   '<td><span class="ad-pill '+(x.emailStatus==='sent'?'active':x.emailStatus==='failed'?'revoked':st==='approved'?'paused':st==='rejected'?'revoked':'paused')+'">'+esc(st)+(x.emailStatus?' · EMAIL '+esc(x.emailStatus.toUpperCase()):'')+'</span>'+(x.emailSentAt?'<div class="ad-muted">'+esc(date(x.emailSentAt))+'</div>':'')+(x.emailError?'<div class="ad-muted">'+esc(x.emailError)+'</div>':'')+'</td>'+
   '<td><div class="ad-actions">'+(x.licenseIssued?'<button class="ad-btn" data-rq="whatsapp" data-id="'+esc(x.id)+'" '+(!x.whatsappNumber?'disabled':'')+'>KIRIM VIA WHATSAPP</button><button class="ad-btn" data-rq="resend" data-id="'+esc(x.id)+'">RESEND EMAIL</button>':st!=='rejected'&&!x.licenseIssued?'<button class="ad-btn" data-rq="approve-send" data-id="'+esc(x.id)+'">APPROVE &amp; SEND LICENSE</button>':'')+'<button class="ad-btn secondary" data-rq="reviewing" data-id="'+esc(x.id)+'">REVIEW</button>'+(st!=='approved'&&!x.licenseKey?'<button class="ad-btn danger" data-rq="rejected" data-id="'+esc(x.id)+'">REJECT</button>':'')+'</div></td></tr>';
- }).join('')||'<tr><td colspan="6" class="ad-empty">Belum ada request lisensi.</td></tr>';
+ }).join('')||'<tr><td colspan="7" class="ad-empty">Belum ada request lisensi.</td></tr>';
 }
 function renderMembers(){
  const q=$('activationSearch').value.trim().toLowerCase();
