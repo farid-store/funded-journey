@@ -9,11 +9,15 @@
     appId: '1:754781112163:web:cc9c398d8ad5e303b4f556',
     measurementId: 'G-WBLPS7B1VM'
   };
+  let persistenceReady=null;
   function getAuth(){
     if(!window.firebase||!firebase.auth||!firebase.initializeApp)throw new Error('Firebase Authentication belum tersedia.');
     if(!firebase.apps||!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
-    return firebase.auth();
+    const auth=firebase.auth();
+    if(!persistenceReady)persistenceReady=auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(error=>{console.warn('Firebase LOCAL persistence',error);});
+    return auth;
   }
+  async function ensureLocalPersistence(){const auth=getAuth();if(persistenceReady)await persistenceReady;return auth;}
   function currentUser(){
     const auth=getAuth();
     if(auth.currentUser)return Promise.resolve(auth.currentUser);
@@ -71,7 +75,7 @@
     }catch(e){console.warn('Backtest migration after login',e);}
   }
   async function signInGoogle(){
-    const auth=getAuth(),provider=new firebase.auth.GoogleAuthProvider();
+    const auth=await ensureLocalPersistence(),provider=new firebase.auth.GoogleAuthProvider();
     provider.setCustomParameters({prompt:'select_account'});
     const old=auth.currentUser,transition=await prepareBacktestTransition();
     try{if(transition)localStorage.setItem('gbc_auth_backtest_migration',JSON.stringify(transition));}catch(_){}
@@ -80,7 +84,7 @@
     return null;
   }
   async function signInEmail(email,password){
-    const auth=getAuth(),old=auth.currentUser,transition=await prepareBacktestTransition();
+    const auth=await ensureLocalPersistence(),old=auth.currentUser,transition=await prepareBacktestTransition();
     let user;
     if(old&&old.isAnonymous){
       try{const cred=firebase.auth.EmailAuthProvider.credential(email,password);user=(await old.linkWithCredential(cred)).user;}
@@ -89,7 +93,7 @@
     await finishBacktestTransition(transition);return user;
   }
   async function registerEmail(email,password){
-    const auth=getAuth(),old=auth.currentUser,transition=await prepareBacktestTransition();
+    const auth=await ensureLocalPersistence(),old=auth.currentUser,transition=await prepareBacktestTransition();
     let user;
     if(old&&old.isAnonymous){
       try{const cred=firebase.auth.EmailAuthProvider.credential(email,password);user=(await old.linkWithCredential(cred)).user;}
@@ -99,6 +103,17 @@
     await user.sendEmailVerification();return user;
   }
   function currentTool(){const s=document.querySelector('script[data-view]');return s&&s.dataset.view?s.dataset.view:(/terminal\.html$/.test(location.pathname)?'terminal':'trading-tools');}
+  async function touchRegisteredMember(user){
+    if(!user||user.isAnonymous)return;
+    const storageKey='gbc_member_session_'+user.uid; let newSession=false;
+    try{newSession=sessionStorage.getItem(storageKey)!=='1';}catch(_){newSession=true;}
+    try{
+      const token=await user.getIdToken();
+      const response=await fetch('/api/license',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'member:touch',newSession})});
+      if(response.ok&&newSession)try{sessionStorage.setItem(storageKey,'1');}catch(_){}
+    }catch(error){console.warn('Registered member sync',error);}
+  }
+  try{getAuth().onAuthStateChanged(user=>{touchRegisteredMember(user);});}catch(_){}
   try{
     getAuth().getRedirectResult().then(async result=>{
       if(!result||!result.user)return;
