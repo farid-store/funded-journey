@@ -65,8 +65,10 @@ function renderLicenses(){
   '<button class="ad-btn secondary" data-la="'+toggle+'" data-id="'+esc(x.id)+'">'+(toggle==='pause'?'PAUSE':'ACTIVATE')+'</button>'+
   '<button class="ad-btn secondary" data-la="extend" data-id="'+esc(x.id)+'">+30D</button>'+
   (x.keyAvailable?'<button class="ad-btn secondary" data-la="copy-key" data-id="'+esc(x.id)+'">COPY KEY</button><button class="ad-btn secondary" data-la="copy-format" data-id="'+esc(x.id)+'">COPY FORMAT KIRIM</button>':'')+
+  '<button class="ad-btn secondary" data-la="regenerate" data-id="'+esc(x.id)+'">REGENERATE KEY</button>'+
   '<button class="ad-btn secondary" data-la="reset" data-id="'+esc(x.id)+'">RESET</button>'+
-  '<button class="ad-btn danger" data-la="revoke" data-id="'+esc(x.id)+'">REVOKE</button></div></td></tr>';
+  '<button class="ad-btn secondary" data-la="revoke" data-id="'+esc(x.id)+'">REVOKE</button>'+
+  '<button class="ad-btn danger" data-la="delete" data-id="'+esc(x.id)+'">DELETE</button></div></td></tr>';
  }).join('')||'<tr><td colspan="7" class="ad-empty">Tidak ada lisensi.</td></tr>';
 }
 function renderRequests(){
@@ -121,10 +123,21 @@ function closeModal(id){$(id).classList.remove('open');}
 function resetPlan(){ $('planForm').reset();$('planId').disabled=false;$('planDays').value=30;$('planActivations').value=1;$('planEnabled').checked=true;$('planFormTitle').textContent='Create / Edit Plan';featureChecks('planFeatureOptions',S.settings.features.filter(f=>f.enabled).map(f=>f.id),'data-pf');msg('planMessage','');}
 async function licenseAction(b){
  const id=b.dataset.id,a=b.dataset.la;
- if((a==='reset'||a==='revoke')&&!confirm(a==='reset'?'Reset seluruh aktivasi lisensi ini?':'Cabut lisensi ini sekarang?'))return;
+ if((a==='reset'||a==='revoke'||a==='delete'||a==='regenerate')&&!confirm(a==='reset'?'Reset seluruh aktivasi lisensi ini?':a==='revoke'?'Cabut lisensi ini sekarang?':a==='delete'?'HAPUS PERMANEN lisensi ini beserta seluruh catatan aktivasi?':'Buat LICENSE KEY BARU untuk lisensi ini? Key lama akan dicabut dan seluruh aktivasi lama direset. Pengguna harus mengaktifkan ulang dengan key baru.'))return;
  b.disabled=true;
  try{
-  if(a==='copy-key'||a==='copy-format'){
+  if(a==='regenerate'){
+   const result=await api('admin:license-regenerate',{id});
+   try{await navigator.clipboard.writeText(result.key);}catch(_){const t=document.createElement('textarea');t.value=result.key;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();}
+   $('globalMessage').textContent='License key baru berhasil dibuat dan disalin: '+result.key+' · Aktivasi lama direset: '+result.removedActivations;
+   await loadAll();
+  }
+  else if(a==='delete'){
+   const result=await api('admin:license-delete',{id});
+   $('globalMessage').textContent='Lisensi dihapus. Catatan aktivasi yang ikut dihapus: '+result.removedActivations;
+   await loadAll();
+  }
+  else if(a==='copy-key'||a==='copy-format'){
    const detail=await api('admin:key-details',{id});
    const expiry=detail.expiresAt?date(detail.expiresAt):'Tidak terbatas';
    const message=['GOLDEN BREAK CAPITAL','','Halo '+(detail.member?.name||'Member')+',','Akses Trading Terminal Golden Break Capital Anda telah disiapkan. Berikut detail lisensinya:','','LICENSE KEY: '+detail.key,'Email akun: '+(detail.member?.email||'—'),'Broker / Prop Firm: '+(detail.member?.broker||'—'),'Plan: '+(detail.planName||'Full Access'),'Berlaku hingga: '+expiry,'','Cara aktivasi:','1. Buka https://funded-journey-nu.vercel.app/','2. Login menggunakan email yang tercantum.','3. Masukkan LICENSE KEY pada halaman aktivasi.','','Mohon jaga kerahasiaan license key ini dan jangan membagikannya kepada pihak lain.','','— Golden Break Capital'].join('\n');
