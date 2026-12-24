@@ -98,7 +98,7 @@
     <label class="ad-field">Number of keys<input id="createCount" type="number" min="1" max="50" value="1"></label>
     <label class="ad-field">Duration override (days, blank = plan default, 0 = permanent)<input id="createDays" type="number" min="0" max="3650" placeholder="Use plan default"></label>
     <label class="ad-field">Max activations<input id="createActivations" type="number" min="1" max="25" placeholder="Use plan default"></label>
-    <label class="ad-field full">Email label (metadata only, not an account login)<input id="createEmail" type="email" maxlength="180"></label>
+    <label class="ad-field full">Email terikat (kosong = semua akun boleh memakai key)<input id="createEmail" type="email" maxlength="180" placeholder="contoh@email.com"><small class="ad-muted">Isi email untuk license khusus satu akun. Kosongkan untuk license hybrid bebas berbasis LICENSE KEY.</small></label>
     <label class="ad-field full">Admin note<input id="createNote" maxlength="240"></label>
     <div class="ad-field full"><button class="ad-btn" id="createLicenseSubmit" type="submit">GENERATE LICENSE</button><div class="ad-message" id="createLicenseMessage"></div></div>
   </form>
