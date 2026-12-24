@@ -124,6 +124,7 @@
     registerEmail,
     signOut:()=>getAuth().signOut(),
     verify:key=>request('verify',{key},true),
+    requestLicense:payload=>request('license:request',payload,true),
     session:async()=>{
       try{const owner=await request('session',{tool:currentTool()},false);if(owner&&owner.valid&&owner.owner)return owner;}
       catch(error){if(error.status!==401)throw error;}
