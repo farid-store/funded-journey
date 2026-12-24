@@ -65,7 +65,17 @@
 
   window.GBCLicense = {
     verify: key => request('verify', { key }, true),
-    session: () => request('session', {}, true),
+    session: async () => {
+      // Probe the signed owner cookie first; a valid owner does not need a member Firebase token.
+      try {
+        const owner = await request('session', {}, false);
+        if (owner && owner.valid && owner.owner) return owner;
+      } catch (error) {
+        if (error.status !== 401) throw error;
+      }
+      // Standard members still require Firebase identity plus an active LICENSE KEY.
+      return request('session', {}, true);
+    },
     release: () => request('release', {}, true),
     publicSettings: async () => {
       const response = await fetch('/api/license?action=public%3Asettings', { credentials:'same-origin', cache:'no-store' });
