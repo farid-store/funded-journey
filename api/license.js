@@ -291,7 +291,7 @@ async function activateLicense(req, res, body, services) {
     if (!activeLicense(data, now)) fail(data.status === 'paused' ? 'Lisensi sedang dijeda oleh admin.' : data.status === 'revoked' ? 'Lisensi sudah dicabut.' : 'Lisensi belum aktif atau sudah kedaluwarsa.', 403);
     const assignedEmail = String(data.assignedEmail || '').trim().toLowerCase();
     const accountEmail = String(user.email || '').trim().toLowerCase();
-    if (assignedEmail && assignedEmail !== accountEmail) fail('LICENSE KEY ini terikat ke email ' + assignedEmail + '.', 403);
+    if (data.emailRestricted === true && assignedEmail && assignedEmail !== accountEmail) fail('LICENSE KEY ini terikat ke email ' + assignedEmail + '.', 403);
     if (user.isAnonymous || !accountEmail || user.email_verified !== true) fail('Gunakan akun dengan email terverifikasi sebelum mengaktifkan lisensi.', 401);
     const activationSnap = await tx.get(activationRef);
     const uids = Array.isArray(data.activatedUids) ? data.activatedUids : [];
@@ -365,7 +365,7 @@ async function checkSession(req, res, services, requestedTool) {
   }
   const data = licenseSnap.data() || {};
   const assignedEmail = String(data.assignedEmail || '').trim().toLowerCase();
-  if (assignedEmail && assignedEmail !== String(user.email || '').trim().toLowerCase()) {
+  if (data.emailRestricted === true && assignedEmail && assignedEmail !== String(user.email || '').trim().toLowerCase()) {
     clearCookie(res, LICENSE_COOKIE);
     return { ok: false, valid: false, error: 'LICENSE_EMAIL_MISMATCH' };
   }
@@ -412,7 +412,7 @@ async function createLicenses(body, services) {
     await db.collection(LICENSES).doc(hash).create({
       keyMask, planId, planName: plan.name, status: 'active',
       startsAt: now.toISOString(), expiresAt, maxActivations, activatedUids: [], activationCount: 0,
-      features: plan.features, note, assignedEmail,
+      features: plan.features, note, assignedEmail, emailRestricted: !!assignedEmail,
       createdAt: now.toISOString(), createdBy: 'owner', lastUsedAt: null, updatedAt: now.toISOString()
     });
     created.push({ key, keyMask, planId, planName: plan.name, expiresAt, maxActivations });
@@ -434,6 +434,7 @@ function safeLicense(data, id) {
     maxActivations: Number(data.maxActivations) || 1,
     activationCount: Array.isArray(data.activatedUids) ? data.activatedUids.length : 0,
     assignedEmail: data.assignedEmail || '',
+    emailRestricted: data.emailRestricted === true,
     note: data.note || '',
     createdAt: data.createdAt || '',
     lastUsedAt: data.lastUsedAt || ''
