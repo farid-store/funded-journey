@@ -418,7 +418,7 @@
       if(type==='IEND')break;
       chunks.push(bytes.slice(offset,end));offset=end;
     }
-    const metadata=Object.entries(entries).map(([k,v])=>gbcPngChunk('tEXt',enc.encode(k+'\\0'+String(v))));
+    const metadata=Object.entries(entries).map(([k,v])=>gbcPngChunk('tEXt',enc.encode(k+'\0'+String(v))));
     const iend=bytes.slice(offset);
     return new Blob([bytes.slice(0,8),...chunks,...metadata,iend],{type:'image/png'});
   }
