@@ -83,7 +83,10 @@ function renderRequests(){
 function renderRegisteredMembers(){
  const q=($('registeredSearch')?.value||'').trim().toLowerCase();
  const rows=S.registeredMembers.filter(x=>[x.uid,x.email,x.displayName,(x.providerIds||[]).join(' ')].join(' ').toLowerCase().includes(q));
- $('registeredRows').innerHTML=rows.map(x=>'<tr><td><b>'+esc(x.displayName||'—')+'</b><div class="ad-muted">'+esc(x.email||'—')+'</div><small class="ad-muted ad-mono">'+esc(x.uid)+'</small></td><td>'+esc((x.providerIds||[]).join(', ')||'—')+'</td><td>'+esc(date(x.createdAt))+'</td><td>'+esc(date(x.lastLoginAt))+'</td><td>'+esc(date(x.lastSeenAt))+'</td><td>'+Number(x.loginCount||0)+'</td><td><span class="ad-pill '+(x.emailVerified?'active':'paused')+'">'+(x.emailVerified?'VERIFIED':'UNVERIFIED')+'</span></td></tr>').join('')||'<tr><td colspan="7" class="ad-empty">Belum ada registered member. Data mulai tercatat setelah deploy ini.</td></tr>';
+ $('registeredRows').innerHTML=rows.map(x=>{
+  const hasEmail=!!String(x.email||'').trim();
+  return '<tr><td><b>'+esc(x.displayName||'—')+'</b><div class="ad-muted">'+esc(x.email||'—')+'</div><small class="ad-muted ad-mono">'+esc(x.uid)+'</small></td><td>'+esc((x.providerIds||[]).join(', ')||'—')+'</td><td>'+esc(date(x.createdAt))+'</td><td>'+esc(date(x.lastLoginAt))+'</td><td>'+esc(date(x.lastSeenAt))+'</td><td>'+Number(x.loginCount||0)+'</td><td><span class="ad-pill '+(hasEmail?(x.emailVerified?'active':'paused'):'revoked')+'">'+(hasEmail?(x.emailVerified?'VERIFIED':'UNVERIFIED'):'NO EMAIL')+'</span></td><td>'+(hasEmail?'—':'<button class="ad-btn danger" data-rm-delete="'+esc(x.uid)+'">DELETE MEMBER</button>')+'</td></tr>';
+ }).join('')||'<tr><td colspan="8" class="ad-empty">Belum ada registered member.</td></tr>';
 }
 function renderMembers(){
  const q=$('activationSearch').value.trim().toLowerCase();
@@ -150,6 +153,15 @@ $('refreshRequests').addEventListener('click',loadAll);
 $('licenseSearch').addEventListener('input',renderLicenses);$('licenseFilter').addEventListener('change',renderLicenses);$('activationSearch').addEventListener('input',renderMembers);$('registeredSearch').addEventListener('input',renderRegisteredMembers);$('refreshRegistered').addEventListener('click',loadAll);
 ['refreshLicenses','refreshActivations','refreshLogs'].forEach(id=>$(id).addEventListener('click',loadAll));
 $('licenseRows').addEventListener('click',e=>{const b=e.target.closest('[data-la]');if(b)licenseAction(b);});
+$('registeredRows').addEventListener('click',async e=>{
+ const b=e.target.closest('[data-rm-delete]');if(!b)return;
+ const uid=b.dataset.rmDelete;
+ if(!confirm('Hapus member tanpa email ini? Akun Anonymous Firebase akan ikut dihapus jika memang merupakan akun Anonymous. Akun dengan email tidak dapat dihapus melalui aksi ini.'))return;
+ b.disabled=true;const old=b.textContent;b.textContent='DELETING…';
+ try{const result=await api('admin:member-delete',{uid});$('globalMessage').textContent=result.authDeleted?'Member dan akun Anonymous berhasil dihapus.':'Catatan member dihapus; akun Auth non-anonim tidak dihapus.';await loadAll();}
+ catch(x){$('globalMessage').textContent=x.message;}
+ finally{b.disabled=false;b.textContent=old;}
+});
 $('activationRows').addEventListener('click',async e=>{
  const b=e.target.closest('[data-mb]');if(!b)return;
  if(!confirm('Reset aktivasi untuk pengguna ini?'))return;
