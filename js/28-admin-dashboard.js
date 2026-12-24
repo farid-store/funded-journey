@@ -124,7 +124,7 @@ async function licenseAction(b){
   if(a==='copy-key'||a==='copy-format'){
    const detail=await api('admin:key-details',{id});
    const expiry=detail.expiresAt?date(detail.expiresAt):'Tidak terbatas';
-   const message=['GOLDEN BREAK CAPITAL','','Halo '+(detail.member?.name||'Member')+',','Akses Trading Terminal Golden Break Capital Anda telah disiapkan. Berikut detail lisensinya:','','LICENSE KEY: '+detail.key,'Email akun: '+(detail.member?.email||'—'),'Broker / Prop Firm: '+(detail.member?.broker||'—'),'Plan: '+(detail.planName||'Full Access'),'Berlaku hingga: '+expiry,'','Cara aktivasi:','1. Buka https://funded-journey-nu.vercel.app/','2. Login menggunakan email yang tercantum.','3. Masukkan LICENSE KEY pada halaman aktivasi.','','Mohon jaga kerahasiaan license key ini dan jangan membagikannya kepada pihak lain.','','— Golden Break Capital'].join('\\n');
+   const message=['GOLDEN BREAK CAPITAL','','Halo '+(detail.member?.name||'Member')+',','Akses Trading Terminal Golden Break Capital Anda telah disiapkan. Berikut detail lisensinya:','','LICENSE KEY: '+detail.key,'Email akun: '+(detail.member?.email||'—'),'Broker / Prop Firm: '+(detail.member?.broker||'—'),'Plan: '+(detail.planName||'Full Access'),'Berlaku hingga: '+expiry,'','Cara aktivasi:','1. Buka https://funded-journey-nu.vercel.app/','2. Login menggunakan email yang tercantum.','3. Masukkan LICENSE KEY pada halaman aktivasi.','','Mohon jaga kerahasiaan license key ini dan jangan membagikannya kepada pihak lain.','','— Golden Break Capital'].join('\n');
    const value=a==='copy-key'?detail.key:message;
    try{await navigator.clipboard.writeText(value);}catch(_){const t=document.createElement('textarea');t.value=value;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();}
    const oldLabel=b.textContent;b.textContent='COPIED';setTimeout(()=>{if(b.isConnected)b.textContent=oldLabel;},1400);
@@ -133,7 +133,7 @@ async function licenseAction(b){
   else if(a==='revoke')await api('admin:update',{id:id,status:'revoked'});
   else if(a==='extend')await api('admin:update',{id:id,extendDays:30});
   else await api('admin:update',{id:id,status:a==='pause'?'paused':'active'});
-  await loadAll();
+  if(a!=='copy-key'&&a!=='copy-format')await loadAll();
  }catch(e){$('globalMessage').textContent=e.message;}
  finally{b.disabled=false;}
 }
