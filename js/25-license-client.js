@@ -39,8 +39,31 @@
     if(!response.ok||data.ok===false&&data.error){const error=new Error(data.error||('HTTP '+response.status));error.status=response.status;throw error;}
     return data;
   }
-  async function prepareBacktestTransition(){try{return window.__BT&&window.__BT.prepareAccountTransition?await window.__BT.prepareAccountTransition():null;}catch(e){console.warn('Capture backtest before login',e);return null;}}
-  async function finishBacktestTransition(snapshot){try{if(snapshot&&window.__BT&&window.__BT.finishAccountTransition)await window.__BT.finishAccountTransition(snapshot);}catch(e){console.warn('Backtest migration after login',e);}}
+  async function prepareBacktestTransition(){
+    try{
+      if(window.__BT&&window.__BT.prepareAccountTransition)return await window.__BT.prepareAccountTransition();
+      const old=getAuth().currentUser;if(!old||!old.isAnonymous||!firebase.firestore)return null;
+      const ref=firebase.firestore().collection('users').doc(old.uid).collection('backtestSnapshots').doc('latest');
+      const metaSnap=await ref.get();if(!metaSnap.exists)return {sourceUid:old.uid,raw:null};
+      const meta=metaSnap.data()||{},chunks=await ref.collection('chunks').get();
+      const parts=chunks.docs.map(d=>d.data()).sort((a,b)=>Number(a.i)-Number(b.i));
+      if(parts.length!==Number(meta.chunkCount))throw new Error('Backup anonim belum lengkap; data sumber tetap dipertahankan.');
+      return {sourceUid:old.uid,raw:parts.map(x=>x.data||'').join(''),meta};
+    }catch(e){console.warn('Capture backtest before login',e);return null;}
+  }
+  async function finishBacktestTransition(snapshot){
+    try{
+      if(!snapshot)return;
+      if(window.__BT&&window.__BT.finishAccountTransition){await window.__BT.finishAccountTransition(snapshot);return;}
+      const user=getAuth().currentUser;if(!user||user.isAnonymous||!snapshot.raw||snapshot.sourceUid===user.uid||!firebase.firestore)return;
+      const db=firebase.firestore(),target=db.collection('users').doc(user.uid).collection('backtestSnapshots').doc('latest');
+      const existing=await target.get();if(existing.exists){console.info('Target backtest backup already exists; preserving both source and destination.');return;}
+      const raw=String(snapshot.raw),parsed=JSON.parse(raw),size=700000,parts=[];
+      for(let i=0;i<raw.length;i+=size)parts.push(raw.slice(i,i+size));
+      for(let i=0;i<parts.length;i+=5){const batch=db.batch();parts.slice(i,i+5).forEach((data,j)=>batch.set(target.collection('chunks').doc(String(i+j).padStart(5,'0')),{i:i+j,data}));await batch.commit();}
+      await target.set(Object.assign({},snapshot.meta||{},{v:2,name:parsed.name||'Backtest',savedAtMs:Date.now(),chunkCount:parts.length,bytes:raw.length,migratedFrom:snapshot.sourceUid}));
+    }catch(e){console.warn('Backtest migration after login',e);}
+  }
   async function signInGoogle(){
     const auth=getAuth(),provider=new firebase.auth.GoogleAuthProvider();
     provider.setCustomParameters({prompt:'select_account'});
