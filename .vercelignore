@@ -1,0 +1,7 @@
+# Salinan lama/cadangan: jangan ikut dipublikasikan (tanpa proteksi lisensi)
+backups/
+*.zip
+index-backup.html
+index-final-backup.html
+default.html
+api/webhook-backup.js
