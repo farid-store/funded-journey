@@ -3,6 +3,8 @@
   const $ = id => document.getElementById(id);
   const modal = $('licenseModal'), form = $('licenseForm'), input = $('licenseKey'), status = $('licenseStatus'), submit = $('licenseSubmit');
   const open = () => { modal.classList.add('open'); status.textContent=''; setTimeout(() => input.focus(), 60); };
+  window.GBCOpenLicenseEntry = () => { requestForm.hidden=true; open(); };
+  if(new URLSearchParams(location.search).get('license')==='1')window.GBCOpenLicenseEntry();
   const requestForm=$('licenseRequestForm');
   async function refreshOverviewGate(){
     try{
@@ -25,8 +27,7 @@
   async function handleHeaderAccess(){
     const user=await window.GBCLicense.currentUser().catch(()=>null);
     if(user&&!user.isAnonymous){open();return;}
-    sessionStorage.setItem('gbc_after_google_login','license-access');
-    loginGoogle('license-access');
+    loginGoogle('account-login');
   }
   $('overviewLogin')?.addEventListener('click',handleHeaderAccess);
   $('openLicense')?.addEventListener('click',handleHeaderAccess);
@@ -68,9 +69,6 @@
     if(authReturnIntent==='license-request'){
       requestForm.hidden=false;
       populateRequestEmail();
-    }else if(authReturnIntent==='license-access'){
-      populateRequestEmail();
-      open();
     }
   }
   requestForm?.addEventListener('submit',async e=>{
