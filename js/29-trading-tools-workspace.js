@@ -45,7 +45,7 @@ function navigate(tool,view,writeHash=true){
  if(!tool)return;
  if(!go(view))return;
  currentTool=tool;
- if(writeHash){const hash='#tool='+encodeURIComponent(tool.id);if(location.hash!==hash)history.pushState({tool:tool.id},'',hash);}
+ if(writeHash){const hash='#tool='+encodeURIComponent(tool.id)+(view!==tool.p?'&view='+encodeURIComponent(view):'');if(location.hash!==hash)history.pushState({tool:tool.id,view},'',hash);}
  renderPageBar(tool,view);
 }
 function renderPageBar(tool,view){
@@ -63,9 +63,9 @@ function renderPageBar(tool,view){
 }
 function routeFromHash(){
  const m=location.hash.match(/^#tool=([^&]+)/);if(!m){currentTool=null;const bar=$('#gbcToolPageBar');if(bar)bar.hidden=true;const hub=$('#gbcToolHub');if(hub)hub.hidden=false;return false;}
- let id='';try{id=decodeURIComponent(m[1]);}catch(e){return false;}
+ let id='',view='';try{id=decodeURIComponent(m[1]);const v=location.hash.match(/[?&]view=([^&]+)/);view=v?decodeURIComponent(v[1]):'';}catch(e){return false;}
  const tool=TOOLS.find(t=>t.id===id);if(!tool)return false;
- navigate(tool,tool.p,false);return true;
+ const target=view&&tool.r.some(r=>r[1]===view)?view:tool.p;navigate(tool,target,false);return true;
 }
 function makeHub(){
  const overview=$('#view-overview');if(!overview||$('#gbcToolHub'))return;
@@ -107,7 +107,7 @@ function init(){
      const view=tab.dataset.view;
      if(view==='overview'){if(location.hash)history.pushState({},'',location.pathname+location.search);currentTool=null;const bar=$('#gbcToolPageBar');if(bar)bar.hidden=true;const hub=$('#gbcToolHub');if(hub)hub.hidden=false;return;}
      const tool=TOOLS.find(t=>t.r.some(r=>r[1]===view));
-     if(tool){currentTool=tool;const hash='#tool='+encodeURIComponent(tool.id);if(location.hash!==hash)history.pushState({tool:tool.id},'',hash);requestAnimationFrame(()=>renderPageBar(tool,view));}
+     if(tool){currentTool=tool;const hash='#tool='+encodeURIComponent(tool.id)+(view!==tool.p?'&view='+encodeURIComponent(view):'');if(location.hash!==hash)history.pushState({tool:tool.id,view},'',hash);requestAnimationFrame(()=>renderPageBar(tool,view));}
    });
    if(window.MutationObserver)new MutationObserver(syncAvailability).observe(nav,{subtree:true,attributes:true,attributeFilter:['hidden']});
  }
