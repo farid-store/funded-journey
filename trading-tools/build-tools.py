@@ -47,6 +47,6 @@ for view, slug, title, _ in TOOLS:
 <title>Trading Tools</title><link rel="stylesheet" href="css/trading-tools.css"></head>
 <body class="tt-home"><main><h1>Trading Tools</h1>
 <nav class="tt-grid">{menu(None)}</nav>
-<p><a href="index.html">Buka dashboard lengkap</a></p></main></body></html>
+<p><a href="../terminal.html">Kembali ke Terminal</a></p></main></body></html>
 ''', encoding='utf-8', newline='\n')
 print('OK:', len(TOOLS), 'halaman tool + trading-tools.html')
