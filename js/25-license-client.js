@@ -78,11 +78,17 @@
   async function signInGoogle(){
     const auth=await ensureLocalPersistence(),provider=new firebase.auth.GoogleAuthProvider();
     provider.setCustomParameters({prompt:'select_account'});
-    const old=auth.currentUser,transition=await prepareBacktestTransition();
-    try{if(transition)localStorage.setItem('gbc_auth_backtest_migration',JSON.stringify(transition));}catch(_){}
-    if(old&&old.isAnonymous)await old.linkWithRedirect(provider);
-    else await auth.signInWithRedirect(provider);
-    return null;
+    const transition=await prepareBacktestTransition();
+    let user;
+    try{user=(await auth.signInWithPopup(provider)).user;}
+    catch(e){
+      if(!['auth/popup-blocked','auth/operation-not-supported-in-this-environment'].includes(e.code))throw e;
+      try{if(transition)localStorage.setItem('gbc_auth_backtest_migration',JSON.stringify(transition));}catch(_){}
+      await auth.signInWithRedirect(provider);return null;
+    }
+    await finishBacktestTransition(transition);await touchRegisteredMember(user);
+    window.dispatchEvent(new Event('gbc-auth-returned'));
+    return user;
   }
   async function signInEmail(email,password){
     const auth=await ensureLocalPersistence(),old=auth.currentUser,transition=await prepareBacktestTransition();
