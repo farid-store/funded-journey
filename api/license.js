@@ -649,6 +649,39 @@ async function adminAction(req, res, body, services) {
     return approveAndSendLicense(String(body.id || ''), services);
   }
 
+  if (action === 'admin:request-whatsapp-link') {
+    const id = String(body.id || '');
+    if (!/^[A-Za-z0-9_-]{8,100}$/.test(id)) fail('Request lisensi tidak valid.');
+    const snap = await db.collection(LICENSE_REQUESTS).doc(id).get();
+    if (!snap.exists) fail('Request lisensi tidak ditemukan.', 404);
+    const data = snap.data() || {};
+    if (!(data.licenseKeyEnc || data.licenseKey) || !data.licenseId) fail('Terbitkan license key terlebih dahulu sebelum mengirim WhatsApp.', 409);
+    const rawPhone = String(data.whatsappNumber || '').replace(/[^0-9]/g, '');
+    const phone = rawPhone.startsWith('0') ? '62' + rawPhone.slice(1) : rawPhone.startsWith('8') ? '62' + rawPhone : rawPhone;
+    if (!/^62[0-9]{8,13}$/.test(phone)) fail('Nomor WhatsApp belum valid atau belum diisi.', 400);
+    const key = data.licenseKeyEnc ? decryptLicenseKey(data.licenseKeyEnc) : String(data.licenseKey);
+    const expiry = data.expiresAt ? new Date(data.expiresAt).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }) : 'Tidak terbatas';
+    const message = [
+      'GOLDEN BREAK CAPITAL',
+      '',
+      'Halo ' + String(data.fullName || 'Trader') + ',',
+      'Request lisensi Anda telah disetujui. Berikut detail akses Trading Terminal:',
+      '',
+      'LICENSE KEY: ' + key,
+      'Email akun: ' + String(data.email || ''),
+      'Broker / Prop Firm: ' + String(data.broker || '—'),
+      'Plan: ' + String(data.planName || 'Full Access'),
+      'Berlaku hingga: ' + expiry,
+      '',
+      'Silakan login menggunakan email tersebut dan masukkan license key untuk aktivasi.',
+      'Akses: https://funded-journey-nu.vercel.app/',
+      '',
+      'Mohon jaga kerahasiaan license key ini dan jangan membagikannya kepada pihak lain.',
+      '— Golden Break Capital'
+    ].join('\\n');
+    return { ok: true, url: 'https://wa.me/' + phone + '?text=' + encodeURIComponent(message), phone };
+  }
+
   if (action === 'admin:list') {
     const snap = await db.collection(LICENSES).orderBy('createdAt', 'desc').limit(250).get();
     const items = snap.docs.map(d => safeLicense(d.data(), d.id));
@@ -820,12 +853,15 @@ module.exports = async function handler(req, res) {
       const fullName = cleanText(body.fullName, 100, '');
       const broker = cleanText(body.broker, 100, '');
       const accountId = cleanText(body.accountId, 80, '');
+      const rawWhatsapp = String(body.whatsappNumber || '').replace(/[^0-9]/g, '');
+      const whatsappNumber = rawWhatsapp.startsWith('0') ? '62' + rawWhatsapp.slice(1) : rawWhatsapp.startsWith('8') ? '62' + rawWhatsapp : rawWhatsapp;
       if (!fullName || !broker) fail('Nama lengkap dan nama broker/prop firm wajib diisi.', 400);
+      if (!/^62[0-9]{8,13}$/.test(whatsappNumber)) fail('Nomor WhatsApp wajib diisi dengan nomor aktif yang valid.', 400);
       const prior = await services.db.collection(LICENSE_REQUESTS).where('uid', '==', user.uid).limit(20).get();
       if (prior.docs.some(doc => (doc.data() || {}).status === 'pending')) fail('Masih ada request lisensi Anda yang menunggu ditinjau admin.', 409);
       const now = new Date().toISOString();
       const ref = services.db.collection(LICENSE_REQUESTS).doc();
-      await ref.create({ uid: user.uid, email, fullName, broker, accountId, status: 'pending', createdAt: now, updatedAt: now, source: 'landing' });
+      await ref.create({ uid: user.uid, email, fullName, broker, whatsappNumber, accountId, status: 'pending', createdAt: now, updatedAt: now, source: 'landing' });
       await writeAudit(services.db, 'license.request', ref.id, { email, broker });
       result = { ok: true, requestId: ref.id, status: 'pending' };
     } else if (action === 'verify') {
