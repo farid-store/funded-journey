@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+
+<meta charset="UTF-8">
+<script>try{var __t=localStorage.getItem('ffx_theme')||'graphite';if(__t==='soft'||__t==='graphite'||__t==='emerald'){document.documentElement.dataset.theme=__t;document.documentElement.dataset.pro='1'}}catch(e){}</script><script>(function(){try{var f=localStorage.getItem('fx_low');var m=(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||Math.min(screen.width||9999,window.innerWidth||9999)<=820;window.__MOBILE=!!m;if(f==='1'||(f===null&&m)){document.documentElement.classList.add('mlite');window.__MLITE=true}}catch(e){}})();</script>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Backtest Lab · Golden Break Terminal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/01-base.css">
+
+<link rel="stylesheet" href="css/02-intel.css">
+
+<link rel="stylesheet" href="css/03-market-replay-mobile.css" id="marketReplayMobileResponsive">
+
+
+<link rel="stylesheet" href="css/04-market-replay-studio.css" id="marketReplayStudioPolish">
+<link rel="stylesheet" href="css/05-theme-auto.css" id="theme-auto">
+<link rel="stylesheet" href="css/06-ui-polish.css" id="ui-polish">
+<link rel="stylesheet" href="css/07-backtest-lab.css" id="btx-css">
+<link rel="stylesheet" href="css/08-backtest-cloud-sync.css" id="bt-cloud-sync-style"><link rel="stylesheet" href="css/09-quantum-dom-layout.css" id="qd-v9-layout">
+<link rel="stylesheet" href="css/10-backtest-controls.css" id="bt-ctl-layout">
+<link rel="stylesheet" href="css/11-backtest-mobile-fix.css" id="bt-mobile-fix">
+<link rel="stylesheet" href="css/12-backtest-dock-v1.css" id="bt-dock-v1">
+<link rel="stylesheet" href="css/13-backtest-dock-v2.css" id="bt-dock-v2">
+<link rel="stylesheet" href="css/14-backtest-header.css" id="bt-header-m1">
+<link rel="stylesheet" href="css/15-quantum-dom-dual.css" id="qd-dual-style">
+
+<link rel="stylesheet" href="css/16-trade-recap-png.css" id="trade-recap-png-css">
+
+
+   
+<link rel="stylesheet" href="css/17-ea-strip.css" id="ea-strip-unified">
+
+
+<link rel="stylesheet" href="css/18-mobile-all-tabs.css" id="all-tabs-mobile-v1">
+
+
+
+
+
+
+<script src="js/01-admin-unlock.js" id="gbc-unified-admin"></script>
+
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme/dashboard-ui.css?v=1">
+
+<script src="theme/cert-config.js?v=1"></script>
+<script src="theme/cert-engine.js?v=1"></script>
+   
+
+<script src="js/02-proof-portal.js" id="gbc-proof-portal-v6"></script>
+   
+   
+<link rel="stylesheet" href="css/19-quantum-dom-montecarlo.css" id="qmc-style">
+
+<link rel="stylesheet" href="css/trading-tools.css">
+</head>
+<body>
+<div class="world" aria-hidden="true">
+  <div class="stars"></div><div class="horizon"></div><div class="floor"></div><div class="sparks"></div>
+</div>
+
+<div class="app">
+  <header class="hud">
+    <div class="brand gpanel tilt">
+      <div class="logo" aria-label="Golden Break Terminal"><div class="coin">
+        <span style="--z:-3px"></span><span style="--z:-2px"></span><span style="--z:-1px"></span><span style="--z:0px"></span><span style="--z:1px"></span><span style="--z:2px"></span>
+        <span class="f" style="--z:3px">GB</span><span class="b" style="--z:-3px">GB</span></div></div>
+      <div>
+        <h1>GOLDEN BREAK TERMINAL</h1>
+        <div class="sub"><span>Citadel Command Deck</span><span class="rank" id="plRank">RANK —</span><span id="plStreak"></span></div>
+        <div class="bars">
+          <div class="bar hp" title="HP = sisa ruang overall loss limit"><span>HP</span><div class="trk"><i id="barHp"></i></div><b id="valHp">—</b></div>
+          <div class="bar sh" title="Shield = sisa ruang daily loss limit"><span>SHD</span><div class="trk"><i id="barSh"></i></div><b id="valSh">—</b></div>
+          <div class="bar xp" title="XP = progres profit menuju target"><span>XP</span><div class="trk"><i id="barXp"></i></div><b id="valXp">—</b></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ticker gpanel" id="ticker">
+      <div class="goldbar" id="tkBar"><div class="gb"><i class="fr">999.9</i><i class="bk">XAU</i><i class="rt"></i><i class="lf"></i><i class="tp"></i><i class="bt"></i></div></div>
+      <div class="tk-main">
+        <div class="tk-sym">XAU/USD <span class="tk-src" id="tkSrc">… menghubungkan</span></div>
+        <div class="tk-price" id="tkPrice">—</div>
+        <div class="tk-sub"><span class="tk-chg" id="tkChg">—</span><div class="tk-range"><i id="tkRangeDot"></i></div><span id="tkHL"></span></div>
+      </div>
+      <svg class="tk-spark" viewBox="0 0 120 46" preserveAspectRatio="none"><defs><linearGradient id="spkG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc94a" stop-opacity=".45"/><stop offset="1" stop-color="#ffc94a" stop-opacity="0"/></linearGradient></defs><path id="tkSparkArea" class="area" d=""/><path id="tkSparkLine" d=""/></svg>
+      <div class="tk-broker" id="tkBroker">Broker (EA): menunggu data…</div>
+    </div>
+
+    <div class="res gpanel">
+      <div class="rchip bal"><span class="ri">💰</span><label>Balance</label><b id="hudBal">—</b><small id="hudBalSub"></small></div>
+      <div class="rchip"><span class="ri">💎</span><label>Equity</label><b id="hudEq">—</b><small id="hudEqSub"></small></div>
+      <div class="rchip"><span class="ri">⚡</span><label>Floating</label><b id="hudFloat">—</b><small id="hudFloatSub"></small></div>
+      <div class="rchip"><span class="ri">🛡️</span><label>Margin</label><b id="hudMargin">—</b><small id="hudMarginSub"></small></div>
+    </div>
+
+    <div class="top-actions gpanel">
+      <select id="accountSelect" class="sel"><option value="">Memuat akun…</option></select>
+      <div class="status"><i id="dot" class="dot"></i><div><b id="status">Menghubungkan</b><small id="statusSub">Firestore</small></div></div>
+      <span class="spacer"></span>
+      <button class="btn ghost" id="fxBtn" title="Mode hemat: matikan animasi 3D berat">🎞 FX</button>
+      <button class="btn ghost" id="notifBtn" title="Aktifkan notifikasi browser">🔔</button>
+      <button class="btn ghost" id="diagBtn" title="Diagnosa data">🩺 Diagnosa</button>
+      <small id="ecoReads" title="Perkiraan jumlah baca dokumen Firestore dari browser ini (kuota gratis Spark: 50.000 baca/hari)" style="color:var(--faint);font-size:11px;white-space:nowrap"></small>
+      <button class="btn ghost" id="ecoBtn" title="Mode hemat Firestore: klik untuk ganti Hemat 30s → Ultra 90s → Realtime">🌿 Hemat 30s</button>
+      <button class="btn ghost" id="ecoFullBtn" title="Hapus cache lokal & sinkron penuh (membaca banyak dokumen)">🧹</button>
+      <button class="btn ghost" id="refreshBtn">↻ Refresh</button>
+      <button class="btn ghost" id="exportBtn">↓ CSV</button>
+      <button class="btn primary" id="limitsBtn">⚙ Parameter</button>
+    </div>
+  </header>
+
+  <div class="ea-strip" id="eaStrip"></div>
+  <div class="account-strip" id="accountStrip">
+    <span>Login <b id="accLogin">—</b></span><span>Server <b id="accServer">—</b></span><span>Broker <b id="accCompany">—</b></span>
+    <span>Currency <b id="accCurrency">—</b></span><span>Leverage <b id="accLev">—</b></span><span>Last snapshot <b id="lastSnapshot">—</b></span>
+  </div>
+  <div id="diagBanner"></div>
+  <div id="alertsBox" class="alerts"></div>
+
+  <div class="tt-bar"><a href="trading-tools.html">← Trading Tools</a><details class="tt-menu"><summary>Backtest Lab</summary><nav><div class="tt-group"><b>Analisis</b><a data-tool="mtf" href="tool-trend.html">Trend Multi-TF</a><a data-tool="liq" href="tool-liquidity.html">Liquidity Heatmap</a><a data-tool="kl" href="tool-key-levels.html">Key Levels</a><a data-tool="qdom" href="tool-quantum-dom.html">Quantum DOM</a><a data-tool="sig" href="tool-sinyal.html">Sinyal</a><a data-tool="terminal" href="tool-terminal.html">Terminal</a></div><div class="tt-group"><b>Latihan &amp; Jurnal</b><a data-tool="backtest" href="tool-backtest.html" aria-current="page">Backtest Lab</a><a data-tool="edge" href="tool-edge-lab.html">Edge Lab</a><a data-tool="journal" href="tool-journal.html">Journal</a><a data-tool="challenge" href="tool-challenge.html">Challenge</a></div><div class="tt-group"><b>Risiko &amp; Akun</b><a data-tool="risk" href="tool-risk.html">Risk &amp; Margin Guard</a><a data-tool="compliance" href="tool-compliance.html">Compliance Auditor</a><a data-tool="share" href="tool-share.html">Share &amp; Sertifikat</a><a data-tool="intel" href="tool-command-intel.html">Command Intel</a><a data-tool="wallet" href="tool-wallet.html">Payout Wallet</a></div></nav></details></div>
+  <div class="layout">
+    <nav class="nav">
+      <button class="tab" data-view="terminal"><span class="tico" style="--c1:#35e0ff;--c2:#2461a8"><span>🖥️</span></span><span>Terminal</span></button>
+      <button class="tab active" data-view="overview"><span class="tico" style="--c1:#ffd25e;--c2:#e08a10"><span>🏰</span></span><span>Overview</span></button>
+      <button class="tab" data-view="mtf"><span class="tico" style="--c1:#9ef0ff;--c2:#2b8fd6"><span>🧭</span></span><span>Trend</span></button>
+      <button class="tab" data-view="liq"><span class="tico" style="--c1:#9ef0ff;--c2:#6a4fd1"><span>🌊</span></span><span>Liquidity</span></button>
+      <button class="tab" data-view="kl"><span class="tico" style="--c1:#ffd25e;--c2:#a87b10"><span>🏛️</span></span><span>Key Levels</span></button>
+      <button class="tab" data-view="qdom"><span class="tico" style="--c1:#7ce8ff;--c2:#7b4fd1"><span>⚛️</span></span><span>Quantum DOM</span></button>
+      <button class="tab" data-view="share"><span class="tico" style="--c1:#7dffb3;--c2:#1f9c6c"><span>📤</span></span><span>Share</span></button>
+      <button class="tab" data-view="compliance"><span class="tico" style="--c1:#9ec5ff;--c2:#3a63d8"><span>🛡️</span></span><span>Compliance</span></button>
+      <button class="tab" data-view="sig"><span class="tico" style="--c1:#ff9ad5;--c2:#c43a8c"><span>🎯</span></span><span>Sinyal</span></button>
+      <button class="tab" data-view="control"><span class="tico" style="--c1:#7ad0ff;--c2:#3a7bd5"><span>🎮</span></span><span>Control</span><span id="controlPip" class="pip" style="display:none"></span></button>
+      <button class="tab" data-view="positions"><span class="tico" style="--c1:#ff8aa0;--c2:#d93658"><span>⚔️</span></span><span>Posisi</span></button>
+      <button class="tab" data-view="orders"><span class="tico" style="--c1:#c9a0ff;--c2:#7b4fd1"><span>📜</span></span><span>Orders</span></button>
+      <button class="tab" data-view="history"><span class="tico" style="--c1:#8ef0c4;--c2:#1f9c6c"><span>📖</span></span><span>History</span></button>
+      <button class="tab" data-view="analytics"><span class="tico" style="--c1:#ffb86a;--c2:#e0701a"><span>📊</span></span><span>Analitik</span></button>
+      <button class="tab" data-view="calendar"><span class="tico" style="--c1:#8fe0ff;--c2:#2f9bd6"><span>🗓️</span></span><span>Kalender</span></button>
+      <button class="tab" data-view="portfolio"><span class="tico" style="--c1:#a8f08a;--c2:#3aa04a"><span>🏔️</span></span><span>Portfolio</span></button>
+      <button class="tab" data-view="edge"><span class="tico" style="--c1:#ffd25e;--c2:#e08a10"><span>🧪</span></span><span>Edge Lab</span></button>
+      <button class="tab" data-view="backtest"><span class="tico" style="--c1:#9ef0ff;--c2:#2b8fd6"><span>⏪</span></span><span>Backtest</span></button>
+      <button class="tab" data-view="journal"><span class="tico" style="--c1:#8ef0c4;--c2:#1f9c6c"><span>📝</span></span><span>Journal</span></button>
+      <button class="tab" data-view="challenge"><span class="tico" style="--c1:#ffb86a;--c2:#e0701a"><span>🏆</span></span><span>Challenge</span></button>
+      <button class="tab" data-view="risk"><span class="tico" style="--c1:#ff9a8a;--c2:#d8433a"><span>🛡️</span></span><span>Risk</span></button>
+      <button class="tab" data-view="wallet"><span class="tico" style="--c1:#ffe27a;--c2:#d9a21c"><span>💰</span></span><span>Wallet</span></button>
+      <button class="tab" data-view="news"><span class="tico" style="--c1:#ffd0f0;--c2:#d05aa8"><span>🔔</span></span><span>News</span></button>
+      <button class="tab" data-view="accounts"><span class="tico" style="--c1:#b5b8ff;--c2:#5b61d6"><span>🏯</span></span><span>Akun</span></button>
+      <button class="tab" data-view="intel"><span class="tico" style="--c1:#7ce8ff;--c2:#6656e8"><span>🧠</span></span><span>Command Intel</span></button>
+      
+          <button class="tab" data-view="partner"><span class="tico" style="--c1:#8ff5c8;--c2:#1b8f6a"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></span><span>Partner</span></button>
+    </nav>
+    <div class="stage">
+      <div id="state" class="state">
+        <h2>Menghubungkan ke Firestore…</h2>
+        <p>Pastikan <code>firebaseConfig</code> di bagian bawah file ini sudah diisi, dan EA <b>FaridFX_FiboManager_EA</b> sudah pernah mengirim minimal satu snapshot lewat webhook. Dashboard ini membaca langsung dari Firestore secara realtime. Jika lama tidak berubah, tekan tombol <b>🩺 Diagnosa</b>.</p>
+      </div>
+  <main id="content" style="display:none">
+    <section id="view-overview" class="view active">
+      <div id="ptStrip" hidden></div>
+      <div class="arena card" id="arena">
+        <canvas id="arenaCanvas" aria-label="Arena 3D: pilar = trade terakhir, orb = posisi terbuka, koin = equity"></canvas>
+        <div class="arena-fallback" id="arenaFb">Memuat scene 3D…</div>
+        <div class="arena-hud"><b>CITADEL ARENA</b><span>Pilar = 24 trade tertutup terakhir (hijau profit, merah loss). Orb melayang = posisi terbuka. Koin emas = equity; busur emas = progres ke target profit. Seret untuk memutar.</span><em id="arenaInfo"></em></div>
+        <div class="arena-leg"><span><i style="background:#2df5a3"></i>profit</span><span><i style="background:#ff4b6e"></i>loss</span><span><i style="background:#ffc94a"></i>target</span></div>
+        <div class="arena-tip" id="arenaTip"></div>
+      </div>
+      <div id="integrityCard"></div>
+      <div class="section-head" style="margin-top:12px"><div><h2>Risk &amp; Sync Status</h2><p>Konfigurasi LIVE dari snapshot EA; pengaturan Backtest tetap simulasi lokal.</p></div></div>
+      <div class="grid2" style="margin-bottom:14px">
+        <div class="card panel">
+          <div class="panel-title"><h3>Max Floating Loss · LIVE</h3><span id="liveMaxFLState" class="tag neutral">Menunggu EA</span></div>
+          <div class="metrics" id="liveMaxFLMetrics"><div class="info"><small>Konfigurasi</small><b>Belum ada snapshot</b></div></div>
+          <div class="note" id="liveMaxFLNote">Nilai live harus berasal dari input EA MT5, bukan dari pengaturan Backtest.</div>
+        </div>
+        <div class="card panel">
+          <div class="panel-title"><h3>Sinkronisasi</h3><span id="liveSyncState" class="tag neutral">Menunggu snapshot</span></div>
+          <div class="metrics" id="liveSyncMetrics"><div class="info"><small>Sumber</small><b>EA → Webhook → Firestore</b></div></div>
+          <div class="note" id="liveCommandState">Status perintah remote akan tampil setelah EA mengirim acknowledgement.</div>
+        </div>
+      </div>
+      <div class="section-head" style="margin-top:6px"><div><h2>Quest Board</h2><p>Target permainan berdasarkan data akun (ambang acuan, bukan aturan firm).</p></div></div>
+      <div class="quests" id="questBoard"></div>
+      <div class="section-head"><div><h2>Account Overview</h2><p>Snapshot kondisi akun saat ini</p></div></div>
+      <div class="kpis" id="accountKpis"></div>
+
+      <div class="grid2" style="margin-top:14px">
+        <div class="card panel">
+          <div class="panel-title"><h3>Equity vs Balance (live)</h3><span class="rng" id="eqRng"><button data-r="1D">1D</button><button data-r="1W">1W</button><button data-r="1M">1M</button><button data-r="ALL">ALL</button></span></div>
+          <div class="chart" id="equityChart"></div>
+        </div>
+        <div class="card panel">
+          <div class="panel-title"><h3>Trend & Sesi</h3><span id="trendTFLabel">—</span></div>
+          <div id="trendBadgeWrap"></div>
+          <div style="margin-top:10px" id="sessionInfoWrap"></div>
+          <div style="margin-top:10px" id="newsInfoWrap"></div>
+        </div>
+      </div>
+
+      <div class="card panel" id="ovCalCard">
+        <div class="panel-title"><h3>Kalender Ekonomi</h3><span id="calMeta">Menunggu data</span></div>
+        <div class="cal-filters" id="calFilters"></div>
+        <div id="calBody"></div>
+      </div>
+
+      <div class="grid2" style="margin-top:14px">
+        <div class="card panel">
+          <div class="panel-title"><h3>Trading Performance</h3><span id="periodLabel">—</span></div>
+          <div class="metrics" id="performanceMetrics"></div>
+        </div>
+        <div class="card panel">
+          <div class="panel-title"><h3>Guard Status</h3><span>Daily / Overall / Lockout</span></div>
+          <div id="guardMini"></div>
+        </div>
+      </div>
+
+      <div class="section-head"><div><h2>Live Positions</h2><p>Posisi yang sedang berjalan</p></div><button class="btn ghost" data-jump="positions">Lihat semua</button></div>
+      <div class="card table-card"><div class="table-scroll"><table id="overviewPos"></table></div></div>
+    </section>
+
+    <section id="view-control" class="view">
+      <div class="hero" data-scene="control"><div class="hero-info"><b>Control Room</b><span>Lampu panel kontrol: EA, sync, loss guard, news. Hijau = aman, merah = perlu perhatian.</span><em id="hn-control"></em></div><div class="hero-scene"></div></div>
+      <div class="section-head"><div><h2>Trading Control</h2><p>Kontrol EA dari jarak jauh — tanpa buka MT5. Butuh PIN dashboard. Perintah diambil EA saat polling berikutnya (±5 detik); perintah yang tidak diambil dalam 90 detik dibatalkan otomatis.</p></div></div>
+
+      <div class="card panel">
+        <div class="panel-title"><h3>Master Switch</h3><span>EA v4.14 murni mengelola SL/TP/BE/reentry order manual — tidak ada entry otomatis</span></div>
+        <div class="toolbar">
+          <button class="btn primary" id="ctlEaOn">▶ Aktifkan EA</button>
+          <button class="btn" id="ctlEaOff">⏸ Pause EA</button>
+          <span style="width:1px;height:24px;background:var(--line2)"></span>
+          <button class="btn primary" id="ctlSyncOn">📡 Sync ON</button>
+          <button class="btn" id="ctlSyncOff">Sync OFF</button>
+        </div>
+      </div>
+
+      <div class="card panel" style="margin-top:14px">
+        <div class="panel-title"><h3>Tutup Posisi</h3><span>Klik 2x untuk konfirmasi. Posisi umur &lt; min-hold hanya bisa ditutup kalau profit &gt; 0.</span></div>
+        <div class="toolbar">
+          <button class="btn danger" data-cmd="close_all">🛑 Close All</button>
+          <button class="btn" data-cmd="close_buy">🔵 Close Buy</button>
+          <button class="btn" data-cmd="close_sell">🔴 Close Sell</button>
+          <button class="btn" data-cmd="close_profit">💰 Close Profit</button>
+          <button class="btn" data-cmd="close_nearest">📍 Close Nearest</button>
+        </div>
+      </div>
+
+      <div class="card panel" style="margin-top:14px">
+        <div class="panel-title"><h3>Order Manual</h3><span>Masuk lewat sistem manajemen yang sama (SL/TP fibo, BE, reentry). Diblokir otomatis saat EA off / lockout / news blackout.</span></div>
+        <div class="toolbar">
+          <input id="ctlLot" class="search" style="max-width:90px;min-width:0;flex:none" type="number" step="0.01" min="0.01" value="0.01" placeholder="Lot">
+          <input id="ctlSL" class="search" style="max-width:125px;min-width:0;flex:none" type="number" step="any" placeholder="Stop Loss (wajib Max FL)">
+          <input id="ctlTP" class="search" style="max-width:125px;min-width:0;flex:none" type="number" step="any" placeholder="Take Profit (opsional)">
+          <button class="btn primary" id="ctlBuy" style="border-color:rgba(52,224,161,.45);background:var(--green-soft);color:#7fe8c1">▲ BUY Market</button>
+          <button class="btn danger" id="ctlSell">▼ SELL Market</button>
+        </div>
+      </div>
+
+      <div class="section-head"><div><h2>Log Perintah</h2><p>15 perintah terakhir yang dikirim ke EA & statusnya</p></div></div>
+      <div class="card table-card"><div class="table-scroll"><table id="commandsTable"></table></div></div>
+    </section>
+
+    <section id="view-positions" class="view">
+      <div class="hero" data-scene="positions"><div class="hero-info"><b>Battlefield</b><span>Satu menara per posisi terbuka. Makin tinggi = makin besar floating P/L.</span><em id="hn-positions"></em></div><div class="hero-scene"></div></div>
+      <div class="section-head"><div><h2>Open Positions</h2><p>Monitoring posisi + risiko + status min-hold guard secara real-time</p></div></div>
+      <div class="toolbar"><input id="posSearch" class="search" placeholder="Cari symbol, ticket, comment..."><select id="posFilter" class="select"><option value="all">Semua arah</option><option value="buy">Buy</option><option value="sell">Sell</option></select></div>
+      <div class="card table-card"><div class="table-scroll"><table id="positionsTable"></table></div></div>
+    </section>
+
+    <section id="view-backtest" class="view" data-btd="order">
+      <div class="section-head"><div><h2>Backtest Lab</h2><p>Replay chart candle demi candle, buka posisi seperti live, lalu lihat statistik dan kurva equity. Terintegrasi dengan aturan prop firm: margin rule, daily loss, overall loss, dan target profit.</p></div></div>
+
+      <div class="card panel bt-data">
+        <div class="panel-title btx-datahead"><h3>Data Historis</h3><button id="btDataToggle" class="btn ghost" type="button" aria-expanded="true">Sembunyikan</button></div>
+        <div id="btDataInfo" class="bt-hint" style="margin:0 0 10px">Belum ada data</div>
+        <div id="btDataBody">
+        <div class="bt-form bt-form-data">
+          <label>Sumber<select id="btSrc" class="sel"><option value="csv">File CSV (ekspor MT5 / lainnya)</option><option value="binance">Binance (online)</option></select></label>
+          <label class="bt-src bt-src-csv">Pilih beberapa file CSV<input id="btFile" type="file" accept=".csv,.txt,.tsv" class="sel" multiple><small class="bt-file-sub">Pilih beberapa file sekaligus. Candle akan digabung, diurutkan berdasarkan waktu, dan duplikat timestamp dibuang.</small></label>
+          <label class="bt-src bt-src-csv">Nama simbol<input id="btName" class="sel" placeholder="mis. XAUUSD M15"></label>
+          <label class="bt-src bt-src-bin">Simbol<select id="btBinSym" class="sel"><option value="PAXGUSDT">PAXGUSDT (proxy emas)</option><option value="BTCUSDT">BTCUSDT</option><option value="ETHUSDT">ETHUSDT</option><option value="SOLUSDT">SOLUSDT</option><option value="BNBUSDT">BNBUSDT</option></select></label>
+          <label class="bt-src bt-src-bin">Timeframe<select id="btBinTf" class="sel"><option value="1m">M1</option><option value="5m">M5</option><option value="15m" selected>M15</option><option value="30m">M30</option><option value="1h">H1</option><option value="4h">H4</option><option value="1d">D1</option></select></label>
+          <label class="bt-src bt-src-bin">Jumlah candle<select id="btBinBars" class="sel"><option value="1000">1.000</option><option value="3000" selected>3.000</option><option value="5000">5.000</option><option value="10000">10.000</option></select></label>
+          <label class="bt-src bt-src-bin">Berakhir pada (opsional)<input id="btBinEnd" type="date" class="sel"></label>
+          <button id="btLoadBin" class="btn primary bt-src bt-src-bin" type="button">Muat dari Binance</button>
+        </div>
+        <details class="btd-hintbox"><summary>Format CSV yang didukung</summary><p class="bt-hint">CSV yang didukung: ekspor MT5 (Tools → History Center → Export, atau Market Watch → Export Bars) dengan kolom tanggal, waktu, open, high, low, close; juga format <i>time,open,high,low,close</i> atau Unix timestamp. Data Binance bukan harga broker, jadi hasilnya hanya pendekatan.</p></details>
+        </div>
+        <div id="btResume" class="bt-resume"></div>
+      </div>
+
+      <div class="bt-main">
+        <div class="card panel btx-card" id="btCard">
+          <div class="btx-top">
+            <div class="btx-tfs" id="btTfs" role="tablist" aria-label="Timeframe"></div>
+            <div class="btx-tools">
+              <button id="btIndBtn" class="btn ghost btx-ib" type="button" title="Indikator" aria-label="Indikator">ƒx</button>
+              <button id="btMagnet" class="btn ghost btx-ib" type="button" title="Magnet: titik drawing menempel ke O/H/L/C" aria-label="Magnet">🧲</button>
+              <button id="btAuto" class="btn ghost btx-ib" type="button" title="Reset skala &amp; posisi chart" aria-label="Auto skala">A</button>
+              <button id="btZoomOut" class="btn ghost btx-ib" type="button" title="Perkecil" aria-label="Perkecil">−</button>
+              <button id="btZoomIn" class="btn ghost btx-ib" type="button" title="Perbesar" aria-label="Perbesar">+</button>
+              <button id="btFull" class="btn ghost btx-ib" type="button" title="Layar penuh" aria-label="Layar penuh">⛶</button><button id="btSyncToggle" class="btn ghost btx-ib btd-only-m" type="button" title="Sync &amp; login Cloud" aria-label="Sync dan login Cloud" aria-expanded="false">☁</button>
+              <div id="btIndMenu" class="btx-indmenu" hidden></div>
+            </div>
+          </div>
+          <div class="btx-ctl" id="btCtl">
+            <div class="btx-grp btx-grp-replay" role="group" aria-label="Utilitas chart dan replay">
+              <span class="btx-grp-lbl">Replay</span>
+              <div class="btx-replay">
+                <button id="btReset" class="btn ghost btx-rb" type="button" title="Kembali ke awal replay (hapus posisi dan trade)"><span class="ic">⟲</span><span class="tx">Reset</span></button><button id="btPickStart" class="btn ghost btx-rb" type="button" title="Pilih candle awal replay lalu ketuk chart"><span class="ic">⌖</span><span class="tx">Awal</span></button><span class="btx-vsep" aria-hidden="true"></span><button id="btPlay" class="btn primary btx-rb" type="button" title="Spasi"><span class="ic">▶</span><span class="tx">Play</span></button><button id="btRewind" class="btn btx-rb" type="button" title="Mundur 1 candle dan pulihkan keadaan transaksi sebelumnya (panah kiri)"><span class="ic">◀−1</span></button><button id="btStep" class="btn btx-rb" type="button" title="+1 candle (panah kanan)"><span class="ic">+1</span></button><button id="btStep10" class="btn btx-rb" type="button" title="+10 candle (Shift + panah kanan)"><span class="ic">+10</span></button><button id="btStepBar" class="btn btx-rb" type="button" title="Maju sampai bar timeframe aktif selesai"><span class="ic">⏭</span><span class="tx">Bar</span></button><span class="btx-vsep" aria-hidden="true"></span><select id="btSpeed" class="sel" title="Kecepatan (candle per detik)" aria-label="Kecepatan"><option value="1">1×</option><option value="3">3×</option><option value="10" selected>10×</option><option value="30">30×</option><option value="100">100×</option></select><button id="btJumpToggle" class="btn ghost btx-rb" type="button" title="Lompat ke waktu tertentu"><span class="ic">🕒</span><span class="tx">Lompat</span></button><button id="btReplayMore" class="btn ghost btx-rb btd-only-m" type="button" title="Tombol lain: Reset, Awal, Bar, Lompat" aria-label="Tombol replay lainnya" aria-expanded="false"><span class="ic">⋯</span></button>
+              </div>
+            </div>
+            <div class="btx-jump" id="btJumpRow" hidden><input id="btJump" type="datetime-local" class="sel" title="Lompat maju ke waktu tertentu (UTC)"><button id="btJumpGo" class="btn" type="button">Lompat</button></div>
+            <div class="btx-grp btx-grp-sync" role="group" aria-label="Sinkronisasi akun dan cloud">
+              <span class="btx-grp-lbl">Sync</span>
+              <div class="btx-sync">
+                <button id="btCloudSave" class="btn ghost" type="button" title="Simpan backtest dan drawing ke Firestore">☁ Simpan<span class="cw"> Cloud</span></button><button id="btCloudRestore" class="btn ghost" type="button" title="Pulihkan sesi dari Firestore">↻ Pulihkan<span class="cw"> Cloud</span></button><button id="btCloudAuthToggle" class="btn ghost btx-sess" type="button" aria-expanded="false" aria-controls="btCloudAuthBox" title="Tampilkan / sembunyikan kolom sesi login"><span class="si">👤</span><span class="sl">Login</span><span class="caret">▾</span></button>
+              </div>
+              <span id="btCloudStatus" role="status" aria-live="polite">Cloud: menunggu login</span>
+            </div>
+            <div id="btCloudAuthBox" hidden><span class="bt-auth-note">Login lintas perangkat: Google atau email/password. Jika memakai login anonim lama, hubungkan akun untuk mempertahankan UID/backup; bila akun sudah ada, backup anonim dapat disalin dengan konfirmasi.</span><input id="btCloudEmail" type="email" autocomplete="username" placeholder="Email" aria-label="Email akun Cloud"><input id="btCloudPassword" type="password" autocomplete="current-password" placeholder="Password (min. 6 karakter)" aria-label="Password akun Cloud"><button id="btCloudGoogle" class="btn ghost" type="button">G Login / Hubungkan</button><button id="btCloudEmailLink" class="btn ghost" type="button">Hubungkan / Daftar Email</button><button id="btCloudEmailLogin" class="btn ghost" type="button">Masuk Email</button></div>
+          </div>
+          <div class="btx-quick">
+            <button id="btQSell" class="btx-q sell" type="button"><small>SELL</small><b>—</b></button>
+            <div class="btx-lotbox"><button id="btLotMinus" type="button" aria-label="Kurangi lot">−</button><input id="btQLot" type="text" inputmode="decimal" value="0.10" aria-label="Lot"><button id="btLotPlus" type="button" aria-label="Tambah lot">+</button></div>
+            <button id="btQBuy" class="btx-q buy" type="button"><small>BUY</small><b>—</b></button>
+          </div>
+          <div class="btx-mini" id="btMini">—</div>
+          <div class="btx-slwarn" id="btSlWarn" role="status" aria-live="polite" hidden></div>
+          <div class="btx-stage">
+            <div class="btx-rail" id="btRail" aria-label="Drawing tools"><button type="button" data-draw="cursor" title="Cursor (geser chart, pilih & seret)" aria-label="Cursor">↖</button><button type="button" data-draw="trend" title="Trendline" aria-label="Trendline">╱</button><button type="button" data-draw="ray" title="Ray" aria-label="Ray">↗</button><button type="button" data-draw="hline" title="Garis horizontal" aria-label="Horizontal">━</button><button type="button" data-draw="vline" title="Garis vertikal" aria-label="Vertical">┃</button><button type="button" data-draw="rect" title="Zona / kotak" aria-label="Zona">▱</button><button type="button" data-draw="fib" title="Fibonacci" aria-label="Fibonacci">Fib</button><button type="button" data-draw="measure" title="Ukur jarak harga/waktu" aria-label="Ukur">↔</button><button type="button" data-draw="long" title="Long position (RR)" aria-label="Long">▲</button><button type="button" data-draw="short" title="Short position (RR)" aria-label="Short">▼</button><span class="sep"></span><button type="button" id="btDrawUndo" title="Hapus drawing terakhir" aria-label="Undo">↶</button><button type="button" id="btDrawClear" title="Hapus semua drawing" aria-label="Hapus semua">🗑</button></div>
+            <div class="btx-plot"><canvas id="btChart" aria-label="Chart replay"></canvas><div id="btMenu" class="btx-menu" hidden></div><div id="btSelBar" class="btx-selbar" hidden></div><div id="btMsg" class="bt-msg btx-msg" role="status"></div></div>
+          </div>
+          <div class="btx-status" id="btStatus">Muat data untuk mulai replay.</div>
+          <div class="btx-prog"><i id="btProg"></i></div>
+          <div class="btx-help" id="btDrawHelp"></div>
+          <div id="btDrawingList" class="btx-dl" aria-label="Daftar drawing"></div>
+        </div>
+
+        <div id="btdSentinel" class="btd-sentinel" aria-hidden="true"></div>
+        <nav class="btd-tabs" id="btdTabs" role="tablist" aria-label="Panel Backtest">
+          <button type="button" role="tab" data-btd="order" class="on" aria-selected="true">Order</button>
+          <button type="button" role="tab" data-btd="pos" aria-selected="false">Posisi <i id="btdBadgePos" hidden>0</i></button>
+          <button type="button" role="tab" data-btd="hist" aria-selected="false">Riwayat <i id="btdBadgeHist" hidden>0</i></button>
+          <button type="button" role="tab" data-btd="stat" aria-selected="false">Statistik</button>
+          <button type="button" role="tab" data-btd="akun" aria-selected="false">Akun</button>
+          <button type="button" role="tab" data-btd="set" aria-selected="false">Setelan</button>
+        </nav>
+        <div class="bt-side">
+          <div class="card panel bt-ticket" data-btp="order">
+            <div class="panel-title"><h3>Order Ticket<span id="btSelInfo"></span></h3><span id="btPrice" class="mono">—</span></div>
+            <div class="bt-form bt-form-t4">
+              <label>Lot<input id="btLots" class="sel" type="number" min="0.01" step="0.01" value="0.10" inputmode="decimal"></label>
+              <label>Entry (kosong = market)<span class="bt-row"><input id="btEntry" class="sel" type="number" step="any" inputmode="decimal" placeholder="market"><button class="btn bt-pick" data-pick="entry" type="button" title="Pilih di chart">🎯</button></span></label>
+              <label>Stop Loss<span class="bt-row"><input id="btSL" class="sel" type="number" step="any" inputmode="decimal" placeholder="opsional"><button class="btn bt-pick" data-pick="sl" type="button" title="Pilih di chart">🎯</button></span></label>
+              <label>Take Profit<span class="bt-row"><input id="btTP" class="sel" type="number" step="any" inputmode="decimal" placeholder="opsional"><button class="btn bt-pick" data-pick="tp" type="button" title="Pilih di chart">🎯</button></span></label>
+            </div>
+            <div class="bt-maxlot" id="btMaxLot">—</div>
+            <div class="bt-trade-btns">
+              <button id="btBuy" class="bt-buy" type="button"><small>BUY</small><b>—</b></button>
+              <button id="btSell" class="bt-sell" type="button"><small>SELL</small><b>—</b></button>
+            </div>
+            <details class="btd-acc btd-adv" data-def="closed">
+              <summary>Risk &amp; SL otomatis<small>RR · jarak SL · risk %</small></summary>
+              <div class="bt-form bt-form-t3">
+                <label>Preset Risk : Reward<select id="btRR" class="sel"><option value="custom">Custom / manual</option><option value="0.5">1 : 0.5</option><option value="1" selected>1 : 1</option><option value="1.5">1 : 1.5</option><option value="2">1 : 2</option></select></label>
+                <label>Jarak SL otomatis (kosong = ATR)<input id="btAutoSL" class="sel" type="number" min="0" step="any" inputmode="decimal" placeholder="mis. 5.00"></label>
+                <label>Risk % per trade<span class="bt-row"><input id="btRisk" class="sel" type="number" min="0.1" step="0.1" value="1" inputmode="decimal"><button id="btCalcLot" class="btn" type="button" title="Hitung lot dari jarak SL">Lot dari risk</button></span></label>
+              </div>
+            </details>
+            <button id="btCloseAll" class="btn danger bt-wide" type="button">Tutup semua posisi &amp; batalkan order</button>
+          </div>
+
+          <div class="card panel" data-btp="akun">
+            <div class="panel-title"><h3>Akun &amp; Aturan Prop</h3><span id="btRuleState" class="tag">—</span></div>
+            <div class="metrics bt-kpis" id="btKpis"></div>
+            <div id="btRules" class="bt-rules"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-head btd-hide" data-btp="pos"><div><h2>Posisi &amp; Order</h2><p>Posisi terisi menampilkan floating P/L berdasarkan candle replay saat ini. Ketuk harga pada chart untuk membuka popup BUY/SELL LIMIT/STOP atau market; pending menunggu trigger sampai harga menyentuh level. Seret garis untuk mengubah level, dan gunakan ⇄ untuk membalik arah.</p></div></div>
+      <div class="btd-tip" data-btp="pos">Ketuk baris untuk memilih di chart · SL/TP bisa diedit langsung · ⇄ membalik arah · ketuk harga di chart untuk pending order.</div>
+      <div class="card table-card" data-btp="pos"><div class="table-scroll"><table id="btPosTable" class="btx-tbl"></table></div></div>
+
+      <div class="section-head btd-actions-head" data-btp="stat hist"><div class="btd-hd-txt"><h2>Hasil Backtest</h2><p>Statistik dihitung dari trade yang sudah tertutup.</p></div><div class="bt-actions"><button id="btExportCsv" class="btn" type="button">↓ CSV trade</button><button id="btExportPng" class="btn primary" type="button">↓ Kartu PNG</button></div></div>
+      <div class="grid2 bt-results" data-btp="stat">
+        <div class="card panel"><div class="panel-title"><h3>Statistik</h3><span id="btStatInfo"></span></div><div class="metrics" id="btStats"></div></div>
+        <div class="card panel"><div class="panel-title"><h3>Kurva Equity</h3><span id="btEqInfo"></span></div><div class="bt-eqwrap"><canvas id="btEq"></canvas></div></div>
+      </div>
+      <div class="card table-card btd-hist" id="btHistCard" data-btp="hist" data-hf="all" data-hall="0">
+        <div class="btd-histbar">
+          <div class="btd-sum" id="btHistSum"><span>Belum ada trade tertutup.</span></div>
+          <div class="btd-seg" id="btHistFilter" role="group" aria-label="Filter hasil trade"><button type="button" data-f="all" class="on">Semua</button><button type="button" data-f="w">Win</button><button type="button" data-f="l">Loss</button></div>
+        </div>
+        <div class="table-scroll"><table id="btTrades" class="btx-tbl"></table></div>
+        <button id="btHistMore" class="btn btd-more" type="button" hidden>Tampilkan lebih banyak</button>
+      </div>
+
+      <div class="section-head btd-hide" data-btp="set"><div><h2>Pengaturan Simulasi</h2><p>Atur akun dan aturan prop firm. Perubahan berlaku langsung, kecuali balance awal yang berlaku setelah Reset.</p></div></div>
+      <div class="card panel bt-settings" data-btp="set">
+        <details class="btd-acc" data-def="open" open>
+          <summary>Akun &amp; Biaya<small>balance · kontrak · spread</small></summary>
+          <div class="bt-form bt-form-set">
+          <label>Balance awal ($)<input id="btBal" class="sel" type="number" min="100" step="100" inputmode="decimal"></label>
+          <label>Contract size<input id="btContract" class="sel" type="number" min="0.0001" step="any" inputmode="decimal"></label>
+          <label>Leverage (1:x)<input id="btLev" class="sel" type="number" min="1" step="1" inputmode="decimal"></label>
+          <label>Spread (satuan harga)<input id="btSpread" class="sel" type="number" min="0" step="any" inputmode="decimal"></label>
+          <label>Komisi per lot (round-turn, $)<input id="btComm" class="sel" type="number" min="0" step="0.1" inputmode="decimal"></label>
+          </div>
+        </details>
+        <details class="btd-acc" data-def="closed" open>
+          <summary>Margin &amp; Lot<small>margin rule · max FL · SL</small></summary>
+          <div class="bt-form bt-form-set">
+          <label class="bt-check"><input id="btProp" type="checkbox"> Aktifkan aturan prop firm</label>
+          <label>Margin rule (% dari dasar)<input id="btMPct" class="sel" type="number" min="1" step="0.5" inputmode="decimal"></label>
+          <label>Dasar margin rule<select id="btMBase" class="sel"><option value="balance">Balance</option><option value="equity">Equity</option></select></label>
+          <label>Buffer keamanan lot (%)<input id="btBuf" class="sel" type="number" min="0" max="90" step="1" inputmode="decimal"></label>
+          <label>Max floating loss per order (%)<input id="btMaxFL" class="sel" type="number" min="0" max="100" step="0.1" inputmode="decimal"></label>
+          <label>Buffer floating loss / slippage (%)<input id="btFLBuffer" class="sel" type="number" min="0" max="99" step="0.1" inputmode="decimal"></label>
+          <label>Batas waktu pasang SL setelah posisi terbuka (detik)<input id="btSlGrace" class="sel" type="number" min="5" max="600" step="1" inputmode="numeric"></label>
+          <label class="bt-check"><input id="btBlock" type="checkbox"> Tolak order yang melanggar margin rule</label>
+          </div>
+        </details>
+        <details class="btd-acc" data-def="closed" open>
+          <summary>Batas Prop Firm<small>daily · overall · target · konsistensi</small></summary>
+          <div class="bt-form bt-form-set">
+          <label>Daily loss limit (%)<input id="btDaily" class="sel" type="number" min="0" step="0.5" inputmode="decimal"></label>
+          <label>Overall loss limit (%)<input id="btOverall" class="sel" type="number" min="0" step="0.5" inputmode="decimal"></label>
+          <label>Mode overall drawdown<select id="btDDMode" class="sel"><option value="static">Static DD — batas tetap</option><option value="trailing">Trailing DD — mengikuti peak</option></select></label>
+          <label>Dasar trailing peak<select id="btDDBasis" class="sel"><option value="equity">Equity tertinggi (termasuk floating)</option><option value="balance">Balance tertinggi (closed P/L)</option></select></label>
+          <div class="bt-dd-explain" id="btDDExplain"><b>Static DD:</b> floor breach tetap dihitung dari balance awal. Profit tidak menggeser floor. Pastikan pilihan ini sama dengan rule prop firm yang kamu gunakan.</div>
+          <label>Target profit (%)<input id="btTarget" class="sel" type="number" min="0" step="0.5" inputmode="decimal"></label>
+          <label>Konsistensi profit maksimum
+            <select id="btConsistencyPreset" class="sel">
+              <option value="15">15% dari total profit</option><option value="20">20% dari total profit</option><option value="40" selected>40% dari total profit</option><option value="50">50% dari total profit</option><option value="custom">Custom</option>
+            </select>
+          </label>
+          <label id="btConsistencyCustomWrap" class="bt-consistency-custom">Konsistensi custom (%)<input id="btConsistency" class="sel" type="number" min="1" max="100" step="1" inputmode="numeric" value="40" placeholder="1–100"></label>
+          <div class="bt-consistency-state" id="btConsistencyState" style="grid-column:1/-1">Batas konsistensi: hari profit terbesar tidak boleh melebihi 40% dari total profit bersih saat target profit tercapai.</div>
+          <label class="bt-check"><input id="btStop" type="checkbox"> Hentikan akun saat rule dilanggar (breach)</label>
+          </div>
+        </details>
+        <div class="bt-apply-row" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
+          <button id="btApplySettings" class="btn primary" type="button">✓ Terapkan Pengaturan</button>
+          <span id="btApplyStatus" role="status" aria-live="polite" style="font-size:11px;color:var(--muted)">Pengaturan tersimpan lokal; tekan Terapkan untuk menyegarkan Akun &amp; Aturan Prop.</span>
+        </div>
+        <details class="btd-hintbox btd-hintbox-set">
+          <summary>Catatan &amp; penjelasan</summary>
+          <p class="bt-hint">Contoh contract size: XAUUSD 100, BTC/ETH 1. Pair dengan quote non-USD tidak dikonversi ke dolar. Angka daily/overall/target hanya contoh awal, samakan dengan aturan firm kamu. Margin rule memakai pengaturan yang sama dengan Margin Rule Guard di tab Risk. Max FL efektif = Max FL per order dikurangi buffer slippage; order boleh dibuka tanpa SL, tetapi posisi ditutup otomatis bila SL belum dipasang dalam batas waktu di atas; SL dengan risiko di atas batas akan ditolak.</p>
+          <div class="bt-note">Catatan eksekusi: simulasi berbasis candle (tanpa data tick). Bila SL dan TP sama-sama tersentuh dalam satu candle, SL dianggap kena lebih dulu. Gap melewati SL terisi di harga open candle. Hasil backtest hanyalah gambaran, bukan jaminan.</div>
+        </details>
+      </div>
+    </section>
+
+    <section id="view-orders" class="view">
+      <div class="hero" data-scene="orders"><div class="hero-info"><b>Watch Towers</b><span>Pending order sebagai menara pengintai. Tinggi = ukuran lot.</span><em id="hn-orders"></em></div><div class="hero-scene"></div></div>
+      <div class="section-head"><div><h2>Pending Orders</h2><p>Limit / Stop orders yang masih aktif</p></div></div>
+      <div class="toolbar"><input id="ordSearch" class="search" placeholder="Cari symbol, ticket, tipe..."></div>
+      <div class="card table-card"><div class="table-scroll"><table id="ordersTable"></table></div></div>
+    </section>
+
+    <section id="view-history" class="view">
+      <div class="hero" data-scene="history"><div class="hero-info"><b>Hall of Fame</b><span>16 pertempuran terakhir. Hijau = menang, merah = kalah.</span><em id="hn-history"></em></div><div class="hero-scene"></div></div>
+      <div class="section-head"><div><h2>Trade History</h2><p>Transaksi tertutup yang tersimpan di Firestore — <b id="histCount">—</b></p></div></div>
+      <div class="toolbar"><input id="histSearch" class="search" placeholder="Cari symbol, ticket..."><select id="histResult" class="select"><option value="all">Semua hasil</option><option value="win">Profit</option><option value="loss">Loss</option></select></div>
+      <div class="card table-card"><div class="table-scroll"><table id="historyTable"></table></div><div class="more-row" id="histMore" style="display:none"><button class="btn">Tampilkan lagi</button></div></div>
+    </section>
+
+    <section id="view-analytics" class="view">
+      <div class="hero" data-scene="analytics"><div class="hero-info"><b>War Stats</b><span>Perbandingan menang vs kalah, profit factor, dan win rate.</span><em id="hn-analytics"></em></div><div class="hero-scene"></div></div>
+      <div class="section-head"><div><h2>Analytics</h2><p>Ringkasan performa dari seluruh history tersimpan</p></div></div>
+      <div class="stat-grid" id="analyticsStats"></div>
+      <div class="grid2" style="margin-top:14px">
+        <div class="card panel"><div class="panel-title"><h3>Win / Loss Distribution</h3><span>Closed trades</span></div><div class="chart" id="resultChart"></div></div>
+        <div class="card panel"><div class="panel-title"><h3>Trade Quality</h3><span>Derived metrics</span></div><div class="info-list" id="qualityInfo"></div></div>
+      </div>
+    </section>
+
+    <section id="view-calendar" class="view">
+      <div class="hero" data-scene="calendar"><div class="hero-info"><b>Calendar City</b><span>Kota PnL bulan ini: satu blok per hari, tinggi = besar laba/rugi.</span><em id="hn-calendar"></em></div><div class="hero-scene"></div></div>
+      <div class="section-head"><div><h2>PnL Calendar</h2><p>Rekap laba/rugi harian — arahkan kursor atau klik tanggal untuk detail transaksi</p></div></div>
+      <div class="card panel">
+        <div class="cal-toolbar">
+          <button class="btn ghost" id="calPrev">‹ Prev</button>
+          <div class="cal-month" id="calMonthLabel">—</div>
+          <button class="btn ghost" id="calNext">Next ›</button>
+        </div>
+        <div class="cal-sum" id="calSummary"></div>
+        <div class="cal-grid" id="calGrid"></div>
+        <div class="cal-legend">
+          <span><i style="background:rgba(52,224,161,.5)"></i>Profit</span>
+          <span><i style="background:rgba(255,90,115,.5)"></i>Loss</span>
+          <span><i style="background:var(--surface3)"></i>No trade</span>
+          <span style="margin-left:auto">Kolom paling kanan = rekap mingguan</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-portfolio" class="view">
+      <div class="hero" data-scene="portfolio"><div class="hero-info"><b>Growth Mountain</b><span>Balance 14 hari terakhir (emas) dengan drawdown (merah) di barisan belakang.</span><em id="hn-portfolio"></em></div><div class="hero-scene"></div></div>
+      <div class="section-head"><div><h2>Portfolio Snapshot (All-Time)</h2><p>Kurva balance dari awal akun hingga snapshot terbaru</p></div></div>
+      <div id="covBox"></div>
+      <div class="stat-grid" id="portfolioStats"></div>
+      <div class="card panel" style="margin-top:14px">
+        <div class="panel-title"><h3>Balance Curve — All-Time</h3><span id="portfolioRange">—</span></div>
+        <div class="chart tall" id="balanceCurveChart"></div>
+      </div>
+      <div class="card panel" style="margin-top:14px">
+        <div class="panel-title"><h3>Drawdown</h3><span>% dari peak equity</span></div>
+        <div class="chart" id="drawdownChart"></div>
+      </div>
+    </section>
+
+    <section id="view-risk" class="view">
+      <div class="hero" data-scene="risk"><div class="hero-info"><b>Defense Walls</b><span>Tembok pertahanan: makin tinggi makin dekat ke limit. Merah = bahaya.</span><em id="hn-risk"></em></div><div class="hero-scene"></div></div>
+      <div class="section-head"><div><h2>Risk Monitor</h2><p>Daily / overall loss limit (langsung dari EA), risiko terbuka, dan exposure per pair</p></div></div>
+      <div class="grid3">
+        <div class="card panel limit-box">
+          <div class="panel-title"><h3>Margin Level</h3></div>
+          <div class="big-number" id="marginLevel">—</div>
+          <div class="riskbar"><i id="marginBar"></i></div>
+          <p id="marginHint" style="color:var(--muted);font-size:10px;margin-top:9px">—</p>
+        </div>
+        <div class="card panel limit-box">
+          <div class="row"><label>Daily Loss Limit</label><span id="dailyLimitPctLabel" class="mono" style="color:var(--faint);font-size:9px">—</span></div>
+          <div class="amt" id="dailyLossUsage">—</div>
+          <div class="riskbar"><i id="dailyLossBar"></i></div>
+          <p id="dailyLossHint" style="color:var(--muted);font-size:10px;margin-top:9px">—</p>
+        </div>
+        <div class="card panel limit-box">
+          <div class="row"><label>Overall Loss Limit</label><span id="overallLimitPctLabel" class="mono" style="color:var(--faint);font-size:9px">—</span></div>
+          <div class="amt" id="overallLossUsage">—</div>
+          <div class="riskbar"><i id="overallLossBar"></i></div>
+          <p id="overallLossHint" style="color:var(--muted);font-size:10px;margin-top:9px">—</p>
+        </div>
+      </div>
+
+      <div class="section-head"><div><h2>Margin Rule Guard</h2><p>Batas lot agar margin terpakai tidak melanggar aturan margin prop firm (pelanggaran bisa membuat payout ditolak, profit dihapus, dan akun ditutup). Dihitung otomatis dari balance dan margin aktual akun.</p></div></div>
+      <div class="grid2" id="mgBox">
+        <div class="card panel">
+          <div class="panel-title"><h3>Batas Lot Maksimal</h3><span id="mgVerdict" class="tag">—</span></div>
+          <div class="mg-hero">
+            <div class="mg-big"><small>Lot tambahan maks · aman</small><b id="mgAddSafe">—</b><em id="mgAddSafeSub">—</em></div>
+            <div class="mg-big alt"><small>Lot tambahan maks · batas rule</small><b id="mgAddMax">—</b><em id="mgAddMaxSub">—</em></div>
+          </div>
+          <div class="mg-usage"><span>Margin terpakai vs batas rule</span><b id="mgUsage" class="mono">—</b></div>
+          <div class="riskbar"><i id="mgBar"></i></div>
+          <p id="mgBarHint" class="mg-hint">—</p>
+          <div class="metrics" id="mgMetrics"></div>
+          <div class="mg-sim">
+            <label for="mgPlan">Simulasi: lot yang ingin dibuka</label>
+            <div class="mg-sim-row"><input id="mgPlan" class="sel" type="number" min="0" step="0.01" inputmode="decimal" placeholder="mis. 1.50"><div id="mgSimOut" class="mg-sim-out">Isi lot untuk melihat apakah aman.</div></div>
+          </div>
+        </div>
+        <div class="card panel">
+          <div class="panel-title"><h3>Aturan &amp; Parameter</h3><span>tersimpan di browser</span></div>
+          <div class="mg-form">
+            <label class="mg-wide">Sumber data<select id="mgMode" class="sel"><option value="auto">Otomatis dari EA</option><option value="manual">Manual (isi sendiri, tanpa EA)</option></select></label>
+            <label class="mg-manual">Balance (manual)<input id="mgMBal" class="sel" type="number" min="0" step="0.01" inputmode="decimal" placeholder="mis. 10000"></label>
+            <label class="mg-manual">Lot yang sudah terbuka<input id="mgMLots" class="sel" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></label>
+            <label class="mg-auto">Dasar perhitungan<select id="mgBase" class="sel"><option value="balance">Balance aktual</option><option value="equity">Equity aktual</option><option value="start">Modal awal</option></select></label>
+            <label>Batas margin rule (% dari dasar)<input id="mgPct" class="sel" type="number" min="1" max="1000" step="0.5" inputmode="decimal"></label>
+            <label>Buffer keamanan (%)<input id="mgBuffer" class="sel" type="number" min="0" max="90" step="1" inputmode="decimal"></label>
+            <label>Batas lot dari firm (opsional)<input id="mgMaxLot" class="sel" type="number" min="0" step="0.01" inputmode="decimal" placeholder="kosong = tanpa batas"></label>
+            <label>Contract size<input id="mgContract" class="sel" type="number" min="1" step="1" inputmode="decimal"></label>
+            <label>Leverage (wajib jika manual)<input id="mgLev" class="sel" type="number" min="1" step="1" inputmode="decimal" placeholder="otomatis"></label>
+            <label>Harga acuan (wajib jika manual)<input id="mgPrice" class="sel" type="number" min="0" step="0.01" inputmode="decimal" placeholder="otomatis"></label>
+          </div>
+          <p class="mg-hint">Nilai awal 80% mengikuti rule margin prop firm kamu. Pastikan dasarnya (balance, equity, atau modal awal) sama dengan teks aturan firm, lalu ubah di sini kalau berbeda.</p>
+          <div class="table-scroll"><table id="mgTable"></table></div>
+          <p id="mgNote" class="mg-hint">—</p>
+        </div>
+      </div>
+
+      <div class="section-head"><div><h2>Risk per Position</h2><p>Target risk: <span id="riskTargetLabel">—</span></p></div></div>
+      <div class="card table-card"><div class="table-scroll"><table id="riskTable"></table></div></div>
+
+      <div class="section-head"><div><h2>Exposure per Pair</h2><p>Agregasi posisi terbuka per simbol</p></div></div>
+      <div class="card table-card"><div class="table-scroll"><table id="exposureTable"></table></div></div>
+    </section>
+
+    <section id="view-news" class="view">
+      <div class="hero" data-scene="news"><div class="hero-info"><b>Alarm Bell</b><span>Event berdampak tinggi yang akan datang. Tinggi = tingkat dampak.</span><em id="hn-news"></em></div><div class="hero-scene"></div></div>
+      <div class="section-head"><div><h2>News / Calendar Filter</h2><p>Catat event berdampak tinggi secara manual untuk memicu alert dan filter kalender</p></div></div>
+      <div class="card panel">
+        <div class="note" style="margin-bottom:12px;line-height:1.6">Kalender ekonomi lengkap kini tampil <b>otomatis dari MT5</b> di tab Overview (butuh EA &amp; webhook terbaru). Form di bawah hanya untuk event <b>tambahan</b> yang tidak ada di kalender, misalnya pidato atau pengumuman lokal.</div>
+        <form id="newsForm" class="news-form">
+          <input required id="newsTitle" class="search" placeholder="Nama event (mis. NFP, FOMC, CPI)">
+          <input required id="newsTime" type="datetime-local" class="search">
+          <select id="newsImpact" class="select"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select>
+          <input id="newsCurrency" class="search" placeholder="Currency (USD)">
+          <button class="btn primary" type="submit">+ Add</button>
+        </form>
+        <div id="newsList"></div>
+      </div>
+    </section>
+
+
+    <section id="view-terminal" class="view">
+      <div class="hero" data-scene="terminal"><div class="hero-info"><b>F-TERMINAL INTEGRATED</b><span>Market intelligence, charting, multi-timeframe, macro, heatmap, news, analysis dan tools terminal dalam satu command deck.</span><em>MODULE // MARKET TERMINAL</em></div><div class="hero-scene"></div></div>
+      <div class="card panel" style="padding:8px;overflow:hidden">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:5px 8px 10px">
+          <div><b style="color:var(--gold);letter-spacing:.12em">F-TERMINAL</b><div style="font-size:10px;color:var(--muted);margin-top:3px">Warna, widget TradingView, grafik, dan chat AI otomatis mengikuti tema aktif dashboard.</div></div>
+          <button class="btn ghost" id="terminalReload" type="button">↻ Muat Ulang Terminal</button>
+        </div>
+        <div style="position:relative"><iframe id="terminalFrame" title="Golden Break Integrated Market Terminal" loading="lazy" style="display:block;width:100%;height:calc(100vh - 180px);min-height:820px;border:1px solid var(--brd);border-radius:10px;background:var(--bg0)" referrerpolicy="strict-origin-when-cross-origin"></iframe><div id="terminalOverlay" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;border-radius:10px;background:var(--bg0);color:var(--muted);font-size:12px;letter-spacing:.08em;z-index:2">Menyelaraskan tema terminal…</div></div>
+      </div>
+    </section>
+
+    <section id="view-accounts" class="view">
+      <div class="hero" data-scene="accounts"><div class="hero-info"><b>Kingdom</b><span>Setiap akun adalah kastil. Tinggi = equity, warna = status koneksi.</span><em id="hn-accounts"></em></div><div class="hero-scene"></div></div>
+      <div class="section-head"><div><h2>Multi-Account Management</h2><p>Bandingkan semua akun MT5 yang terhubung ke Firestore ini</p></div></div>
+      <div class="card table-card"><div class="table-scroll"><table id="accountsTable"></table></div></div>
+      <div class="section-head"><div><h2>Account Details</h2><p>Informasi akun yang aktif dipilih</p></div></div>
+      <div class="card panel"><div class="info-list" id="accountInfo"></div></div>
+    </section>
+    <section id="view-mtf" class="view">
+      <div class="hero" data-scene="mtf"><div class="hero-info"><b>Radar Tower</b><span>Menara radar tren M5–D1: tinggi = kekuatan dominasi AO, hijau = UP, merah = DOWN.</span><em id="hn-mtf"></em></div><div class="hero-scene"></div></div>
+      <div class="section-head"><div><h2>Trend Multi-Timeframe</h2><p>Trend AO (dominasi candle tertutup) di M5, M15, H1, H4, D1 — dihitung EA dengan setting yang sama (lookback &amp; dominasi). Klik kartu untuk melihat fibo timeframe itu.</p></div><span id="mtfAlign" class="tag neutral"></span></div>
+      <div class="mtf-cards" id="mtfCards"></div>
+      <div class="section-head"><div><h2>Level Fibo Potensial</h2><p>Dihitung seperti posisi yang dibuka di bar berjalan: Body &amp; Wick dari candle[1] dan candle[2] sebelumnya, level = Wick + rasio × (Body − Wick), SL −0.236, OTE 0.336–0.382, TP sesuai pilihan EA (termasuk buffer &amp; TP adaptif).</p></div></div>
+      <div class="card panel" id="fiboPot"></div>
+      <div class="section-head"><div><h2>Fibo Aktif (Terjadi)</h2><p>Grup fibo yang sedang dikelola EA untuk posisi nyata: level, BE, reentry, dan posisi harga terhadap level.</p></div></div>
+      <div id="fiboActive"></div>
+    </section>
+    <section id="view-sig" class="view">
+      <div class="hero" data-scene="sig"><div class="hero-info"><b>Signal Arena</b><span>Menara sinyal per timeframe: tinggi = skor konfluens. Hijau/merah = trigger BUY/SELL, biru/ungu = watch.</span><em id="hn-sig"></em></div><div class="hero-scene"></div></div>
+      <div class="section-head"><div><h2>Radar Sinyal</h2><p>Setup forming → watch → trigger. BUY watch saat Stochastic ≤ 25, SELL watch saat ≥ 75. Trigger saat AO berganti warna (merah→hijau untuk BUY, hijau→merah untuk SELL) atau divergence + cross Stoch. Skor menambah konfluens: divergence, zona OTE fibo, dan trend TF besar. Dihitung EA pada candle tertutup + bar berjalan.</p></div></div>
+      <div class="card sig-tools">
+        <div class="grp"><label>Timeframe dipantau</label><span id="sigTfChips" class="grp"></span></div>
+        <div class="grp"><label class="tgl"><input type="checkbox" id="sigSound"> 🔊 Suara</label><label class="tgl"><input type="checkbox" id="sigNotif"> 🔔 Notifikasi browser</label>
+          <label>Skor min. alert</label><input type="number" id="sigMin" class="search sig-min" min="0" max="100" step="5"></div>
+      </div>
+      <div class="sig-summary" id="sigSummary"></div>
+      <div class="sig-cards" id="sigCards"></div>
+      <div class="section-head"><div><h2>Level Kunci</h2><p>PDH/PDL, high/low sesi Asia-London-NY, open harian/mingguan, high/low pekan lalu, dan angka bulat — dihitung EA. Dipakai untuk konfluens, deteksi liquidity sweep, dan penalti saat level menghalangi.</p></div></div>
+      <div class="card panel" id="lvPanel"></div>
+      <div class="section-head"><div><h2>Akurasi &amp; Kalibrasi</h2><p>Setiap sinyal dilacak EA tick demi tick sampai menyentuh TP atau SL fibo. Dari sini web menghitung peluang historis nyata per timeframe, skor, sesi, dan regime — dasar untuk menilai seberapa layak sebuah sinyal dipercaya.</p></div><select id="calibStage" class="select"><option value="trigger">Tahap: trigger</option><option value="watch">Tahap: watch</option><option value="all">Tahap: semua</option></select></div>
+      <div id="calibBody"></div>
+      <div class="section-head"><div><h2>Log Sinyal</h2><p>Setiap sinyal baru (watch / trigger) dicatat server. Kolom "Sejak sinyal" = pergerakan harga sejak sinyal, searah sinyal (pips) — alat sederhana untuk menilai akurasi tiap timeframe.</p></div></div>
+      <div class="card table-card"><div class="table-scroll"><table id="sigLog"></table></div><div class="more-row" id="sigMore" style="display:none"><button class="btn">Tampilkan lagi</button></div></div>
+    </section>
+  <section id="view-edge" class="view">
+  <div class="section-head"><div><h2>Edge Lab</h2><p>Heatmap jam × hari, performa per segmen, dan MAE/MFE sinyal EA</p></div><select id="offSel" class="xin"><option value="7">WIB (UTC+7)</option><option value="0">UTC</option></select></div>
+  <div class="card panel"><div class="panel-title"><h3>Heatmap P/L — Jam × Hari</h3><span id="hmInfo">—</span></div><div id="hmGrid" class="hm"></div></div>
+  <div class="grid2" style="margin-top:14px">
+    <div class="card panel"><div class="panel-title"><h3>Performa per Segmen</h3><select id="segSel" class="xin"><option value="ses">Sesi</option><option value="dow">Hari</option><option value="dir">Arah</option><option value="tag">Tag Journal</option></select></div><div id="segTbl"></div></div>
+    <div class="card panel"><div class="panel-title"><h3>MAE / MFE Sinyal EA</h3><span>satuan R</span></div><canvas id="mmCv" class="cv" height="260"></canvas><div id="mmTxt" class="note"></div></div>
+  </div>
+</section>
+<section id="view-journal" class="view">
+  <div class="section-head"><div><h2>Trade Journal</h2><p>Tag setup, rating eksekusi, dan catatan per trade. Tersimpan lokal + Firestore (jika aturan menulis diizinkan).</p></div></div>
+  <div class="card panel"><div id="jList"></div></div>
+</section>
+<section id="view-challenge" class="view">
+  <div class="section-head"><div><h2>Challenge Tracker</h2><p>Progres target & batas risiko prop firm, plus simulasi Monte Carlo dari history</p></div></div>
+  <div class="card panel"><div class="panel-title"><h3>Aturan</h3><span>disimpan per akun di browser</span></div><div class="pgrid" id="pIn"></div></div>
+  <div class="grid2" style="margin-top:14px">
+    <div class="card panel"><div class="panel-title"><h3>Progres</h3><span id="pSt">—</span></div><div id="pOut"></div></div>
+    <div class="card panel"><div class="panel-title"><h3>Monte Carlo</h3><span><input id="mcN" class="xin" type="number" value="100" min="20" max="500" style="width:70px"> trade × 1000 simulasi</span></div><canvas id="mcCv" class="cv" height="220"></canvas><div id="mcTxt" class="note"></div></div>
+  </div>
+</section>
+<section id="view-compliance" class="view">
+  <div class="section-head"><div><h2>Compliance Auditor</h2><p>Audit realtime dari catatan yang dikirim EA (history & posisi live). Pelanggaran baru langsung memunculkan peringatan.</p></div></div>
+  <div class="pgrid" id="cpHead"></div>
+  <div class="card panel" style="margin-top:14px"><div class="panel-title"><h3>Hasil Pemeriksaan</h3><span class="ctl" style="margin:0"><input id="cpName" class="xin" placeholder="Nama di sertifikat"><button class="btn" id="cpCert">🎖️ Sertifikat PNG</button></span></div><div id="cpTbl" style="overflow-x:auto"></div></div>
+  <div class="card panel" style="margin-top:14px"><div class="panel-title"><h3>Ambang Aturan</h3><span>disimpan per akun · aturan loss mengikuti tab Challenge</span></div><div class="pgrid" id="cpIn"></div></div>
+</section>
+<section id="view-share" class="view">
+  <div class="section-head"><div><h2>Share Center</h2><p>Buat teks siap kirim ke grup WhatsApp member. Teks bisa diedit sebelum dikirim.</p></div></div>
+  <div class="card panel"><div class="ctl"><label class="note" style="margin:0"><input type="checkbox" id="shHide" checked> Sembunyikan nominal akun (tampilkan % saja)</label></div>
+  <div class="pgrid">
+    <button class="kp" data-share="kl" style="text-align:left;cursor:pointer"><small>Level institusional</small><b>🏛️ Key Levels</b></button>
+    <button class="kp" data-share="lq" style="text-align:left;cursor:pointer"><small>Klaster likuidasi & funding</small><b>🌊 Liquidity Map</b></button>
+    <button class="kp" data-share="fibo" style="text-align:left;cursor:pointer"><small>OTE, SL, TP per timeframe</small><b>📐 Fibo Zone</b></button>
+    <button class="kp" data-share="mtf" style="text-align:left;cursor:pointer"><small>Arah tiap timeframe</small><b>🧭 Trend MTF</b></button>
+    <button class="kp" data-share="day" style="text-align:left;cursor:pointer"><small>Hasil trading hari ini</small><b>📅 Rekap Harian</b></button>
+    <button class="kp" data-share="cp" style="text-align:left;cursor:pointer"><small>Skor & status aturan</small><b>🛡️ Compliance</b></button>
+    <button class="kp" data-share="all" style="text-align:left;cursor:pointer"><small>Key Levels + Liquidity + Fibo + Trend</small><b>📦 Paket Lengkap</b></button>
+  </div></div>
+  <div class="card panel trp-wrap" id="tradeRecapPngCard">
+    <div class="panel-title">
+      <h3>🖼️ PNG PnL Calendar Recap</h3>
+      <span id="trpSourceStatus">Golden Break Capital · Siap generate PNG</span>
+    </div>
+
+    <div class="trp-grid">
+      <div>
+        <div class="trp-form">
+          <label class="full">Sumber Data
+            <select id="trpSource" class="sel">
+              <option value="history">Otomatis · Trade History (EA/Live)</option>
+              <option value="import">Import Report MT5 (.xlsx / .xml / .html / .csv)</option>
+              <option value="backtest">Otomatis · Hasil Backtest</option>
+            </select>
+          </label>
+
+          <div class="trp-bgbox" id="trpImportBox" hidden>
+            <label style="margin:0">Upload Report MT5 (XLSX / XML / HTML / CSV)
+              <input id="trpReportFile" type="file" accept=".xlsx,.xls,.xml,.html,.htm,.csv" class="sel" style="margin-top:4px">
+            </label>
+            <div style="font:600 10.5px var(--fm);color:var(--faint)" id="trpImportInfo">Pilih file ReportHistory dari MT5 (Account History → Report → Open XML / Excel)</div>
+          </div>
+
+          <label>Tampilan Kalender
+            <select id="trpViewMode" class="sel">
+              <option value="day" selected>Per Day (Kalender Harian)</option>
+              <option value="week">Per Week (Rekap Mingguan)</option>
+            </select>
+          </label>
+
+           <label>Satuan Cetak
+            <select id="trpUnit" class="sel">
+              <option value="pips" selected>Pips (p)</option>
+              <option value="usd">USD ($)</option>
+            </select>
+          </label>
+
+          <label>Bulan Kalender
+            <input id="trpMonth" class="sel" type="month">
+          </label>
+
+          <label>Judul Kartu
+            <input id="trpTitle" class="sel" type="text" value="MONTHLY PNL RECAP">
+          </label>
+
+          <label>Pair / Fokus
+            <input id="trpPair" class="sel" type="text" value="XAU/USD">
+          </label>
+
+          <label>Ukuran 1 Pip
+            <select id="trpPipSize" class="sel">
+              <option value="auto" selected>Otomatis per Pair</option>
+              <option value="0.1">0.10 (Gold Standard)</option>
+              <option value="0.01">0.01 (Gold Points / JPY)</option>
+              <option value="0.0001">0.0001 (Forex Major)</option>
+              <option value="1">1.0 (Nasdaq / Index / Crypto)</option>
+            </select>
+          </label>
+
+          <label>Return (%)
+            <input id="trpPct" class="sel" type="number" step="0.01" value="8.45">
+          </label>
+
+          <label>Ukuran Kartu
+            <select id="trpRatio" class="sel">
+              <option value="story" selected>Portrait 1080×1350 (IG/WA Ideal)</option>
+              <option value="square">Square 1080×1080</option>
+              <option value="wide">Landscape 1440×1080</option>
+            </select>
+          </label>
+
+          <label>Tema Warna
+            <select id="trpTheme" class="sel">
+              <option value="auto" selected>Ikuti Tema Aktif</option>
+              <option value="graphite">Graphite Gold</option>
+              <option value="citadel">Citadel Navy</option>
+              <option value="emerald">Emerald Glass</option>
+              <option value="soft">Soft Light</option>
+            </select>
+          </label>
+
+          <div class="trp-bgbox">
+            <div class="trp-bgrow">
+              <button type="button" class="btn primary" id="trpBgRandom" style="flex:1">🎲 Ganti Background</button>
+              <button type="button" class="btn ghost" id="trpBgClear" title="Gunakan latar polos tema">✕ Polos</button>
+            </div>
+            <div style="font:600 10.5px var(--fm);color:var(--faint)" id="trpBgInfo">Memindai folder /theme…</div>
+
+            <label style="flex-direction:row;align-items:center;gap:7px;cursor:pointer;margin:2px 0 0">
+              <input type="checkbox" id="trpCustomBgToggle" style="width:15px;height:15px;accent-color:var(--gold)">
+              <span>Gunakan upload gambar custom sendiri</span>
+            </label>
+            <div id="trpCustomBgWrap" hidden>
+              <input id="trpBgFile" type="file" accept="image/jpeg,image/png,image/webp" class="sel">
+            </div>
+
+            <div class="trp-sliders">
+              <label>
+                <span>Gelap Overlay (<b id="trpDimVal">68%</b>)</span>
+                <input id="trpBgDim" type="range" min="15" max="90" value="68">
+              </label>
+              <label>
+                <span>Posisi Fokus Gambar (<b id="trpPosVal">30%</b>)</span>
+                <input id="trpBgPos" type="range" min="0" max="100" value="30">
+              </label>
+            </div>
+          </div>
+
+          <label class="full">Link QR Code (opsional — kosongkan jika tanpa QR)
+            <input id="trpQrLink" class="sel" type="url" placeholder="https://t.me/goldenbreakcapital atau link website">
+          </label>
+          <label class="full">Label di Bawah QR
+            <input id="trpQrLabel" class="sel" type="text" value="SCAN TO JOIN" maxlength="24">
+          </label>
+
+         <div class="trp-checks">
+            <label><input type="checkbox" id="trpHideUsd"> Sembunyikan nominal $</label>
+            <label><input type="checkbox" id="trpShowSub" checked> Tampilkan jumlah trade di kalender</label>
+            <label><input type="checkbox" id="trpManualToggle"> Edit data manual (opsional)</label>
+            <button type="button" class="btn ghost" id="trpOpenManualBtn" hidden style="padding:4px 10px;min-height:30px;font-size:11px">🗓️ Buka Editor Manual</button>
+          </div>
+
+         
+        </div>
+
+        <div class="trp-actions">
+          <button type="button" class="btn ghost" id="trpSyncBtn">↻ Sinkron Data</button>
+          <button type="button" class="btn ghost" id="trpCopyBtn">📋 Salin Gambar</button>
+          <button type="button" class="btn primary" id="trpDownloadBtn">↓ Download PNG</button>
+        </div>
+      </div>
+
+<div class="trp-right-col">
+        <div class="trp-stage">
+        <canvas id="trpCanvas" width="1080" height="1350" aria-label="Preview PNG PnL Calendar Recap"></canvas>
+        <div class="trp-meta" id="trpMeta">1080 × 1350 px · PNG siap bagikan</div>
+      </div>
+    </div>
+
+    <div class="trp-calbox" id="trpCalEditor" hidden>
+      <div class="trp-calhead">
+        <div>
+          <b>🗓️ Kalender Input Manual — <span id="trpCalMonthTitle">—</span></b>
+          <small>Klik tanggal mana saja untuk input transaksi (Pair, Entry, SL, TP). Otomatis tersimpan &amp; update PNG di atas.</small>
+        </div>
+        <button type="button" class="btn ghost" id="trpCalClearMonth" style="font-size:11px">🗑 Kosongkan Bulan Ini</button>
+      </div>
+      <div class="trp-calgrid" id="trpCalGrid"></div>
+    </div>
+      </div>
+       
+    </div>
+  
+
+<div class="trp-modal" id="trpDayModal" hidden>
+    <div class="trp-mdlg" role="dialog" aria-modal="true" aria-labelledby="trpModalTitle">
+      <div class="trp-mhead">
+        <div>
+          <h4 id="trpModalTitle">📝 Manual Trade Recap Studio</h4>
+          <small id="trpModalSub">Pilih tanggal di kalender kanan, lalu isi detail transaksi di sebelah kiri</small>
+        </div>
+        <button type="button" class="x-close" id="trpModalClose" aria-label="Tutup">✕</button>
+      </div>
+
+      <div class="trp-msplit">
+        <!-- KOLOM KIRI: INPUT HARGA, DETAIL, & LIST TRANSAKSI -->
+        <div class="trp-mleft">
+          <div class="trp-daybadge">
+            <span id="trpSelDateLabel">Pilih tanggal di kalender →</span>
+            <button type="button" class="btn danger" id="trpClearDayBtn" style="min-height:26px;padding:0 9px;font-size:10.5px">Hapus Hari Ini</button>
+          </div>
+
+          <div class="trp-mform">
+            <label>Pair / Simbol
+              <input id="trpInPair" class="sel" type="text" value="XAUUSD" placeholder="mis. XAUUSD, NAS100">
+            </label>
+            <label>Arah
+              <select id="trpInSide" class="sel">
+                <option value="buy">BUY</option>
+                <option value="sell">SELL</option>
+              </select>
+            </label>
+            <label>Lot
+              <input id="trpInLot" class="sel" type="number" min="0.01" step="0.01" value="0.10">
+            </label>
+            <label>Entry Price
+              <input id="trpInEntry" class="sel" type="number" step="any" placeholder="mis. 2650.50">
+            </label>
+            <label>Stop Loss (SL)
+              <input id="trpInSL" class="sel" type="number" step="any" placeholder="mis. 2645.00">
+            </label>
+            <label>Take Profit (TP)
+              <input id="trpInTP" class="sel" type="number" step="any" placeholder="mis. 2662.00">
+            </label>
+            <label class="full">Hasil Transaksi (otomatis isi harga Exit)
+              <div class="trp-qres" id="trpQuickRes">
+                <button type="button" data-res="tp" class="on">✔ Hit TP</button>
+                <button type="button" data-res="sl">✕ Hit SL</button>
+                <button type="button" data-res="be">● BE</button>
+                <button type="button" data-res="custom">✎ Custom</button>
+              </div>
+            </label>
+            <label>Exit / Close Price
+              <input id="trpInExit" class="sel" type="number" step="any" placeholder="otomatis dari TP/SL">
+            </label>
+            <label>P/L ($) — kosong = otomatis
+              <input id="trpInUsd" class="sel" type="number" step="0.01" placeholder="otomatis">
+            </label>
+          </div>
+
+          <div class="trp-prevcalc" id="trpPrevCalc">
+            <span>Estimasi: <b>0.0 pips</b></span>
+            <span>P/L: <b>$0.00</b></span>
+          </div>
+
+          <button type="button" class="btn primary" id="trpAddTradeBtn">+ Tambah Transaksi ke Tanggal Ini</button>
+
+          <div>
+            <div style="font:700 10.5px var(--fh);color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px">Transaksi di Tanggal Terpilih</div>
+            <div class="trp-tlist" id="trpModalList"></div>
+          </div>
+        </div>
+
+<!-- KOLOM KANAN: KALENDER PORTRAIT + PILIH BULAN/TAHUN -->
+        <div class="trp-mright">
+          <div class="trp-calhead">
+            <div>
+              <b id="trpCalMonthTitle">—</b>
+              <small>Klik tanggal untuk memilih &amp; input trade</small>
+            </div>
+            <button type="button" class="btn ghost" id="trpCalClearMonth" style="min-height:30px;padding:0 10px;font-size:11px">🗑 Kosongkan Bulan</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <button type="button" class="btn ghost" id="trpCalPrevM" style="min-height:34px;padding:0 11px" title="Bulan sebelumnya">‹</button>
+            <input type="month" id="trpModalMonth" class="sel" style="flex:1;min-width:0;text-align:center">
+            <button type="button" class="btn ghost" id="trpCalNextM" style="min-height:34px;padding:0 11px" title="Bulan berikutnya">›</button>
+          </div>
+          <div class="trp-calgrid" id="trpCalGrid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="view-kl" class="view">
+  <div class="section-head"><div><h2>Key Levels</h2><p>Level acuan yang dipantau trader institusi &amp; algo, dihitung realtime dari harga Binance. Ini bukan data order institusi sebenarnya (pasar spot XAU tidak punya data terpusat).</p></div></div>
+  <div class="card panel"><div class="ctl"><select id="klSym"><option>XAUUSDT</option><option>XAUTUSDT</option><option>PAXGUSDT</option></select><button class="btn ghost" id="klShare">📤 Bagikan ke WA</button><span id="klSt" class="note" style="margin:0">—</span></div>
+    <canvas id="klCv" class="cv" height="560"></canvas>
+    <div class="note"><span style="color:#35e0ff">■ Open D/W/M</span> · <span style="color:#ffc94a">■ Prev H/L/C (hari/minggu/bulan)</span> · <span style="color:#a98bff">■ VWAP</span> · <span style="color:#5aa8ff">■ High/Low sesi</span> · <span style="color:#ff9d2e">■ POC/VAH/VAL 24j</span> · <span style="color:#2df5a3">■ FVG/OB bullish</span> · <span style="color:#ff4b6e">■ FVG/OB bearish</span> · garis putus-putus = angka bulat $25/$50/$100 · band emas ★ = zona konfluensi (skor makin tinggi = makin banyak level bertumpuk). Volume memakai data Binance sebagai proxy, bukan volume pasar spot global.</div></div>
+  <div class="card panel" style="margin-top:14px"><div class="panel-title"><h3>Zona Konfluensi Terdekat</h3><span id="klPx">—</span></div><div id="klTbl"></div></div>
+</section>
+<section id="view-liq" class="view">
+  <div class="section-head"><div><h2>Liquidity Heatmap</h2><p>Data publik Binance Futures (tanpa API key). Order book = akumulasi sejak tab dibuka. Liquidation = estimasi model, bukan data resmi Coinglass.</p></div></div>
+  <div class="card panel">
+    <div class="ctl"><select id="lqSym"><option>XAUUSDT</option><option>XAUTUSDT</option><option>PAXGUSDT</option></select>
+    <button class="btn ghost" id="lqOb">Order Book</button><button class="btn ghost on" id="lqLq">Liquidity Heatmap</button>
+    <select id="lqRg"><option value="0.5">±0.5%</option><option value="1" selected>±1%</option><option value="2">±2%</option><option value="4">±4%</option></select>
+    <select id="lqTf"><option value="15m">15m (5 hari)</option><option value="1h" selected>1h (21 hari)</option><option value="4h">4h (83 hari)</option></select>
+    <button class="btn ghost" id="lqShare">📤 Bagikan ke WA</button><span id="lqSt" class="note" style="margin:0">—</span></div>
+    <canvas id="lqCv" class="cv" height="440"></canvas><div class="lg"></div>
+    <div class="note" id="lqInfo"></div>
+  </div>
+  <div class="card panel" style="margin-top:14px"><div class="panel-title"><h3>Derivatif Binance</h3><span id="dvSt">—</span></div>
+    <div class="pgrid" id="dvKpi"></div>
+    <div class="grid2" style="margin-top:12px"><div><div class="note" style="margin:0 0 4px">Open Interest (USDT) · 4 jam, per 5 menit</div><canvas id="dvOi" class="cv" height="90"></canvas></div><div><div class="note" style="margin:0 0 4px">Taker buy/sell ratio · 4 jam (garis putus = 1,0)</div><canvas id="dvTk" class="cv" height="90"></canvas></div></div>
+    <div class="note">Cara baca: OI naik + funding positif tinggi = long ramai (rawan long squeeze). OI turun saat harga bergerak = posisi ditutup, bukan tren baru. Ratio taker &gt; 1 = pembeli agresif.</div></div>
+  <div class="card panel" style="margin-top:14px"><div class="panel-title"><h3>Alert Likuiditas</h3><span id="alSt">Mati</span></div>
+    <div class="ctl"><button class="btn ghost" id="alTog">🔔 Aktifkan</button>
+    <label class="note" style="margin:0">Jarak ≤ <input id="alDist" class="xin" type="number" step="0.01" min="0.01" style="width:72px"> %</label>
+    <label class="note" style="margin:0"><input type="checkbox" id="alWall"> Dinding order book</label><label class="note" style="margin:0"><input type="checkbox" id="alLiq"> Klaster likuidasi</label><label class="note" style="margin:0"><input type="checkbox" id="alKl"> Zona konfluensi (Key Levels)</label><label class="note" style="margin:0"><input type="checkbox" id="alSnd"> Suara</label></div>
+    <div class="ctl"><input id="alPx" class="xin" type="number" step="any" placeholder="level manual, mis. 4100"><button class="btn ghost" id="alAdd">+ Level</button><span id="alMan"></span></div>
+    <div id="alLog"></div><div class="note">Alert berjalan selama halaman ini terbuka (tidak perlu di tab Liquidity), cek tiap 6 detik, jeda 15 menit per level. Level likuidasi memakai model estimasi, bukan data resmi.</div></div>
+  <div class="grid2" style="margin-top:14px">
+    <div class="card panel"><div class="panel-title"><h3>Level Terkuat</h3><span id="lqPx">—</span></div><div id="lqTop"></div></div>
+    <div class="card panel"><div class="panel-title"><h3>Likuidasi Real-time</h3><span id="lqTot">—</span></div><div id="lqFeed"></div></div>
+  </div>
+</section>
+
+<section id="view-qdom" class="view">
+<div class="qd-dualwrap">
+
+  <section class="card qmc-bar" id="qmcBar">
+    <div class="qmc-t"><b>🎲 Mode Prediksi</b><small>Klasik = zona Supply/Demand + order flow (versi yang sudah ada). Monte Carlo = simulasi ribuan jalur harga dari data yang sama: peluang harga menyentuh level (dalam %), ekspektasi harga berikutnya, dan akurasi prediksi live.</small></div>
+    <div class="qmc-row">
+      <div class="qd-seg" id="qmcMode" role="group" aria-label="Mode prediksi"><button type="button" data-v="classic">⚛ Klasik</button><button type="button" data-v="mc">🎲 Monte Carlo</button></div>
+      <div class="qd-seg qmc-hide" id="qmcPair" role="group" aria-label="Pilih pair"><button type="button" data-v="gold">🥇 Gold<small></small></button><button type="button" data-v="nas">📈 Nasdaq<small></small></button></div>
+    </div>
+  </section>
+  <section class="qmc-panel qmc-hide" id="qmcPanel"></section>
+
+  <section class="card qs-preset" id="qsPreset">
+    <div class="qs-ph">
+      <div class="qs-t"><b>🎯 Preset Model Entry &amp; Sinyal</b><small>Pilih model — chart dan sinyal kedua pasar menyesuaikan otomatis</small></div>
+      <div class="qs-pbtns" id="qsPre" role="group" aria-label="Preset model entry"><button type="button" data-p="default" class="on"><b>Default</b><small>Breakout · SnD · Volume/Liquidity</small></button><button type="button" data-p="fvg"><b>iFVG / FVG</b><small>Sweep → MSS/CHoCH → FVG + Fibonacci</small></button></div>
+      <div class="qs-pmode"><span>Mode</span><div class="qd-seg" id="qsMode" role="group" aria-label="Mode semua chart"><button type="button" data-v="hybrid">Hybrid</button><button type="button" data-v="follow">Follow</button></div></div>
+    </div>
+    <div class="qs-pdesc" id="qsPdesc"></div>
+    <div class="qs-pset" id="qsPset" hidden>
+      <label>Lookback <input type="range" id="qsFvN" min="20" max="100" step="5"> <b id="qsFvNv"></b> candle</label>
+      <label>Min FVG <select id="qsFvMin" class="xin"><option value="0.1">0,1 ATR</option><option value="0.25">0,25 ATR</option><option value="0.4">0,4 ATR</option><option value="0.6">0,6 ATR</option></select></label>
+      <label>Break candle iFVG <select id="qsFvBrk" class="xin"><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></label>
+      <label>Entry <select id="qsFvEnt" class="xin"><option value="ce">CE 50% zona</option><option value="edge">Tepi zona</option></select></label>
+      <label class="qs-chk"><input type="checkbox" id="qsFvFib"> Gambar Fibonacci</label>
+      <label class="qs-chk"><input type="checkbox" id="qsFvAuto"> Sembunyikan layer SnD otomatis</label>
+    </div>
+  </section>
+
+  <section class="card qs-top" id="qsTop">
+    <div class="qs-h">
+      <div class="qs-t"><b>⚡ Sinyal Realtime · Siap Open Posisi</b><small>Konfluensi zona Supply/Demand + tekanan buyer/seller + order flow + sapuan likuiditas + breakout M15–H4 + struktur. Dihitung ulang tiap detik untuk kedua pasar.</small></div>
+      <div class="qs-ctl">
+        <label class="qs-fld">Skor siap ≥ <input id="qsMin" class="xin" type="number" min="40" max="95" step="1"></label>
+        <label class="qs-chk"><input type="checkbox" id="qsNotif"> Notif</label>
+        <label class="qs-chk"><input type="checkbox" id="qsSnd"> Suara</label>
+        <div class="qd-seg" id="qsLay" role="group" aria-label="Tata letak chart"><button type="button" data-v="side">Berdampingan</button><button type="button" data-v="stack">Bertumpuk</button></div>
+      </div>
+    </div>
+    <div class="qs-grid" id="qsGrid"><div class="qs-card LOAD" data-i="0"></div><div class="qs-card LOAD" data-i="1"></div></div>
+    <div class="qs-feed"><div class="qs-fh"><span>Riwayat sinyal <b id="qsEvN"></b></span><button type="button" class="btn ghost" id="qsClr">Hapus</button></div><div class="qs-fcols"><span>Waktu (WIB)</span><span>Pair</span><span>Status</span><span>Detail</span></div><div id="qsFeed"></div></div>
+    <div class="note qs-note">Sinyal adalah skor konfluensi dari data Binance publik (bukan rekomendasi pasti). <b>SIAP</b> = skor ≥ batas, harga di/dekat zona (≤ 0,35 ATR), RR ≥ minimum, tidak ada jendela berita, margin rule aman, dan bertahan ≥ 3 detik. <b>PANTAU</b> = sebagian syarat terpenuhi. Selalu validasi di chart dan pasang SL.</div>
+  </section>
+
+  <div class="qd-duo" id="qdDuo">
+    <div class="qd-inst qd-wrap" id="qdInstA" data-i="0"></div>
+    <div class="qd-inst qd-wrap" id="qdInstB" data-i="1"></div>
+  </div>
+
+  <div class="note qd-foot">Sumber: Binance Futures publik (kline, aggTrade, depth 500–1000 level). Harga bisa berbeda tipis dari XAUUSD broker — gunakan Offset (khusus emas). Lot memakai asumsi 1 lot = 100 unit untuk emas dan 1 unit untuk simbol lain (mis. QQQUSDT); ubah di Pengaturan tiap chart. Panel breakout pasar non-emas selalu memakai candle Binance (EA hanya mengirim data emas). DOM hanya mencakup level order book yang diambil (zona di luar jangkauan ditandai “di luar DOM”). Zona dideteksi dari candle yang sudah tertutup. Sesi (UTC / WIB): Asia 00–08 / 07–15 · London 08–13 / 15–20 · New York 13–24 / 20–07. Skor &amp; peluang tahan adalah estimasi, bukan jaminan. Pasar saham/ETF punya jam buka sendiri — saat tutup, chart akan menampilkan “senyap”.</div>
+</div>
+</section>
+<template id="qdTpl">
+
+  <header class="qd-head card">
+    <div class="qd-hrow">
+      <div class="qd-id"><div class="qd-title"><span class="qi-no">1</span>⚛ Quantum DOM<small>Liquidity Matrix</small></div></div>
+      <div class="qd-pricebox">
+      <button type="button" id="qdSymBtn" class="qd-sel qd-symbtn" aria-haspopup="listbox" title="Pilih instrumen · ★ untuk favorit">XAUUSDT ▾</button>
+      <b id="qdPx" class="qd-px">—</b>
+      <span id="qdLive" class="qd-live wait">◌ Memuat…</span>
+    </div>
+    </div>
+    <div class="qd-chips" id="qdChips"></div>
+    <div class="qd-ctrls">
+      <div class="qd-cg qd-cg-wide"><span class="qd-cl">Preset</span><div class="qd-seg" id="qdPreSeg" role="group" aria-label="Preset layout"><button data-v="scalp" title="Scalp: 5m · 100 candle · maks 3 zona · hanya zona ≤ 6 ATR · hold 4 · DOM + Wall aktif">⚡ Scalp</button><button data-v="intra" title="Intraday: 15m · 150 candle · maks 4 zona · zona ≤ 12 ATR · hold 6 · garis sesi aktif">◐ Intraday</button><button data-v="swing" title="Swing: 1h · 200 candle · maks 5 zona · semua jarak · hold 8 · DOM/Wall mati, zona tembus tampil">◎ Swing</button></div></div>
+      <div class="qd-cg"><span class="qd-cl">Timeframe</span><div class="qd-seg" id="qdTfSeg" role="group" aria-label="Timeframe"><button data-v="1m">1m</button><button data-v="5m">5m</button><button data-v="15m">15m</button><button data-v="1h">1h</button><button data-v="4h">4h</button></div></div>
+      <div class="qd-cg"><span class="qd-cl">Mode zona</span><div class="qd-seg" id="qdModeSeg" role="group" aria-label="Mode"><button data-v="hybrid" title="Gambar Supply dan Demand">Hybrid</button><button data-v="follow" title="Hanya satu sisi, mengikuti tekanan / struktur">Follow</button></div></div>
+      <div class="qd-cg qd-cg-ic"><span class="qd-cl">Alat</span><div class="qd-ibs"><button class="btn ghost qd-ib" id="qdAlertBtn" title="Alert zona (suara + notifikasi)">🔔</button><button class="btn ghost qd-ib qd-fbtn" id="qdFocusBtn" title="Mode fokus: tampilkan semua detail pair ini layar penuh (Esc untuk tutup)">⤢ <span>Fokus</span></button><button class="btn ghost qd-ib" id="qdSetBtn" title="Pengaturan">⚙ <span>Pengaturan</span></button></div></div>
+    </div>
+  </header>
+  <div class="qd-banners"><div class="qd-ok">● Feed normal · tidak ada peringatan</div><div class="qd-stale" id="qdStale" hidden></div><div class="qd-stale qd-newsb" id="qdNews" hidden></div></div>
+
+  <section class="qd-drawer card" id="qdSet" hidden>
+    <div class="qd-dg">
+      <div><div class="qd-dh">Data &amp; harga</div>
+        <div class="qd-dr"><span>Candle tampil</span><input id="qdN" class="xin" type="number" min="30" max="400" step="10"></div>
+        <div class="qd-dr"><span>1 lot =</span><span><input id="qdLot" class="xin" type="number" min="0.001" step="any"> unit</span></div>
+        <div class="qd-dr"><span>Offset ke broker</span><select id="qdOfs" class="xin"><option value="off">Off (harga Binance)</option><option value="auto">Auto (EA)</option><option value="man">Manual</option></select></div>
+        <div class="qd-dr"><span>Nilai manual</span><span><input id="qdOfsV" class="xin" type="number" step="0.01"> <select id="qdOfsU" class="xin"><option value="pt">poin</option><option value="usd">USD</option></select></span></div>
+        <div class="qd-dr"><span>Deteksi senyap (dtk) <button type="button" class="qd-help" data-h="stale">?</button></span><input id="qdStaleSec" class="xin" type="number" step="1"></div>
+        <div class="note qd-small" id="qdOfsInfo"></div>
+      </div>
+      <div><div class="qd-dh">Zona Supply / Demand</div>
+        <div class="qd-dr"><span>Strong ≥ (ATR)</span><input id="qdThS" class="xin" type="number" step="0.1"></div>
+        <div class="qd-dr"><span>Medium ≥ (ATR)</span><input id="qdThM" class="xin" type="number" step="0.1"></div>
+        <div class="qd-dr"><span>Candle uji (hold)</span><input id="qdHold" class="xin" type="number" step="1"></div>
+        <div class="qd-dr"><span>Maks zona / sisi</span><input id="qdMaxZ" class="xin" type="number" step="1"></div>
+        <div class="qd-dr"><span>Zona dalam jarak ≤ (ATR)</span><input id="qdNear" class="xin" type="number" step="0.5"></div>
+        <div class="note qd-small">0 = tampilkan semua jarak. Candle uji = berapa candle harga boleh bertahan di dalam zona sebelum dihitung “ditahan”. Close menembus sisi jauh = tembus.</div>
+      </div>
+      <div><div class="qd-dh">Volume &amp; preset <button type="button" class="qd-help" data-h="volume">?</button></div>
+        <div class="qd-dr"><span>Volume tak biasa ≥ (×)</span><input id="qdVolTh" class="xin" type="number" step="0.1"></div>
+        <div class="note qd-small">Candle ditandai ◆ bila volumenya ≥ N× rata-rata 20 candle sebelumnya (≥ 1,5× ambang = ekstrem, bar kuning).</div>
+        <div class="note qd-small"><b>Preset</b> (tombol di header) mengganti sekaligus: TF, jumlah candle, ambang Strong/Medium, hold, maks zona, filter jarak, layer chart, ambang volume, sumber Follow, dan jarak alert. Ubah satu pengaturan manual → preset otomatis tidak lagi menyala.<br>⚡ Scalp: 5m · 100c · 3 zona · ≤6 ATR · hold 4<br>◐ Intraday: 15m · 150c · 4 zona · ≤12 ATR · hold 6<br>◎ Swing: 1h · 200c · 5 zona · semua jarak · hold 8</div>
+      </div>
+      <div><div class="qd-dh">Follow Trend <button type="button" class="qd-help" data-h="follow">?</button></div>
+        <div class="qd-dr"><span>Sumber arah</span><select id="qdSrc" class="xin"><option value="press">Tekanan buyer/seller</option><option value="ema">Struktur: EMA</option><option value="hhll">Struktur: HH/LL</option></select></div>
+        <div class="qd-dr"><span>Periode EMA</span><input id="qdEmaN" class="xin" type="number" step="1"></div>
+        <div class="qd-dr"><span>Swing ± candle</span><input id="qdSwL" class="xin" type="number" step="1"></div>
+        <div class="note qd-small">Dipakai saat mode Follow. BOS = harga menembus swing terakhir.</div>
+      </div>
+      <div><div class="qd-dh">Alert <button type="button" class="qd-help" data-h="alert">?</button></div>
+        <div class="qd-dr"><span>Alert zona aktif</span><input id="qdAlOn" type="checkbox"></div>
+        <div class="qd-dr"><span>Suara</span><input id="qdAlSnd" type="checkbox"></div>
+        <div class="qd-dr"><span>Notifikasi browser</span><input id="qdAlNtf" type="checkbox"></div>
+        <div class="qd-dr"><span>Jarak alert (ATR)</span><input id="qdAlDist" class="xin" type="number" step="0.1"></div>
+        <div class="note qd-small">Alert: harga mendekati / masuk zona Strong (atau skor ≥ 70), zona tembus / ditahan, dan Follow berbalik arah.</div>
+      </div>
+      <div><div class="qd-dh">Rumus kekuatan <button type="button" class="qd-help" data-h="formula">?</button></div>
+        <div class="qd-dr"><span>Bobot impuls</span><span class="qd-rg"><input id="qdWImp" type="range" min="0" max="60" step="1"><b id="qdWImpL"></b></span></div>
+        <div class="qd-dr"><span>Bobot kesegaran</span><span class="qd-rg"><input id="qdWFr" type="range" min="0" max="60" step="1"><b id="qdWFrL"></b></span></div>
+        <div class="qd-dr"><span>Bobot volume</span><span class="qd-rg"><input id="qdWVol" type="range" min="0" max="60" step="1"><b id="qdWVolL"></b></span></div>
+        <div class="qd-dr"><span>Bobot DOM</span><span class="qd-rg"><input id="qdWDom" type="range" min="0" max="60" step="1"><b id="qdWDomL"></b></span></div>
+        <div class="qd-dr"><span>Bobot arus buyer/seller</span><span class="qd-rg"><input id="qdWFlow" type="range" min="0" max="60" step="1"><b id="qdWFlowL"></b></span></div>
+        <div class="qd-dr"><span>Perilaku kesegaran</span><select id="qdFrMode" class="xin"><option value="absorb">Absorpsi (makin diuji makin lemah)</option><option value="accum">Akumulasi (makin ditahan makin kuat)</option></select></div>
+        <div class="qd-dr"><span>Jarak min antar zona (ATR)</span><input id="qdGap" class="xin" type="number" step="0.1"></div>
+      </div>
+    </div>
+    <div class="qd-dfoot"><button class="btn ghost" id="qdSetReset">Reset default</button><button class="btn ghost" id="qdReload">⟳ Muat ulang data</button></div>
+  </section>
+
+  <div class="qd-insight">
+    <div class="qd-ncard S" id="qdNS"></div>
+    <div class="card qd-bias" id="qdBias">
+      <div class="qd-bh"><b>Tekanan pasar <button type="button" class="qd-help" data-h="pressure" aria-label="Bantuan">?</button></b><span id="qdBiasTxt">—</span></div>
+      <div class="qd-split"><div class="b" id="qdSplB">BUYER —</div><div class="s" id="qdSplS">— SELLER</div></div>
+      <canvas id="qdSpark" class="qd-spark" height="30" aria-label="Riwayat buyer % 5 menit"></canvas>
+      <div class="qd-meters">
+        <div class="qd-mt"><span>DOM</span><div class="qd-bar2"><i id="qdM1"></i></div><b id="qdM1v">—</b></div>
+        <div class="qd-mt"><span>Taker 20c</span><div class="qd-bar2"><i id="qdM2"></i></div><b id="qdM2v">—</b></div>
+        <div class="qd-mt"><span>Taker 5m</span><div class="qd-bar2"><i id="qdM3"></i></div><b id="qdM3v">—</b></div>
+      </div>
+      <div class="qd-fol" id="qdFol"></div>
+    </div>
+    <div class="qd-ncard D" id="qdND"></div>
+  </div>
+
+  <section class="card qd-lqcard" id="qdLqCard">
+    <div class="qd-lqt0"><b>🔥 Liquidation Heatmap &amp; Whale</b><span id="qdLqMode" class="qd-lqmode"></span><button type="button" class="btn ghost" id="qdLqTg" aria-expanded="true">Sembunyikan ▴</button></div>
+    <div class="qd-lqbody" id="qdLq">
+      <div class="qd-lqh">
+        <div class="qd-seg" id="qdLqWin" role="group" aria-label="Jendela waktu"><button type="button" data-v="12h">12J</button><button type="button" data-v="24h">24J</button><button type="button" data-v="3d">3H</button><button type="button" data-v="7d">7H</button></div>
+        <label>Rentang <select id="qdLqRng" class="xin"><option value="5">±5%</option><option value="10">±10%</option><option value="15">±15%</option></select></label>
+        <label>Kontras <input id="qdLqCon" type="range" min="10" max="95"></label>
+        <label>Basis whale <select id="qdLqBasis" class="xin"><option value="win">Arus jendela</option><option value="run">Posisi berjalan (~20 hari)</option></select></label>
+        <label class="qd-ck"><input type="checkbox" id="qdLqWh"> Garis whale di chart</label>
+        <button type="button" class="btn ghost" id="qdLqRef" style="padding:4px 10px;font-size:10.5px">Muat ulang</button>
+      </div>
+      <div class="qd-lqline"><span id="qdLqSt"></span><span id="qdLqHv"></span></div>
+      <div class="qd-sub qd-fonly" id="qdLqScale"></div>
+      <div class="qd-lqbox" id="qdLqBox"><canvas id="qdLqCv"></canvas></div>
+      <div id="qdLqSum"></div>
+      <div class="note qd-note2 qd-fonly">Estimasi: Binance tidak menyediakan data likuidasi atau entry akun whale secara publik, jadi dihitung dari open interest, harga, dan rasio posisi top trader. Mengikuti <b>Mode zona</b> di atas: Hybrid menampilkan whale long &amp; short, Follow hanya posisi searah tren (sesuai Sumber arah: EMA / HH-LL / tekanan buyer-seller). Peta menunjukkan di mana ukuran posisi berada, bukan ke mana harga akan pergi.</div>
+    </div>
+  </section>
+  <div class="qd-main">
+    <div class="card qd-chartcard">
+      <div class="qd-sbar" id="qdSBar">
+      <span class="qd-sbl"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="10" cy="10" r="6.2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15 15l5.5 5.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Cari setup</span>
+      <button type="button" class="qd-sbtn buy" id="qdSrBuy" title="Cari setup BUY (A+, medium, high risk)">BUY ▲ <i>0</i></button>
+      <button type="button" class="qd-sbtn sell" id="qdSrSell" title="Cari setup SELL (A+, medium, high risk)">SELL ▼ <i>0</i></button>
+      <button type="button" class="qd-sbtn pin" id="qdSrPin" hidden title="Hapus gambar hasil pencarian dari chart">✕ Lepas gambar</button>
+      <span class="qd-scalp" id="qdScalp" title="Membuka TF 1 menit untuk mencari setup scalping. Mematikan akan mengembalikan TF sebelumnya."><label class="qd-swt"><input type="checkbox" id="qdScalpCk"><i></i></label><b>⚡ Scalping agresif</b><small>TF 1m</small></span>
+    </div>
+    <div class="qd-sres" id="qdSRes" hidden></div>
+    <div class="qd-chartbox" id="qdBox">
+        <canvas id="qdCv" aria-label="Chart candlestick dengan zona Supply dan Demand"></canvas>
+        <button class="qd-livebtn" id="qdLiveBtn" hidden>⟳ ke live</button>
+        <div class="qd-ov" id="qdOv" hidden></div>
+      </div>
+      <div class="qd-nav" id="qdNav"><button type="button" data-n="left" title="Lihat candle lebih lama">◀ Geser</button><button type="button" data-n="live" title="Kembali ke candle terbaru">⌖ Live</button><button type="button" data-n="right">Geser ▶</button><button type="button" data-n="zin" title="Perbesar">＋</button><button type="button" data-n="zout" title="Perkecil">－</button></div>
+      <details class="qd-layerbar" id="qdLayBar" open>
+        <summary><span>Layer chart</span><b id="qdLayCnt">—</b></summary>
+        <div class="qd-layers" id="qdLayers"></div>
+      </details>
+      <div class="qd-legend"><button type="button" class="qd-help" data-h="chart" aria-label="Cara membaca chart">?</button><span style="color:#ff4b6e">■ Strong Supply</span><span style="color:#2df5a3">■ Strong Demand</span><span style="color:#ffd25e">■ Medium</span><span style="color:#c9b8ff">┅ HTF</span><span style="color:#ffd25e">┄ 50% zona</span><span style="color:#35e0ff">┄ EQ</span><span style="color:#ffc94a">┄ harga live</span><span style="color:#ffc94a">◆ volume tak biasa</span><span class="qd-hint">Geser = pan · roda mouse = zoom · klik zona = detail · klik dua kali = reset</span></div>
+    </div>
+
+    <section class="card qd-below">
+      <div class="qd-tabs" id="qdTabs" role="tablist"><button data-t="zona" class="on">Zona</button><button data-t="arus">Arus</button><button data-t="ana">Analisis</button><button data-t="sesi">Sesi</button><button data-t="log">Log</button></div>
+      <div class="qd-pane" id="qdPane"></div>
+      <div class="qd-pane" id="qdAna" hidden>
+        <div class="qd-as"><div class="qd-ash"><b>1 · Liquidity sweep &amp; EQH/EQL <button type="button" class="qd-help" data-h="fxliq">?</button></b><label class="qd-swt"><input type="checkbox" id="qd_fxLiq"><i></i></label></div><div class="qd-asc"><label>Toleransi EQ (× ATR) <input id="qdEqTol" class="xin" type="number" step="0.05"></label></div><div class="qd-asb" id="qaLiq"></div></div>
+        <div class="qd-as"><div class="qd-ash"><b>2 · Rencana trade dari zona <button type="button" class="qd-help" data-h="fxplan">?</button></b><label class="qd-swt"><input type="checkbox" id="qd_fxPlan"><i></i></label></div><div class="qd-asc"><label>Risiko % <input id="qdPlRisk" class="xin" type="number" step="0.1"></label><label>Entry <select id="qdPlEntry" class="xin"><option value="mid">Tengah 50%</option><option value="prox">Tepi dekat</option></select></label><label>Buffer SL (ATR) <input id="qdPlBuf" class="xin" type="number" step="0.05"></label><label>Min RR <input id="qdPlRR" class="xin" type="number" step="0.1"></label><label>Balance manual <input id="qdPlBal" class="xin" type="text" placeholder="auto (EA)"></label></div><div class="qd-asb" id="qaPlan"></div></div>
+        <div class="qd-as"><div class="qd-ash"><b>3 · CVD &amp; absorpsi <button type="button" class="qd-help" data-h="fxcvd">?</button></b><label class="qd-swt"><input type="checkbox" id="qd_fxCvd"><i></i></label></div><div class="qd-asc"><label>ABS bila volume ≥ (×) <input id="qdAbsVol" class="xin" type="number" step="0.1"></label></div><div class="qd-asb" id="qaCvd"></div></div>
+        <div class="qd-as"><div class="qd-ash"><b>4 · Premium/Discount &amp; OTE <button type="button" class="qd-help" data-h="fxpd">?</button></b><label class="qd-swt"><input type="checkbox" id="qd_fxPd"><i></i></label></div><div class="qd-asc"><label>Range (candle) <input id="qdPdN" class="xin" type="number" step="10"></label><label class="qd-ck"><input type="checkbox" id="qdPdF"> Saring zona kontra PD</label></div><div class="qd-asb" id="qaPd"></div></div>
+        <div class="qd-as"><div class="qd-ash"><b>5 · Heatmap DOM historis <button type="button" class="qd-help" data-h="fxheat">?</button></b><label class="qd-swt"><input type="checkbox" id="qd_fxHeat"><i></i></label></div><div class="qd-asc"><button type="button" class="btn ghost" id="qdHeatClr" style="padding:4px 10px">Hapus rekaman</button></div><div class="qd-asb" id="qaHeat"></div></div>
+        <div class="qd-as"><div class="qd-ash"><b>6 · Peredam berita <button type="button" class="qd-help" data-h="fxnews">?</button></b><label class="qd-swt"><input type="checkbox" id="qd_fxNews"><i></i></label></div><div class="qd-asc"><label>Sebelum (mnt) <input id="qdNwPre" class="xin" type="number" step="5"></label><label>Sesudah (mnt) <input id="qdNwPost" class="xin" type="number" step="5"></label><label>Impact <select id="qdNwImp" class="xin"><option value="3">High</option><option value="2">Medium+</option></select></label><label>Mata uang <input id="qdNwCcy" class="xin" type="text" style="width:84px"></label><label class="qd-ck"><input type="checkbox" id="qdNwDamp"> Redam peluang tahan ×0,8</label></div><div class="qd-asb" id="qaNews"></div></div>
+        <div class="note qd-small">Klik judul kartu (▸) untuk membuka pengaturan &amp; detailnya; default tertutup. Saklar juga ada sebagai chip di atas chart (Liq, Plan, CVD, PD, Heat, News). Semua analisis adalah alat bantu, bukan sinyal.</div>
+      
+      </div>
+      <div class="qd-pane" id="qdArus" hidden>
+        <div class="qd-arus-grid">
+          <div class="qd-arus-l">
+        <div class="qd-pm"><b class="qd-sub" style="text-transform:uppercase;letter-spacing:.12em">Arus transaksi live <button type="button" class="qd-help" data-h="arus" aria-label="Bantuan">?</button></b><span class="qd-sub" id="qaRate">—</span></div>
+        <div class="qd-cnt"><span style="color:var(--green)" id="qaB">BUYER 0×</span><span style="color:var(--red)" id="qaS">SELLER 0×</span></div>
+        <div class="qd-wavebox"><canvas id="qdWave"></canvas><div class="qd-wl t" id="qaWT">▲ BUYER 50%</div><div class="qd-wl b" id="qaWB">▼ SELLER 50%</div><div class="qd-wl r" id="qaWN">menunggu tick</div></div>
+        <div class="qd-k4"><div><span>Beli 60 dtk</span><b id="qaK1" style="color:var(--green)">—</b></div><div><span>Jual 60 dtk</span><b id="qaK2" style="color:var(--red)">—</b></div><div><span>Delta candle</span><b id="qaK3">—</b></div><div><span>Tick terakhir</span><b id="qaK4">—</b></div></div>
+        
+          </div>
+          <div class="qd-arus-r">
+<div class="qd-pm" style="margin-top:12px"><b class="qd-sub" style="text-transform:uppercase;letter-spacing:.12em">Tape transaksi nyata</b><select id="qdTapeMin" class="qd-sel" title="Tampilkan hanya transaksi ≥ ukuran ini"><option value="0">Semua ukuran</option><option value="0.01">≥ 0,01 lot</option><option value="0.05">≥ 0,05 lot</option><option value="0.1">≥ 0,1 lot</option><option value="0.5">≥ 0,5 lot</option></select></div>
+        <div id="qaTape" class="qd-tape"></div>
+        <div class="note qd-small">Data nyata dari transaksi Binance (bukan simulasi). Baris searah dalam 0,6 dtk digabung. Ukuran = jumlah ÷ “1 lot = … unit”.</div>
+      
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="card qd-side qd-domside" id="qdDomx">
+      <div class="qd-dsh"><div class="qd-dst">DOM<small>Candle realtime &amp; order book</small></div><button type="button" class="qd-help" data-h="candle" aria-label="Bantuan">?</button></div>
+      <div class="qd-dctl">
+        <label class="qd-fld"><span>Candle acuan</span><select id="qdCrCount" class="qd-sel" title="Jumlah candle acuan"><option value="3">3 candle</option><option value="5">5 candle</option></select></label>
+        <label class="qd-fld"><span>Sumber data</span><select id="qdCrSrc" class="qd-sel" title="Sumber data candle"><option value="auto">Otomatis: EA → Binance</option><option value="ea">Hanya EA</option><option value="bn">Hanya Binance</option></select></label>
+        <label class="qd-fld"><span>Update panel</span><select id="qdCrInt" class="qd-sel" title="Seberapa sering data panel diperbarui"><option value="live">Live (Firestore realtime)</option><option value="5">Tiap 5 detik</option><option value="15">Tiap 15 detik</option><option value="30">Tiap 30 detik</option><option value="60">Tiap 60 detik</option><option value="90">Tiap 90 detik</option><option value="120">Tiap 120 detik</option></select></label>
+        <div class="qd-fld"><span>Manual</span><button type="button" class="btn ghost qd-ib" id="qdCrRef">↻ Refresh sekarang</button></div>
+        <div class="qd-fld qd-fld-wide"><button type="button" class="btn ghost qd-ib" id="qdTestBtn">Tes koneksi</button></div>
+        <label class="qd-fld qd-fld-sw"><span>Notif breakout</span><input type="checkbox" id="qdBrkAlert"></label>
+      </div>
+      <div class="qd-test" id="qdTestOut" hidden></div>
+      <div class="qd-crg" id="qdCrg">
+        <div class="qd-crc" id="qdCrC15" data-tf="15m" role="button" tabindex="0" aria-expanded="false" title="Ketuk untuk penjelasan"><div class="qd-crt"><b>M15</b><span class="qd-chip" id="qdCr15s">—</span><i class="qd-car" aria-hidden="true">▾</i></div><canvas id="qdCr15"></canvas><div id="qdCr15d" class="qd-crd"></div><div id="qdCr15x" class="qd-crdet"></div></div>
+        <div class="qd-crc" id="qdCrC30" data-tf="30m" role="button" tabindex="0" aria-expanded="false" title="Ketuk untuk penjelasan"><div class="qd-crt"><b>M30</b><span class="qd-chip" id="qdCr30s">—</span><i class="qd-car" aria-hidden="true">▾</i></div><canvas id="qdCr30"></canvas><div id="qdCr30d" class="qd-crd"></div><div id="qdCr30x" class="qd-crdet"></div></div>
+        <div class="qd-crc" id="qdCrC60" data-tf="1h" role="button" tabindex="0" aria-expanded="false" title="Ketuk untuk penjelasan"><div class="qd-crt"><b>H1</b><span class="qd-chip" id="qdCr60s">—</span><i class="qd-car" aria-hidden="true">▾</i></div><canvas id="qdCr60"></canvas><div id="qdCr60d" class="qd-crd"></div><div id="qdCr60x" class="qd-crdet"></div></div>
+        <div class="qd-crc" id="qdCrC240" data-tf="4h" role="button" tabindex="0" aria-expanded="false" title="Ketuk untuk penjelasan"><div class="qd-crt"><b>H4</b><span class="qd-chip" id="qdCr240s">—</span><i class="qd-car" aria-hidden="true">▾</i></div><canvas id="qdCr240"></canvas><div id="qdCr240d" class="qd-crd"></div><div id="qdCr240x" class="qd-crdet"></div></div>
+        <div class="qd-crc qd-crguide" id="qdCrGuide">
+          <div class="qd-crt"><b>Cara membaca</b><span class="qd-sub">ketuk panel TF untuk penjelasan lengkap</span></div>
+          <div class="qd-glg">
+            <div class="qd-gl"><i class="u">▲</i><span><b>BREAKOUT naik</b> — harga live menutup di <u>atas</u> high 2 candle sebelumnya.</span></div>
+            <div class="qd-gl"><i class="d">▼</i><span><b>BREAKOUT turun</b> — di <u>bawah</u> low 2 candle sebelumnya.</span></div>
+            <div class="qd-gl"><i class="f">✕</i><span><b>FAKEOUT</b> — wick menembus tapi harga kembali ke dalam range (sapuan likuiditas).</span></div>
+            <div class="qd-gl"><i class="n">▭</i><span><b>DI DALAM RANGE</b> — belum ada breakout.</span></div>
+          </div>
+          <div class="qd-sub" style="margin-top:6px">Garis oranye = <b>H</b> (high acuan), biru = <b>L</b> (low acuan). Candle terakhir berdenyut = candle berjalan. Breakout baru <u>valid</u> bila candle <b>ditutup</b> di luar range.</div>
+        </div>
+      </div>
+      <div class="note qd-small qd-crn" id="qdCrNote"></div>
+      <div class="qd-lad"><div class="qd-ladh"><b>Order book (DOM)</b></div><div id="qdDomList"></div></div>
+    </aside>
+  </div>
+
+  <section class="card qd-fsig" id="qdFsig" hidden><div class="qd-fh">⚡ Sinyal &amp; rencana — detail lengkap</div><div class="qd-fsb"></div></section>
+  <section class="qd-fgrid" id="qdFgrid" hidden>
+    <div class="card qd-fc"><div class="qd-fh">Zona Supply / Demand</div><div id="qdFz" class="qd-fpane"></div></div>
+    <div class="card qd-fc"><div class="qd-fh">Arus &amp; order flow</div><div id="qdFa" class="qd-fpane"></div></div>
+    <div class="card qd-fc"><div class="qd-fh">Analisis lanjutan</div><div id="qdFn" class="qd-fpane"></div></div>
+    <div class="card qd-fc"><div class="qd-fh">Sesi trading</div><div id="qdFs" class="qd-fpane"></div></div>
+    <div class="card qd-fc"><div class="qd-fh">Log &amp; alert</div><div id="qdFl" class="qd-fpane"></div></div>
+  </section>
+</template>
+
+    <section id="view-intel" class="view">
+      <div class="hero" data-scene="intel"><div class="hero-info"><b>COMMAND INTELLIGENCE</b><span>Integritas data → survival akun → konfluensi setup → performa → replay trade. Semua berbasis data yang tersedia di dashboard; tidak membuat sinyal atau harga fiktif.</span><em id="intelStamp">Menunggu snapshot…</em></div><div class="hero-scene"></div></div>
+      <div class="cro-jump"><button class="btn ghost" data-cro="jump" type="button">💼 Trading Cost &amp; ROI Tracker ↓</button></div>
+      <div class="section-head"><div><h2>01 · Data Integrity Guardian</h2><p>Memeriksa status koneksi dan kelengkapan data yang diterima.</p></div><button class="btn ghost" id="intelDiagBtn">🩺 Diagnosa</button></div>
+      <div id="intelIntegrity" class="intel-grid"></div>
+      <div class="section-head"><div><h2>02 · Prop Firm Survival</h2><p>Ruang aman akun berdasarkan batas yang dikirim EA. Ini monitor, bukan jaminan pemblokiran order.</p></div><span class="tag neutral">LIVE DATA</span></div>
+      <div id="intelSurvival" class="intel-grid"></div>
+      <div class="section-head"><div><h2>04 · Market Alignment Scanner</h2><p>Konfluensi multi-timeframe dan sinyal yang tersedia. TF tanpa data ditandai belum tersedia, bukan dianggap netral.</p></div></div>
+      <div id="intelAlignment" class="card panel" style="padding:12px"></div>
+      <div class="section-head"><div><h2>05 · Performance Intelligence</h2><p>Ringkasan hasil historis berdasarkan trade yang tersimpan.</p></div></div>
+      <div id="intelPerformance" class="intel-grid"></div>
+      <div class="section-head"><div><h2>07 · Market Replay / Trade Review</h2><p>Pilih trade tersimpan untuk meninjau data transaksi. Ini review histori, bukan replay candle tick-by-tick.</p></div></div>
+      <div class="card panel" style="padding:14px">
+        <div class="toolbar" style="margin-bottom:12px"><label class="note" for="intelReplaySelect">Pilih trade</label><select id="intelReplaySelect" class="search" style="max-width:460px;min-width:220px"></select><button class="btn ghost" id="intelReplayRefresh">↻ Muat ulang</button></div>
+        <div id="intelReplayDetail"></div>
+        <div id="marketReplayShare" class="mr-share"></div>
+      </div>
+
+      <div class="section-head" id="costRoiTracker"><div><h2>08 · Trading Cost &amp; ROI Tracker</h2><p>Modal prop firm, profit, loss, net P/L, dan total withdrawal. Isi profit/loss per akun di tabel dan catat setiap penarikan untuk menghitung ROI &amp; ROE. Data tersimpan lokal di browser ini.</p></div>
+        <div class="cro-tools" id="croTools">
+          <button class="btn primary" data-cro="toggle-acc" type="button">➕ Akun</button>
+          <button class="btn" data-cro="toggle-wd" type="button">💸 Withdrawal</button>
+          <button class="btn ghost" data-cro="sync" type="button" title="Sinkron ke Firestore">☁ Sync</button>
+          <span class="intel-status" id="croSync">Lokal</span>
+          <button class="btn primary" data-cro="share-png" type="button" title="Buat kartu ROI dalam format PNG untuk dibagikan">▧ Share PNG</button>
+          <button class="btn ghost" data-cro="csv" type="button">⬇ CSV</button>
+          <button class="btn ghost" data-cro="backup" type="button">⬇ Backup</button>
+          <button class="btn ghost" data-cro="import" type="button">⬆ Import</button>
+          <button class="btn ghost" data-cro="reset" type="button">↺ Reset</button>
+          <label class="cro-fx">USD→IDR <input id="croFx" type="number" min="0" step="1" inputmode="numeric" aria-label="Kurs manual USD ke IDR"></label>
+        </div>
+      </div>
+      <input type="file" id="croImport" accept="application/json,.json" hidden>
+      <div id="croLock" class="card panel cro-lock" hidden>
+        <h3 style="margin:0;font:700 14px var(--fh);letter-spacing:.1em">🔒 TRACKER PRIBADI</h3>
+        <p>Data modal, profit, dan withdrawal hanya ditampilkan di mode pemilik. Masukkan kunci pemilik di tab Partner, lalu kembali ke Command Intel.</p>
+        <button class="btn primary" data-cro="goto-partner" type="button">Buka tab Partner</button>
+      </div>
+      <div id="croBody" class="cro-wrap" hidden>
+        <div id="croFormAcc" class="card panel cro-panel" hidden>
+          <div class="cro-ph"><h3>Tambah Akun / Challenge</h3><span>Biaya diisi total untuk semua unit (mis. 6 unit × $5 = 30).</span></div>
+          <div class="cro-form">
+            <div class="cro-field"><label for="croFFirm">Prop firm</label><input class="cro-in" id="croFFirm" list="croFirmList" autocomplete="off" placeholder="Pilih atau ketik prop firm"><datalist id="croFirmList"></datalist></div>
+            <div class="cro-field"><label for="croFPlan">Paket</label><input class="cro-in" id="croFPlan"></div>
+            <div class="cro-field"><label for="croFSize">Ukuran akun (USD)</label><input class="cro-in num" id="croFSize" type="number" min="0" step="any"></div>
+            <div class="cro-field"><label for="croFQty">Jumlah unit</label><input class="cro-in num" id="croFQty" type="number" min="1" step="1" value="1"></div>
+            <div class="cro-field"><label for="croFCost">Biaya total (USD)</label><input class="cro-in num" id="croFCost" type="number" min="0" step="any"></div>
+            <div class="cro-field"><label for="croFStatus">Status</label><select class="cro-in sel" id="croFStatus"></select></div>
+            <div class="cro-field"><label for="croFDate">Tanggal</label><input class="cro-in" id="croFDate" type="date"></div>
+            <div class="cro-field wide"><label for="croFNote">Catatan</label><input class="cro-in" id="croFNote"></div>
+            <div class="cro-field"><button class="btn primary" data-cro="save-acc" type="button" style="width:100%">Simpan akun</button></div>
+          </div>
+        </div>
+        <div id="croFormWd" class="card panel cro-panel" hidden>
+          <div class="cro-ph"><h3>Catat Withdrawal</h3><span>Setiap penarikan/payout yang sudah diterima.</span></div>
+          <div class="cro-form">
+            <div class="cro-field"><label for="croWDate">Tanggal</label><input class="cro-in" id="croWDate" type="date"></div>
+            <div class="cro-field"><label for="croWFirm">Prop firm</label><input class="cro-in" id="croWFirm" list="croFirmList" autocomplete="off"></div>
+            <div class="cro-field"><label for="croWAmt">Jumlah (USD)</label><input class="cro-in num" id="croWAmt" type="number" min="0" step="any"></div>
+            <div class="cro-field"><label for="croWNote">Catatan</label><input class="cro-in" id="croWNote"></div>
+            <div class="cro-field"><button class="btn primary" data-cro="save-wd" type="button" style="width:100%">Simpan withdrawal</button></div>
+          </div>
+        </div>
+        <div id="croKpis" class="cro-kpis"></div>
+        <div class="cro-grid">
+          <div class="card panel cro-panel"><div class="cro-ph"><h3>Capital Flow</h3><span>Modal → profit → loss → withdrawal → net cash</span></div><div id="croFlow"></div></div>
+          <div class="card panel cro-panel"><div class="cro-ph"><h3>Insight Otomatis</h3><span>Dihitung dari data di tabel</span></div><div id="croInsights" class="cro-ins"></div></div>
+        </div>
+        <div class="cro-grid">
+          <div class="card panel cro-panel"><div class="cro-ph"><h3>Alokasi Modal Trading</h3><span>Total biaya challenge</span></div><div id="croDonut"></div></div>
+          <div class="card panel cro-panel"><div class="cro-ph"><h3>Efisiensi Biaya</h3><span>Biaya per $1.000 funding · garis putih = rata-rata</span></div><div id="croPerK"></div></div>
+        </div>
+        <div class="cro-grid">
+          <div class="card panel cro-panel"><div class="cro-ph"><h3>Akumulasi Modal</h3><span>Kumulatif biaya berdasarkan tanggal catatan</span></div><div id="croTimeline"></div></div>
+          <div class="card panel cro-panel"><div class="cro-ph"><h3>Status Akun</h3><span>Sebaran unit &amp; modal per status</span></div><div id="croStatus"></div></div>
+        </div>
+        <div class="cro-grid">
+          <div class="card panel cro-panel"><div class="cro-ph"><h3>Payback vs Break-even</h3><span>Withdrawal kumulatif terhadap total modal</span></div><div id="croPayback"></div></div>
+          <div class="card panel cro-panel"><div class="cro-ph"><h3>Log Withdrawal</h3><span id="croWdSum"></span></div><div id="croWdLog"></div></div>
+        </div>
+        <div class="card panel cro-panel"><div class="cro-ph"><h3>Performa per Prop Firm</h3><span>ROI = (withdrawal − modal) ÷ modal · ROE = net P/L ÷ total funding</span></div><div class="table-scroll" style="max-height:none"><div id="croFirmTable"></div></div></div>
+        <div class="card panel cro-panel">
+          <div class="cro-ph"><h3>Ledger Akun</h3><input class="cro-in cro-search" id="croSearch" placeholder="Cari firm / paket / ID…" style="border-color:var(--line2)"></div>
+          <div id="croLedger"></div>
+          <p class="cro-note">Kolom Profit, Loss, Modal, Status, dan Tanggal bisa diedit langsung (tersimpan saat selesai mengetik). Profit/Loss adalah hasil trading akun; withdrawal dicatat terpisah di Log Withdrawal.</p>
+        </div>
+      </div>
+    </section>
+</main>
+
+  <section id="view-partner" class="view">
+    <div class="card panel">
+      <div class="pt-head"><div><h2>Partner &amp; Promo</h2><p>Broker dan prop firm pilihan. Klik tombol untuk langsung membuka link afiliasi/IB.</p></div><div class="pt-owner" id="ptOwnerBar" hidden>
+        <div id="ptLogin"><input id="ptKey" type="password" autocomplete="off" placeholder="Kunci pemilik" aria-label="Kunci pemilik"><button class="btn" id="ptLoginBtn" type="button">Masuk</button></div>
+        <div id="ptOwnerBtns" hidden><button class="btn" id="ptEditBtn" type="button">Atur Partner</button><button class="btn primary" id="ptPublish" type="button">Publikasikan</button><button class="btn ghost" id="ptLogout" type="button">Keluar</button></div>
+      </div></div>
+      <div id="ptStatus" class="pt-status" hidden></div>
+      <div class="pt-disc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span id="ptNote"></span></div>
+      <div id="ptTools" hidden>
+        <label style="display:grid;gap:5px;font-size:11px;color:var(--muted)">Catatan / disclosure (tampil di atas daftar)<textarea id="ptNoteEdit" maxlength="400"></textarea></label>
+        <div class="pt-toolrow"><button class="btn" id="ptExport" type="button">Ekspor JSON</button><button class="btn" id="ptImport" type="button">Impor JSON</button></div>
+        <div id="ptIOWrap" hidden><textarea id="ptIO" spellcheck="false"></textarea><div class="pt-toolrow" style="margin-top:8px"><button class="btn primary" id="ptIOApply" type="button">Terapkan</button><button class="btn ghost" id="ptIOClose" type="button">Tutup</button></div></div>
+      </div>
+      <div id="ptBody"></div>
+    </div>
+  </section>
+
+  <section id="view-wallet" class="view">
+      <div class="hero" data-scene="wallet"><div class="hero-info"><b>Treasure Vault</b><span>Tumpukan saldo tiap wallet payout, dihitung langsung dari blockchain.</span><em id="hn-wallet"></em></div><div class="hero-scene"></div></div>
+    <div class="section-head">
+      <div><h2>Payout Wallet — Live Tracking</h2><p>Saldo &amp; histori payout dari wallet crypto Golden Break, diambil langsung dari blockchain secara realtime</p></div>
+      <div style="display:flex;gap:8px">
+        <button class="btn ghost" id="walletRefreshBtn">↻ Refresh</button>
+        <button class="btn primary admin-only" id="walletSettingsBtn">⚙ Kelola Wallet</button>
+      </div>
+    </div>
+    <div class="kpis" id="walletKpis" style="grid-template-columns:repeat(4,minmax(160px,1fr))"></div>
+
+    <div class="section-head"><div><h2>Wallet Terhubung</h2><p>Update terakhir: <span id="walletLastUpdate">—</span></p></div></div>
+    <div id="walletsListWrap" style="display:grid;gap:10px"></div>
+
+    <div class="card panel" style="margin-top:18px">
+      <div class="panel-title"><h3>Kumulatif Payout Diterima</h3><span>Berdasarkan transaksi masuk on-chain, terurut waktu</span></div>
+      <div class="chart" id="payoutChart"></div>
+    </div>
+
+    <div class="section-head"><div><h2>Riwayat Transaksi Masuk</h2><p>Digabung dari semua wallet, terbaru dahulu</p></div></div>
+    <div class="card table-card"><div class="table-scroll"><table id="walletTxTable"></table></div></div>
+
+    <p style="color:var(--faint);font-size:9.5px;margin-top:12px;line-height:1.6">Data diambil langsung dari explorer/node publik (Blockstream, TronGrid, Etherscan, BSC RPC) di sisi browser member. Hanya alamat wallet publik yang digunakan — tidak ada private key yang pernah disimpan atau dikirim ke mana pun. Khusus wallet BEP20 (BNB Chain), riwayat transaksi masuk hanya mencakup beberapa jam terakhir karena memakai node RPC gratis; saldo live tetap akurat.</p>
+  </section>
+
+      <footer class="footer">Golden Break Terminal · Firebase-powered account monitoring · EA: FaridFX_FiboManager_EA.mq5 v4.14 · Harga XAU/USD: feed publik (bukan harga broker) · Not financial advice</footer>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-overlay" id="dayModalOverlay">
+  <div class="modal">
+    <div class="modal-head"><h3 id="dayModalTitle">—</h3><button class="x-close" id="dayModalClose">✕</button></div>
+    <div class="modal-body" id="dayModalBody"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="limitsModalOverlay">
+  <div class="modal">
+    <div class="modal-head"><h3>Parameter Akun (dari EA)</h3><button class="x-close" id="limitsModalClose">✕</button></div>
+    <div class="modal-body">
+      <form id="limitsForm" class="info-list" style="grid-template-columns:1fr">
+        <div class="info"><small>Account label</small><input id="cfgLabel" readonly class="search" style="margin-top:6px;width:100%"></div>
+        <div class="info"><small>Starting balance (baseline overall loss limit)</small><input id="cfgStartBal" readonly type="number" step="0.01" class="search" style="margin-top:6px;width:100%"></div>
+        <div class="info"><small>Daily loss limit (%)</small><input id="cfgDaily" readonly type="number" step="0.1" class="search" style="margin-top:6px;width:100%"></div>
+        <div class="info"><small>Overall loss limit (%)</small><input id="cfgOverall" readonly type="number" step="0.1" class="search" style="margin-top:6px;width:100%"></div>
+        <div class="info"><small>Target risk per position (%)</small><input id="cfgRiskPos" readonly type="number" step="0.1" class="search" style="margin-top:6px;width:100%"></div>
+        <button class="btn primary" type="submit" style="margin-top:6px">Tutup</button>
+      </form>
+      <p style="color:var(--faint);font-size:9.5px;margin-top:10px;line-height:1.6">Nilai ini dikirim langsung oleh EA dan hanya bisa diubah lewat input EA di MT5 (<code>InpInitialBalance</code>, <code>InpDailyLossLimitPct</code>, <code>InpOverallLossLimitPct</code>, <code>InpRiskPerPositionPct</code>, <code>InpAccountLabel</code>).</p>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="walletModalOverlay">
+  <div class="modal">
+    <div class="modal-head"><h3>Kelola Payout Wallet (Admin)</h3><button class="x-close" id="walletModalClose">✕</button></div>
+    <div class="modal-body">
+      <form id="walletAddForm" class="info-list" style="grid-template-columns:1fr">
+        <div class="info"><small>Label (mis. USDT Payout Utama)</small><input id="wLabel" required class="search" style="margin-top:6px;width:100%"></div>
+        <div class="info"><small>Network</small>
+          <select id="wNetwork" class="select" style="margin-top:6px;width:100%">
+            <option value="usdt-trc20">USDT — TRON (TRC20)</option>
+            <option value="usdt-erc20">USDT — Ethereum (ERC20)</option>
+            <option value="usdt-bep20">USDT — BNB Chain (BEP20)</option>
+            <option value="btc">BTC — Bitcoin (native)</option>
+          </select>
+        </div>
+        <div class="info"><small>Alamat wallet (publik)</small><input id="wAddress" required class="search" style="margin-top:6px;width:100%"></div>
+        <div class="info"><small>API Key Etherscan (khusus ERC20 — dari etherscan.io. Kosongkan utk BTC/TRON/BEP20, sekarang gratis tanpa key)</small><input id="wApiKey" class="search" style="margin-top:6px;width:100%" placeholder="Kosongkan utk BTC/TRON/BEP20"></div>
+        <button class="btn primary" type="submit" style="margin-top:6px">+ Tambah Wallet</button>
+      </form>
+      <div id="walletAdminList" style="margin-top:14px"></div>
+      <p style="color:var(--faint);font-size:9.5px;margin-top:10px;line-height:1.6">Konfigurasi ini tersimpan di Firestore dan berlaku utk semua pengunjung dashboard. Perubahan wallet meminta PIN dashboard (<code>DASHBOARD_PIN</code> di Vercel). Buka panel ini lewat link dgn <code>?admin=1</code>.</p>
+    </div>
+  </div>
+</div>
+
+
+<div class="modal-overlay" id="diagModalOverlay">
+  <div class="modal">
+    <div class="modal-head"><h3>🩺 Diagnosa Data</h3><button class="x-close" id="diagModalClose">✕</button></div>
+    <div class="modal-body" id="diagBody"></div>
+  </div>
+</div>
+
+<!-- ======================= FIREBASE SDK ======================= -->
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="js/03-icons.js"></script>
+<script src="js/04-partner-promo.js"></script>
+<script src="js/05-economic-calendar.js"></script>
+<script src="js/06-theme-switcher.js"></script>
+<script src="js/07-app-core.js"></script>
+<script src="js/08-hud-overview.js"></script>
+<script src="js/09-arena-effects.js"></script>
+
+<script src="js/10-ai-context.js" id="faridfx-ai-context"></script>
+<script src="js/11-terminal-integration.js" id="faridfx-terminal-integration"></script>
+
+<script src="js/12-analytics-journal.js"></script>
+
+
+<script src="js/13-intel.js"></script>
+
+<script src="js/14-cost-roi-tracker.js"></script>
+
+
+<script src="js/15-proof-affiliate.js" id="gbc-proof-affiliate-v3"></script>
+
+
+<script src="js/16-trade-studio.js" id="gbc-trade-studio-v2"></script>
+
+<script src="js/17-backtest-lab.js"></script>
+
+
+<script src="js/18-quantum-dom-dual.js"></script>
+<script src="js/19-quantum-dom-montecarlo.js" id="qmc-js"></script>
+
+
+<script src="js/20-trade-recap-png.js" id="trade-recap-png-js"></script>
+   
+   
+<script src="js/21-backtest-dock.js" id="bt-dock-js"></script>
+<script src="js/22-backtest-dock-controls.js" id="bt-dock-js2"></script>
+<script src="js/23-backtest-header.js" id="bt-header-js"></script>
+
+
+
+
+
+
+
+
+<link rel="stylesheet" href="css/20-payout-wallet.css" id="gbc-payout-wallet-css">
+
+<script src="js/24-payout-wallet.js" id="gbc-payout-wallet-js"></script>
+
+<script src="js/trading-tools.js" data-view="backtest"></script>
+</body>
+</html>
