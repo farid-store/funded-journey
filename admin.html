@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#080b10">
+<title>Golden Break Capital | Admin Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/22-admin.css">
+</head>
+<body class="gbc-admin">
+<div class="ad-login" id="adminLogin">
+  <form class="ad-login-card" id="adminLoginForm">
+    <div class="ad-brand">GOLDEN BREAK CAPITAL <span>ADMIN CONTROL CENTER</span></div>
+    <h1>Owner sign in.</h1><p>Masuk menggunakan Owner Key yang diverifikasi oleh server. Kunci tidak disimpan dalam Local Storage.</p>
+    <label>OWNER KEY<input id="ownerKey" type="password" autocomplete="current-password" required></label>
+    <button class="ad-btn" id="adminLoginBtn" type="submit" style="width:100%">AUTHENTICATE</button>
+    <div class="ad-login-status" id="adminLoginStatus"></div>
+  </form>
+</div>
+<div class="ad-shell" id="adminShell" hidden>
+  <aside class="ad-sidebar">
+    <div class="ad-brand">GOLDEN BREAK CAPITAL <span>ADMIN CONTROL CENTER</span></div>
+    <nav class="ad-nav" id="adminNav">
+      <button class="active" data-tab="overview">Overview</button>
+      <button data-tab="licenses">License Keys</button>
+      <button data-tab="activations">Members & Activations</button>
+      <button data-tab="plans">Plans</button>
+      <button data-tab="features">Feature Access</button>
+      <button data-tab="landing">Landing & Notice</button>
+      <button data-tab="logs">Audit Logs</button>
+    </nav>
+    <div class="ad-sidebar-foot">SERVER-VALIDATED OWNER SESSION<br>Golden Break Terminal · Admin</div>
+  </aside>
+  <main class="ad-main">
+    <header class="ad-top"><div><h1 id="pageTitle">Overview</h1><p>Kelola lisensi, akses platform, dan konfigurasi landing page.</p></div><button class="ad-btn secondary" id="adminLogout">SIGN OUT</button></header>
+    <section class="ad-section active" data-section="overview">
+      <div class="ad-grid">
+        <div class="ad-stat"><small>Total License Keys</small><b id="statTotal">—</b><span>All issued keys</span></div>
+        <div class="ad-stat"><small>Active</small><b id="statActive">—</b><span>Enabled license keys</span></div>
+        <div class="ad-stat"><small>Paused / Revoked</small><b id="statPaused">—</b><span id="statRevoked">— revoked</span></div>
+        <div class="ad-stat"><small>Activations</small><b id="statActivations">—</b><span>Registered browser sessions</span></div>
+      </div>
+      <div class="ad-card"><h2>Recent Activity</h2><div id="overviewLogs" class="ad-muted">Memuat aktivitas…</div></div>
+      <div class="ad-notice">License data disimpan di Firestore melalui Firebase Admin SDK. Key asli hanya ditampilkan sekali ketika dibuat.</div>
+    </section>
+    <section class="ad-section" data-section="licenses">
+      <div class="ad-toolbar"><div><button class="ad-btn" id="createLicenseOpen">+ CREATE LICENSE</button> <button class="ad-btn secondary" id="refreshLicenses">REFRESH</button></div><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="licenseSearch" placeholder="Cari prefix, plan, email, note…"><select id="licenseFilter"><option value="all">All statuses</option><option value="active">Active</option><option value="paused">Paused</option><option value="revoked">Revoked</option><option value="expired">Expired</option></select></div></div>
+      <div class="ad-table-wrap"><table><thead><tr><th>LICENSE</th><th>PLAN</th><th>STATUS</th><th>ACTIVATION</th><th>EXPIRY</th><th>ASSIGNED / NOTE</th><th>ACTIONS</th></tr></thead><tbody id="licenseRows"><tr><td colspan="7" class="ad-empty">Memuat lisensi…</td></tr></tbody></table></div>
+    </section>
+    <section class="ad-section" data-section="activations">
+      <div class="ad-toolbar"><div><button class="ad-btn secondary" id="refreshActivations">REFRESH ACTIVATIONS</button></div><input id="activationSearch" placeholder="Cari UID, email, key, plan…"></div>
+      <div class="ad-table-wrap"><table><thead><tr><th>MEMBER / UID</th><th>LICENSE</th><th>PLAN</th><th>ACTIVATED</th><th>LAST SEEN</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody id="activationRows"><tr><td colspan="7" class="ad-empty">Memuat aktivasi…</td></tr></tbody></table></div>
+    </section>
+    <section class="ad-section" data-section="plans">
+      <div class="ad-card"><h2>Plan Manager</h2><p class="ad-muted">Paket menentukan masa berlaku default, batas aktivasi, dan fitur yang disertakan pada LICENSE KEY baru.</p><div class="ad-plan-grid" id="planCards"></div></div>
+      <div class="ad-card"><h2 id="planFormTitle">Create / Edit Plan</h2><form class="ad-form" id="planForm">
+        <label class="ad-field">Plan ID<input id="planId" required maxlength="32" placeholder="full-access"></label>
+        <label class="ad-field">Plan Name<input id="planName" required maxlength="50" placeholder="Full Access"></label>
+        <label class="ad-field">Duration (days, 0 = permanent)<input id="planDays" type="number" min="0" max="3650" value="30"></label>
+        <label class="ad-field">Max Activations<input id="planActivations" type="number" min="1" max="25" value="1"></label>
+        <label class="ad-field full">Description<input id="planDescription" maxlength="180"></label>
+        <label class="ad-field"><span><input id="planEnabled" type="checkbox" checked> Plan enabled</span></label>
+        <div class="ad-field full"><b>Included features</b><div class="ad-feature-grid" id="planFeatureOptions"></div></div>
+        <div class="ad-field full"><div class="ad-actions"><button class="ad-btn" type="submit">SAVE PLAN</button><button class="ad-btn secondary" type="button" id="planReset">CLEAR FORM</button></div><div class="ad-message" id="planMessage"></div></div>
+      </form></div>
+    </section>
+    <section class="ad-section" data-section="features">
+      <div class="ad-card"><h2>Global Feature Availability</h2><p class="ad-muted">Nonaktifkan fitur yang sedang maintenance atau belum ingin ditampilkan. Perubahan berlaku pada sesi lisensi berikutnya.</p><div id="globalFeatureOptions" class="ad-feature-grid"></div><div class="ad-actions" style="margin-top:16px"><button class="ad-btn" id="saveFeatures">SAVE FEATURE ACCESS</button></div><div class="ad-message" id="featureMessage"></div></div>
+    </section>
+    <section class="ad-section" data-section="landing">
+      <div class="ad-card"><h2>Landing Page Content</h2><form id="landingForm" class="ad-form">
+        <label class="ad-field">Eyebrow<input id="landEyebrow" maxlength="90"></label>
+        <label class="ad-field">CTA Label<input id="landCta" maxlength="36"></label>
+        <label class="ad-field full">Headline<input id="landHeadline" maxlength="110"></label>
+        <label class="ad-field full">Subheadline<textarea id="landSubheadline" maxlength="260"></textarea></label>
+        <label class="ad-field full">Description<textarea id="landDescription" maxlength="260"></textarea></label>
+        <label class="ad-field full">Support URL<input id="landSupport" maxlength="300" placeholder="https://… or mailto:…"></label>
+        <label class="ad-field"><span><input id="globalEnabled" type="checkbox"> License activation enabled</span></label>
+        <label class="ad-field"><span><input id="maintenance" type="checkbox"> Maintenance mode</span></label>
+        <label class="ad-field"><span><input id="announceEnabled" type="checkbox"> Show announcement</span></label>
+        <label class="ad-field">Announcement title<input id="announceTitle" maxlength="90"></label>
+        <label class="ad-field full">Announcement body<textarea id="announceBody" maxlength="260"></textarea></label>
+        <div class="ad-field full"><div class="ad-actions"><button class="ad-btn" type="submit">SAVE LANDING SETTINGS</button></div><div id="landingMessage" class="ad-message"></div></div>
+      </form></div>
+    </section>
+    <section class="ad-section" data-section="logs">
+      <div class="ad-toolbar"><button class="ad-btn secondary" id="refreshLogs">REFRESH LOGS</button></div>
+      <div class="ad-table-wrap"><table><thead><tr><th>TIME</th><th>ACTION</th><th>TARGET</th><th>DETAILS</th></tr></thead><tbody id="auditRows"><tr><td colspan="4" class="ad-empty">Memuat log…</td></tr></tbody></table></div>
+    </section>
+    <div class="ad-message" id="globalMessage"></div>
+  </main>
+</div>
+
+<div class="ad-modal" id="createLicenseModal"><div class="ad-modal-card"><div style="display:flex;justify-content:space-between;gap:12px"><h2>Create License Keys</h2><button class="ad-btn secondary" type="button" data-close="createLicenseModal">CLOSE</button></div>
+  <form class="ad-form" id="createLicenseForm">
+    <label class="ad-field">Plan<select id="createPlan" required></select></label>
+    <label class="ad-field">Number of keys<input id="createCount" type="number" min="1" max="50" value="1"></label>
+    <label class="ad-field">Duration override (days, blank = plan default, 0 = permanent)<input id="createDays" type="number" min="0" max="3650" placeholder="Use plan default"></label>
+    <label class="ad-field">Max activations<input id="createActivations" type="number" min="1" max="25" placeholder="Use plan default"></label>
+    <label class="ad-field full">Assigned email (optional)<input id="createEmail" type="email" maxlength="180"></label>
+    <label class="ad-field full">Admin note<input id="createNote" maxlength="240"></label>
+    <div class="ad-field full"><button class="ad-btn" id="createLicenseSubmit" type="submit">GENERATE LICENSE</button><div class="ad-message" id="createLicenseMessage"></div></div>
+  </form>
+  <div id="createdKeys" hidden><div class="ad-notice">Simpan LICENSE KEY ini sekarang. Demi keamanan, key lengkap tidak disimpan dan hanya ditampilkan saat dibuat.</div><pre class="ad-key-reveal" id="createdKeyText"></pre><button class="ad-btn" id="copyCreatedKeys" type="button">COPY KEYS</button></div>
+</div></div>
+<script src="/js/28-admin-dashboard.js"></script>
+</body></html>
