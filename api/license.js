@@ -10,6 +10,7 @@ const LICENSES = 'gbcLicenses';
 const ACTIVATIONS = 'gbcLicenseActivations';
 const AUDIT = 'gbcLicenseAudit';
 const SETTINGS = 'gbcSettings';
+const LICENSE_REQUESTS = 'gbcLicenseRequests';
 const SESSION_MAX_SECONDS = 12 * 60 * 60;
 const ADMIN_MAX_SECONDS = 6 * 60 * 60;
 
@@ -472,6 +473,23 @@ async function adminAction(req, res, body, services) {
     return { ok: true, total: total.data().count, active: active.data().count, paused: paused.data().count, revoked: revoked.data().count, activations: activations.data().count };
   }
 
+  if (action === 'admin:requests') {
+    const snap = await db.collection(LICENSE_REQUESTS).orderBy('createdAt', 'desc').limit(300).get();
+    return { ok: true, items: snap.docs.map(d => ({ id: d.id, ...d.data() })) };
+  }
+
+  if (action === 'admin:request-update') {
+    const id = String(body.id || '');
+    const status = String(body.status || '');
+    if (!/^[A-Za-z0-9_-]{8,100}$/.test(id) || !['reviewing', 'approved', 'rejected'].includes(status)) fail('Request atau status tidak valid.');
+    const ref = db.collection(LICENSE_REQUESTS).doc(id);
+    const snap = await ref.get();
+    if (!snap.exists) fail('Request lisensi tidak ditemukan.', 404);
+    await ref.set({ status, adminNote: cleanText(body.adminNote, 300, ''), updatedAt: new Date().toISOString(), reviewedBy: 'owner' }, { merge: true });
+    await writeAudit(db, 'license.request.' + status, id, { email: snap.data().email || '' });
+    return { ok: true };
+  }
+
   if (action === 'admin:list') {
     const snap = await db.collection(LICENSES).orderBy('createdAt', 'desc').limit(250).get();
     const items = snap.docs.map(d => safeLicense(d.data(), d.id));
@@ -634,6 +652,23 @@ module.exports = async function handler(req, res) {
         features: settings.features.filter(f => f.enabled).map(({ id, title, description }) => ({ id, title, description })),
         plans: settings.plans.filter(p => p.enabled).map(({ id, name, description, durationDays }) => ({ id, name, description, durationDays }))
       };
+    } else if (action === 'license:request') {
+      const user = await requireUser(req, services.auth);
+      const email = String(user.email || '').trim().toLowerCase();
+      if (!email || user.email_verified !== true) fail('Gunakan akun Google dengan email terverifikasi untuk mengajukan lisensi.', 403);
+      const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || String(req.socket?.remoteAddress || 'unknown');
+      await enforceRateLimit(services.db, req, 'license-request:' + user.uid + ':' + ip, 3, 24 * 60 * 60 * 1000);
+      const fullName = cleanText(body.fullName, 100, '');
+      const broker = cleanText(body.broker, 100, '');
+      const accountId = cleanText(body.accountId, 80, '');
+      if (!fullName || !broker) fail('Nama lengkap dan nama broker/prop firm wajib diisi.', 400);
+      const pending = await services.db.collection(LICENSE_REQUESTS).where('uid', '==', user.uid).where('status', '==', 'pending').limit(1).get();
+      if (!pending.empty) fail('Masih ada request lisensi Anda yang menunggu ditinjau admin.', 409);
+      const now = new Date().toISOString();
+      const ref = services.db.collection(LICENSE_REQUESTS).doc();
+      await ref.create({ uid: user.uid, email, fullName, broker, accountId, status: 'pending', createdAt: now, updatedAt: now, source: 'landing' });
+      await writeAudit(services.db, 'license.request', ref.id, { email, broker });
+      result = { ok: true, requestId: ref.id, status: 'pending' };
     } else if (action === 'verify') {
       if (OWNER_KEY === '') fail('Konfigurasi lisensi belum lengkap: PARTNERS_ADMIN_KEY belum tersedia.', 503);
       const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || String(req.socket?.remoteAddress || 'unknown');
