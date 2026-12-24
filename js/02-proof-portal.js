@@ -226,7 +226,7 @@
   }
 
   /* ---------- Decode Parameter URL ---------- */
-  let data = null, valid = false, sigShown = 'INVALID';
+  let data = null, valid = false, sigShown = 'INVALID', dbCheckState = 'pending', dbCheckReason = 'Menunggu pemeriksaan database.';
   if(compact){
     try {
       const parts = compact.split('~');
@@ -333,7 +333,7 @@
     } catch(e){ valid = false; }
   }
 
-  const isCert = data && data.t === 'CERT';
+  const checksumValid = valid;\n  valid = false;\n  const isCert = data && data.t === 'CERT';
   const isLife = data && data.t === 'LIFE';
   const certType = isLife ? 'LIFE' : (isCert ? 'CERT' : 'PNL');
   const progPct = isCert && data?.tgNum > 0 ? Math.min(100, Math.max(0, (data.pct / data.tgNum) * 100)) : 100;
@@ -714,7 +714,7 @@
     x.fillStyle = PAL.surface; x.fill();
     x.strokeStyle = PAL.border; x.lineWidth = 1.2; x.stroke();
     [
-      ['STATUS', valid ? 'VERIFIED' : 'INVALID', valid ? PAL.positive : PAL.negative],
+      ['STATUS', valid ? 'VERIFIED' : (dbCheckState === 'pending' ? 'CHECKING' : 'NOT VERIFIED'), valid ? PAL.positive : PAL.negative],
       [isLife ? 'PROOF ID' : (isCert ? 'CERT ID' : 'TICKET'), isCert || isLife ? data.id : '#' + data.id, PAL.textMain],
       [isLife ? 'SCOPE' : 'ACCOUNT', isLife ? `${data.life.firmCount} Firms` : `#${data.lg}`, PAL.textMain],
       ['ISSUED', data.dt, PAL.textMain],
@@ -1200,7 +1200,7 @@
         <div class="inner">
           <div class="head">
             <span class="issuer">${isLife ? 'Lifetime Reward Proof' : (isCert ? (data.po ? 'Achievement &amp; Payout Proof' : 'Target Achievement Proof') : 'Audited Execution Proof')}</span>
-            <span class="badge ${valid ? '' : 'bad'}"><i></i>${valid ? 'VERIFIED' : 'INVALID'}</span>
+            <span class="badge ${valid ? '' : 'bad'}"><i></i>${valid ? 'VERIFIED' : (dbCheckState === 'pending' ? 'CHECKING' : 'NOT VERIFIED')}</span>
           </div>
 
           <div class="hero">
@@ -1343,7 +1343,29 @@
     }
   }
 
-  function mount(){
+
+  async function verifyProofAgainstDatabase(sr){
+    if(!data || !checksumValid){ dbCheckState='failed'; dbCheckReason='Checksum URL tidak valid.'; refreshProofCard(sr); return; }
+    dbCheckState='pending'; dbCheckReason='Mencocokkan checksum dan rekaman database…'; refreshProofCard(sr);
+    try{
+      const response=await fetch('/api/proof-verify',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:location.href})});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok || !result.ok) throw new Error(result.error || 'Layanan verifikasi tidak tersedia.');
+      valid=result.verified===true && result.checksumValid===true && result.databaseMatched===true;
+      dbCheckState=valid?'verified':'failed';
+      dbCheckReason=String(result.reason || (valid?'Checksum dan database cocok.':'Data tidak cocok dengan database.'));
+    }catch(error){
+      valid=false; dbCheckState='failed'; dbCheckReason=error.message || 'Database tidak dapat diverifikasi.';
+    }
+    refreshProofCard(sr);
+  }
+  function refreshProofCard(sr){
+    const wrap=sr && sr.getElementById('gpCardWrap');
+    if(wrap){ wrap.innerHTML=buildBodyHtml(detailExpanded); bindPayoutEvents(sr); renderLiveQr(sr); renderLiveEmblem(sr); }
+    const legal=sr && sr.querySelector('.legal');
+    if(legal) legal.textContent='STATUS DATABASE: '+dbCheckReason+' Proof hanya berstatus VERIFIED jika checksum URL dan data sumber sama-sama cocok.';
+  }
+\n  function mount(){
     const old = document.getElementById('gbcProofPortal');
     if(old){
       if(old.dataset.v === '6.0') return;
@@ -1421,7 +1443,7 @@
       };
     }
 
-    hydrateFromFirestore(sr);
+    verifyProofAgainstDatabase(sr);\n    hydrateFromFirestore(sr);
   }
 
   if(document.body) mount();
