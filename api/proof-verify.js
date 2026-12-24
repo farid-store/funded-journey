@@ -97,20 +97,55 @@ async function verifyPnl(db, d) {
   }
   return { verified: false, reason: 'Transaksi tidak ditemukan atau detailnya berbeda dari riwayat MT5.' };
 }
+async function findAccount(db, login) {
+  const key = String(login || '').trim();
+  if (!key) return null;
+  const direct = await db.collection('accounts').doc(key).get();
+  if (direct.exists) return direct;
+  for (const field of ['login', 'accountId', 'mt5Login']) {
+    try {
+      const found = await db.collection('accounts').where(field, '==', key).limit(2).get();
+      if (!found.empty) return found.docs[0];
+    } catch (_) {}
+  }
+  return null;
+}
+function accountSnapshotMatches(account, d) {
+  const start = account.startingBalance != null ? account.startingBalance : (account.initialBalance != null ? account.initialBalance : account.balance);
+  const equity = account.equity != null ? account.equity : account.balance;
+  if (start == null || equity == null) return false;
+  return closeEnough(start, d.start != null ? d.start : d.sb) && closeEnough(equity, d.equity != null ? d.equity : d.eq);
+}
 async function verifyCert(db, d) {
   const login = d.login || d.lg;
+  if (!login) return { verified: false, reason: 'Login akun pada sertifikat tidak tersedia.' };
+  const accountSnap = await findAccount(db, login);
+  if (!accountSnap || !accountSnapshotMatches(accountSnap.data() || {}, d)) {
+    return { verified: false, reason: 'Akun atau snapshot balance/equity sertifikat tidak cocok dengan database.' };
+  }
   const amount = d.payoutAmount != null ? d.payoutAmount : num(d.po && d.po.totalNum);
   const count = d.payoutCount != null ? d.payoutCount : num(d.po && d.po.count);
-  if (!login || !(amount > 0) || !(count > 0)) return { verified: false, reason: 'Sertifikat ini belum memiliki referensi payout yang dapat dicocokkan ke registry.' };
-  const items = await getPayoutItems(db);
-  const matched = items.filter(x => payoutAccountMatch(x, login));
-  const total = matched.reduce((sum, x) => sum + num(x.amount), 0);
-  const tx = String(d.payoutTx || d.po && d.po.txHash || '').replace(/^0x/i, '').toLowerCase();
-  const txMatches = !tx || matched.some(x => String(x.txHash || '').replace(/^0x/i, '').toLowerCase() === tx);
-  if (matched.length === count && closeEnough(total, amount) && txMatches) {
-    return { verified: true, reason: 'Checksum URL dan payout registry cocok.', source: 'gbcPublic/payoutRegistry' };
+  if (amount > 0 && count > 0) {
+    const items = await getPayoutItems(db);
+    const matched = items.filter(x => payoutAccountMatch(x, login));
+    const total = matched.reduce((sum, x) => sum + num(x.amount), 0);
+    const tx = String(d.payoutTx || d.po && d.po.txHash || '').replace(/^0x/i, '').toLowerCase();
+    const txMatches = !tx || matched.some(x => String(x.txHash || '').replace(/^0x/i, '').toLowerCase() === tx);
+    if (matched.length === count && closeEnough(total, amount) && txMatches) {
+      return { verified: true, reason: 'Checksum URL, snapshot akun, dan payout registry cocok.', source: 'accounts/{accountId} + gbcPublic/payoutRegistry' };
+    }
+    return { verified: false, reason: 'Data payout sertifikat tidak cocok dengan payout registry.' };
   }
-  return { verified: false, reason: 'Data payout sertifikat tidak cocok dengan payout registry.' };
+  const history = await accountSnap.ref.collection('history').get();
+  const rows = history.docs.map(doc => doc.data() || {});
+  const wins = rows.filter(row => num(row.netProfit != null ? row.netProfit : row.profit) > 0).length;
+  const winRate = rows.length ? wins / rows.length * 100 : 0;
+  const expectedCount = num(d.count != null ? d.count : d.ct);
+  const expectedWinRate = num(d.winRate != null ? d.winRate : String(d.wr || '').replace('%', ''));
+  if (rows.length === expectedCount && closeEnough(winRate, expectedWinRate)) {
+    return { verified: true, reason: 'Checksum URL, snapshot akun, dan agregat trade history cocok.', source: 'accounts/{accountId} + accounts/{accountId}/history' };
+  }
+  return { verified: false, reason: 'Jumlah trade atau win rate sertifikat tidak cocok dengan history database.' };
 }
 async function verifyLife(db, d) {
   const items = await getPayoutItems(db);
