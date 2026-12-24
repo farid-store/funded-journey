@@ -17,39 +17,69 @@
     }
   }
   async function loginGoogle(){
-    const button=$('overviewLogin');
-    if(button){button.disabled=true;button.textContent='CONNECTING GOOGLE…';}
-    try{await window.GBCLicense.signInGoogle();await refreshOverviewGate();}
-    catch(e){alert(e.message||'Login Google gagal.');}
-    finally{if(button){button.disabled=false;button.textContent='LOGIN UNTUK FULL AKSES ↗';}}
+    try{
+      sessionStorage.setItem('gbc_after_google_login','license-request');
+      await window.GBCLicense.signInGoogle();
+    }catch(e){alert(e.message||'Login Google gagal.');}
   }
-  $('overviewLogin')?.addEventListener('click',async()=>{
+  async function handleHeaderAccess(){
     const user=await window.GBCLicense.currentUser().catch(()=>null);
     if(user&&!user.isAnonymous){open();return;}
+    sessionStorage.setItem('gbc_after_google_login','license-access');
     loginGoogle();
-  });
+  }
+  $('overviewLogin')?.addEventListener('click',handleHeaderAccess);
+  $('openLicense')?.addEventListener('click',handleHeaderAccess);
+  $('requestEmailLogin')?.addEventListener('click',loginGoogle);
   refreshOverviewGate();
   window.addEventListener('gbc-auth-returned',refreshOverviewGate);
   const auth=firebase.auth();
   auth.onAuthStateChanged(refreshOverviewGate);
-  $('openRequestForm')?.addEventListener('click',async()=>{
-    requestForm.hidden=!requestForm.hidden;
-    if(requestForm.hidden)return;
-    $('requestStatus').textContent='Mengambil email dari akun Google…';
+  async function populateRequestEmail(){
+    const loginButton=$('requestEmailLogin');
     try{
-      let user=await window.GBCLicense.currentUser();
-      if(!user||user.isAnonymous){await window.GBCLicense.signInGoogle();user=await window.GBCLicense.currentUser();}
-      if(!user||user.isAnonymous)throw new Error('Login Google diperlukan sebelum mengirim request.');
+      const user=await window.GBCLicense.currentUser();
+      if(!user||user.isAnonymous){
+        $('requestEmail').value='';
+        $('requestEmail').placeholder='Login Google untuk mengisi email';
+        if(loginButton)loginButton.hidden=false;
+        $('requestStatus').textContent='Login dengan Google untuk mengisi email dan mengirim request.';
+        return false;
+      }
       $('requestEmail').value=user.email||'';
+      $('requestEmail').placeholder='Email akun Google';
+      if(loginButton)loginButton.hidden=true;
       if(!$('requestFullName').value)$('requestFullName').value=user.displayName||'';
       $('requestStatus').textContent='Email diambil dari akun Google dan tidak dapat diubah.';
-    }catch(e){$('requestStatus').className='gb-form-status error';$('requestStatus').textContent=e.message||'Gagal mengambil akun Google.';}
+      return true;
+    }catch(e){
+      if(loginButton)loginButton.hidden=false;
+      $('requestStatus').textContent='Login dengan Google untuk melanjutkan.';
+      return false;
+    }
+  }
+  $('openRequestForm')?.addEventListener('click',async()=>{
+    requestForm.hidden=!requestForm.hidden;
+    if(!requestForm.hidden)await populateRequestEmail();
   });
+  const authReturnIntent=sessionStorage.getItem('gbc_after_google_login');
+  if(authReturnIntent){
+    sessionStorage.removeItem('gbc_after_google_login');
+    if(authReturnIntent==='license-request'){
+      requestForm.hidden=false;
+      populateRequestEmail();
+    }else if(authReturnIntent==='license-access'){
+      populateRequestEmail();
+      open();
+    }
+  }
   requestForm?.addEventListener('submit',async e=>{
     e.preventDefault();
     const button=$('sendLicenseRequest');button.disabled=true;button.textContent='SENDING REQUEST…';
     const out=$('requestStatus');out.className='gb-form-status';out.textContent='Mengirim request ke admin…';
     try{
+      const signedIn=await window.GBCLicense.currentUser();
+      if(!signedIn||signedIn.isAnonymous)throw new Error('Login Google diperlukan sebelum mengirim request.');
       const result=await window.GBCLicense.requestLicense({
         fullName:$('requestFullName').value.trim(),
         broker:$('requestBroker').value.trim(),
