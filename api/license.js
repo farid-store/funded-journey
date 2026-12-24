@@ -446,6 +446,9 @@ async function adminAction(req, res, body, services) {
   }
   await requireAdmin(req);
 
+  // Lightweight cookie/session check; keep it independent from Firestore dashboard queries.
+  if (action === 'admin:session') return { ok: true, authenticated: true, role: 'owner' };
+
   if (action === 'admin:stats') {
     const [total, active, paused, revoked, activations] = await Promise.all([
       db.collection(LICENSES).count().get(),
