@@ -25,12 +25,13 @@ def menu(active):
         out.append(f'<a data-tool="{view}" href="{page(slug)}"{cur}>{html.escape(title)}</a>')
     return ''.join(out) + '</div>'
 
-src = (ROOT/'index.html').read_text(encoding='utf-8')
+src = (ROOT.parent/'terminal.html').read_text(encoding='utf-8')
 for view, slug, title, _ in TOOLS:
     assert f'data-view="{view}"' in src and f'id="view-{view}"' in src, view
     s = src.replace('</head>', '<link rel="stylesheet" href="css/trading-tools.css">\n</head>', 1)
     head, sep, tail = s.partition('<title>')
     s = head + sep + html.escape(title) + ' · ' + tail
+    s = s.replace('href="css/', 'href="../css/').replace('src="js/', 'src="../js/').replace('href="theme/', 'href="../theme/').replace('src="theme/', 'src="../theme/')
     nav = (f'<div class="tt-bar"><a href="trading-tools.html">← Trading Tools</a>'
            f'<details class="tt-menu"><summary>{html.escape(title)}</summary><nav>{menu(view)}</nav></details></div>\n  ')
     assert '<div class="layout">' in s
