@@ -19,3 +19,20 @@
 .tt-home main { max-width: 960px; margin: auto; padding: 24px 16px calc(24px + env(safe-area-inset-bottom)); }
 .tt-grid { display: grid; gap: 22px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 .tt-home p a { color: #d4a63c; }
+
+/* Shortcut to the existing Account Dashboard */
+.tt-dashboard {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid #d4a63c;
+  border-radius: 8px;
+  color: #d4a63c;
+  text-decoration: none;
+  font-weight: 600;
+}
+.tt-dashboard:hover, .tt-dashboard:focus-visible {
+  background: rgba(212,166,60,.10);
+}
+.tt-bar > .tt-dashboard { color: #d4a63c; }
