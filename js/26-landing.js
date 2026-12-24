@@ -3,6 +3,64 @@
   const $ = id => document.getElementById(id);
   const modal = $('licenseModal'), form = $('licenseForm'), input = $('licenseKey'), status = $('licenseStatus'), submit = $('licenseSubmit');
   const open = () => { modal.classList.add('open'); status.textContent=''; setTimeout(() => input.focus(), 60); };
+  const requestForm=$('licenseRequestForm');
+  async function refreshOverviewGate(){
+    try{
+      const user=await window.GBCLicense.currentUser();
+      const locked=!user||user.isAnonymous;
+      $('overviewLock').hidden=!locked;
+      $('gbTvWidget').closest('.gb-visual').classList.toggle('is-locked',locked);
+      $('overviewLogin').textContent=locked?'LOGIN UNTUK FULL AKSES ↗':'OPEN LICENSE ACCESS ↗';
+    }catch(_){
+      $('overviewLock').hidden=false;
+      $('gbTvWidget').closest('.gb-visual').classList.add('is-locked');
+    }
+  }
+  async function loginGoogle(){
+    const button=$('overviewLogin');
+    if(button){button.disabled=true;button.textContent='CONNECTING GOOGLE…';}
+    try{await window.GBCLicense.signInGoogle();await refreshOverviewGate();}
+    catch(e){alert(e.message||'Login Google gagal.');}
+    finally{if(button){button.disabled=false;button.textContent='LOGIN UNTUK FULL AKSES ↗';}}
+  }
+  $('overviewLogin')?.addEventListener('click',async()=>{
+    const user=await window.GBCLicense.currentUser().catch(()=>null);
+    if(user&&!user.isAnonymous){open();return;}
+    loginGoogle();
+  });
+  refreshOverviewGate();
+  window.addEventListener('gbc-auth-returned',refreshOverviewGate);
+  const auth=firebase.auth();
+  auth.onAuthStateChanged(refreshOverviewGate);
+  $('openRequestForm')?.addEventListener('click',async()=>{
+    requestForm.hidden=!requestForm.hidden;
+    if(requestForm.hidden)return;
+    $('requestStatus').textContent='Mengambil email dari akun Google…';
+    try{
+      let user=await window.GBCLicense.currentUser();
+      if(!user||user.isAnonymous){await window.GBCLicense.signInGoogle();user=await window.GBCLicense.currentUser();}
+      if(!user||user.isAnonymous)throw new Error('Login Google diperlukan sebelum mengirim request.');
+      $('requestEmail').value=user.email||'';
+      if(!$('requestFullName').value)$('requestFullName').value=user.displayName||'';
+      $('requestStatus').textContent='Email diambil dari akun Google dan tidak dapat diubah.';
+    }catch(e){$('requestStatus').className='gb-form-status error';$('requestStatus').textContent=e.message||'Gagal mengambil akun Google.';}
+  });
+  requestForm?.addEventListener('submit',async e=>{
+    e.preventDefault();
+    const button=$('sendLicenseRequest');button.disabled=true;button.textContent='SENDING REQUEST…';
+    const out=$('requestStatus');out.className='gb-form-status';out.textContent='Mengirim request ke admin…';
+    try{
+      const result=await window.GBCLicense.requestLicense({
+        fullName:$('requestFullName').value.trim(),
+        broker:$('requestBroker').value.trim(),
+        accountId:$('requestAccountId').value.trim()
+      });
+      out.className='gb-form-status ok';
+      out.textContent='Request berhasil dikirim. Admin akan meninjau pengajuan Anda.';
+      requestForm.reset();$('requestEmail').value='';
+    }catch(err){out.className='gb-form-status error';out.textContent=err.message||'Request gagal dikirim.';}
+    finally{button.disabled=false;button.textContent='KIRIM REQUEST ↗';}
+  });
   const close = () => modal.classList.remove('open');
   ['openLicense','heroAccess','accessBottom'].forEach(id => $(id)?.addEventListener('click', async () => {
     try {
