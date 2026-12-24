@@ -86,7 +86,7 @@ function payoutAccountMatch(item, login) {
   const wanted = norm(login);
   const values = [item.accountId, item.login, item.accountLabel].map(norm).filter(Boolean);
   if (values.includes(wanted)) return true;
-  const digits = value => String(value || '').match(/\\d{4,}/g) || [];
+  const digits = value => String(value || '').match(/\d{4,}/g) || [];
   const wantedDigits = new Set(digits(wanted));
   return wantedDigits.size > 0 && values.some(value => digits(value).some(part => wantedDigits.has(part)));
 }
