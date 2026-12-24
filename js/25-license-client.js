@@ -108,7 +108,7 @@
     await finishBacktestTransition(transition);
     await user.sendEmailVerification();return user;
   }
-  function currentTool(){const s=document.querySelector('script[data-view]');return s&&s.dataset.view?s.dataset.view:(/terminal\\.html$/.test(location.pathname)?'terminal':'trading-tools');}
+  function currentTool(){const s=document.querySelector('script[data-view]');return s&&s.dataset.view?s.dataset.view:(/terminal\.html$/.test(location.pathname)?'terminal':'trading-tools');}
   try{
     getAuth().getRedirectResult().then(async result=>{
       if(!result||!result.user)return;
