@@ -39,7 +39,7 @@ function activate(tool,view,push){
 }
 function ensurePageBar(){
  const stage=$('.stage');if(!stage||$('#gbcToolPageBar'))return;
- const bar=document.createElement('section');bar.id='gbcToolPageBar';bar.className='gbc-tool-pagebar';
+ const bar=document.createElement('section');bar.id='gbcToolPageBar';bar.className='gbc-tool-pagebar';bar.hidden=true;
  bar.innerHTML='<div class="gbc-pagebar-top"><button type="button" class="gbc-back-directory" data-back-directory>← ALL TRADING TOOLS</button><span class="gbc-pagebar-kicker">GOLDEN BREAK CAPITAL / WORKSPACE</span></div><div class="gbc-pagebar-main"><div><div class="gbc-pagebar-group" id="gbcPageGroup"></div><h1 id="gbcPageTitle"></h1><p id="gbcPageDesc"></p></div><div class="gbc-pagebar-route" id="gbcPageRoutes"></div></div>';
  const content=$('#content',stage);stage.insertBefore(bar,content||null);
  bar.addEventListener('click',e=>{
