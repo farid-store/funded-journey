@@ -170,8 +170,13 @@
       let done = false; const fin = () => { if (!done) { done = true; res(); } };
       try {
         const au = firebase.auth();
-        au.onAuthStateChanged(u => { if (u) { diag.auth = '✅ anonim OK'; fin(); } });
-        au.signInAnonymously().catch(e => { diag.auth = 'tidak aktif (' + (e.code || e.message) + ') — OK jika rules allow read'; fin(); });
+        let asked = false;
+        au.onAuthStateChanged(u => {
+          if (u) { diag.auth = u.isAnonymous ? '✅ anonim OK' : '✅ login OK'; fin(); return; }
+          // Login anonim hanya bila belum ada sesi, agar akun Google/email tidak tertimpa.
+          if (asked || done) return; asked = true;
+          au.signInAnonymously().catch(e => { diag.auth = 'tidak aktif (' + (e.code || e.message) + ') — OK jika rules allow read'; fin(); });
+        });
       } catch (e) { diag.auth = 'SDK auth tidak tersedia'; fin(); }
       setTimeout(() => { if (!done) diag.auth = 'timeout — lanjut tanpa login'; fin(); }, ms || 4000);
     });
