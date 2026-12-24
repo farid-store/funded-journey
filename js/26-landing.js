@@ -93,7 +93,7 @@
   // Live landing preview: TradingView supplies market candles; account figures come
   // from the same licensed MT5 -> webhook -> Firestore pipeline as Account Dashboard.
   function initLiveAccountPreview(){
-    let activeSymbol='', accountUnsub=null, historyUnsub=null, accountsUnsub=null, db=null;
+    let activeSymbol='', accountUnsub=null, historyUnsub=null, accountsUnsub=null, db=null, freshnessTimer=null;
     let currentAccountId='', currentAccount=null, historyRows=new Map(), sessionTimer=null;
     const $id=id=>document.getElementById(id);
     const tvMap = raw => {
@@ -185,6 +185,7 @@
       setValue('liveWinRate',h.length?(wins.length/h.length*100).toFixed(1)+'%':'—');
       const rrLabel=$id('liveRrLabel');if(rrLabel)rrLabel.textContent=rr!==null?'AVG RR':'PAYOFF RATIO';
       setValue('liveAvgRR',rr!==null?rr.toFixed(2)+'R':payoff!==null?payoff.toFixed(2)+'x':'—');
+      setValue('liveAvgTrade',money(h.length?net/h.length:0,a),net>=0?'positive':'negative');
       setValue('liveTotalTrades',h.length.toLocaleString('en-US'));
       setValue('liveWinLoss',wins.length+' / '+losses.length);
     }
@@ -192,6 +193,7 @@
       [accountUnsub,historyUnsub,accountsUnsub].forEach(fn=>{try{if(fn)fn();}catch(_){}});
       accountUnsub=historyUnsub=accountsUnsub=null;
       if(sessionTimer){clearInterval(sessionTimer);sessionTimer=null;}
+      if(freshnessTimer){clearInterval(freshnessTimer);freshnessTimer=null;}
     }
     function loadHistory(id){
       if(historyUnsub){historyUnsub();historyUnsub=null;}
@@ -252,6 +254,7 @@
         accountsUnsub=db.collection('accounts').onSnapshot(snap=>chooseAccount(snap.docs),err=>{
           const status=$id('landingDataStatus');if(status)status.textContent='ACCOUNT LIST UNAVAILABLE · '+(err.code||'READ ERROR');
         });
+        freshnessTimer=setInterval(paint,5000);
         sessionTimer=setInterval(async()=>{
           try{const latest=await window.GBCLicense.session();if(!latest||latest.valid!==true)stop();}
           catch(_){stop();}
