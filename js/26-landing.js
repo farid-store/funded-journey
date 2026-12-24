@@ -93,7 +93,7 @@
   // Live landing preview: TradingView supplies market candles; account figures come
   // from the same licensed MT5 -> webhook -> Firestore pipeline as Account Dashboard.
   function initLiveAccountPreview(){
-    let activeSymbol='', accountUnsub=null, historyUnsub=null, accountsUnsub=null;
+    let activeSymbol='', accountUnsub=null, historyUnsub=null, accountsUnsub=null, db=null;
     let currentAccountId='', currentAccount=null, historyRows=new Map(), sessionTimer=null;
     const $id=id=>document.getElementById(id);
     const tvMap = raw => {
@@ -240,11 +240,8 @@
         if(liveX!==liveY)return liveY-liveX;
         return ageX-ageY;
       });
-      const stored=localStorage.getItem('faridfx_last_account');
       const best=rows[0];
-      const preferred=rows.find(x=>x.id===stored);
-      const chosen=preferred&&updatedMs(preferred.data)&&Date.now()-updatedMs(preferred.data)<=45000?preferred:best;
-      selectAccount(chosen.id);
+      selectAccount(best.id);
     }
     async function connect(){
       try{
