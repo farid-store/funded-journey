@@ -785,9 +785,17 @@ async function adminAction(req, res, body, services) {
 
     let authDeleted = 0, authFailed = 0, registryDeleted = 0;
     for (let i = 0; i < safeAnonymousUids.length; i += 1000) {
-      const result = await services.auth.deleteUsers(safeAnonymousUids.slice(i, i + 1000));
-      authDeleted += Number(result.successCount || 0);
-      authFailed += Number(result.failureCount || 0);
+      const part = safeAnonymousUids.slice(i, i + 1000);
+      if (typeof services.auth.deleteUsers === 'function') {
+        const result = await services.auth.deleteUsers(part);
+        authDeleted += Number(result.successCount || 0);
+        authFailed += Number(result.failureCount || 0);
+      } else {
+        for (const uid of part) {
+          try { await services.auth.deleteUser(uid); authDeleted++; }
+          catch (error) { if (!(error && error.code === 'auth/user-not-found')) authFailed++; }
+        }
+      }
     }
     for (let i = 0; i < safeRegistryUids.length; i += 400) {
       const batch = db.batch();
