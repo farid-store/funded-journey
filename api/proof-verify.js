@@ -71,7 +71,7 @@ async function verifyPnl(db, d) {
   try { snap = await db.collectionGroup('history').where('ticket', '==', String(d.id)).limit(5).get(); }
   catch (_) { return { verified: false, reason: 'Riwayat transaksi belum dapat dibaca.' }; }
   let docs = snap.docs;
-  if (!docs.length && /^\\d+$/.test(String(d.id))) {
+  if (!docs.length && /^\d+$/.test(String(d.id))) {
     try { snap = await db.collectionGroup('history').where('ticket', '==', Number(d.id)).limit(5).get(); docs = snap.docs; } catch (_) {}
   }
   for (const doc of docs) {
