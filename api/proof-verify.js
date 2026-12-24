@@ -50,7 +50,7 @@ function parseProof(rawUrl) {
         id: data.id || data.ticket, login: data.login || data.lg, symbol: data.symbol || data.sy,
         side: String(data.side || data.sd || '').toUpperCase(), volume: data.volume != null ? data.volume : data.vl,
         net: data.net != null ? data.net : data.np, entry: data.entry != null ? data.entry : data.en,
-        exit: data.exit != null ? data.exit : data.ex
+        exit: data.exit != null ? data.exit : data.ex, sl: data.sl, tp: data.tp
       } };
       if (type === 'CERT') return { checksumValid, type, data: {
         login: data.login || data.lg, start: data.start != null ? data.start : data.sb,
