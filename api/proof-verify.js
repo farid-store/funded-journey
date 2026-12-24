@@ -72,7 +72,7 @@ function parseProof(rawUrl) {
   return { checksumValid: false, type: '', data: null };
 }
 const norm = v => String(v == null ? '' : v).trim().toLowerCase();
-const num = v => { const direct = Number(v); if (Number.isFinite(direct)) return direct; const cleaned = String(v == null ? '' : v).replace(/,/g, '').replace(/[^0-9.\\-]/g, ''); const parsed = Number(cleaned); return Number.isFinite(parsed) ? parsed : 0; };
+const num = v => { const direct = Number(v); if (Number.isFinite(direct)) return direct; const cleaned = String(v == null ? '' : v).replace(/,/g, '').replace(/[^0-9.-]/g, ''); const parsed = Number(cleaned); return Number.isFinite(parsed) ? parsed : 0; };
 const closeEnough = (a, b) => Math.abs(num(a) - num(b)) <= Math.max(0.011, Math.abs(num(b)) * 0.00001);
 function accountLogin(data, id) {
   return norm(data.login || data.accountLogin || data.accountId || data.mt5Login || id);
