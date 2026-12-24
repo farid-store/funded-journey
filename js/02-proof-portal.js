@@ -830,6 +830,8 @@
     .badge i { width: 6px; height: 6px; border-radius: 50%; background: var(--cert-pos, #34D399); }
     .badge.bad { background: rgba(239, 98, 112, .12); color: var(--cert-neg, #EF6270); border-color: rgba(239, 98, 112, .40); }
     .badge.bad i { background: var(--cert-neg, #EF6270); }
+    .badge.checking { background: rgba(197,164,109,.10); color: var(--cert-gold-light, #EFE2BC); border-color: rgba(197,164,109,.34); }
+    .badge.checking i { background: var(--cert-gold, #C5A46D); }
 
     .hero { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
     .hero-l { min-width: 0; flex: 1 1 auto; }
