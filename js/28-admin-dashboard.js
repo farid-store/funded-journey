@@ -130,12 +130,10 @@ async function licenseAction(b){
    const result=await api('admin:license-regenerate',{id});
    try{await navigator.clipboard.writeText(result.key);}catch(_){const t=document.createElement('textarea');t.value=result.key;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();}
    $('globalMessage').textContent='License key baru berhasil dibuat dan disalin: '+result.key+' · Aktivasi lama direset: '+result.removedActivations;
-   await loadAll();
   }
   else if(a==='delete'){
    const result=await api('admin:license-delete',{id});
    $('globalMessage').textContent='Lisensi dihapus. Catatan aktivasi yang ikut dihapus: '+result.removedActivations;
-   await loadAll();
   }
   else if(a==='copy-key'||a==='copy-format'){
    const detail=await api('admin:key-details',{id});
