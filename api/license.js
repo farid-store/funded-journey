@@ -8,10 +8,11 @@ const LICENSE_COOKIE = 'gbc_license_session';
 const ADMIN_COOKIE = 'gbc_admin_session';
 const LICENSES = 'gbcLicenses';
 const ACTIVATIONS = 'gbcLicenseActivations';
+const REGISTERED_MEMBERS = 'gbcRegisteredMembers';
 const AUDIT = 'gbcLicenseAudit';
 const SETTINGS = 'gbcSettings';
 const LICENSE_REQUESTS = 'gbcLicenseRequests';
-const SESSION_MAX_SECONDS = 12 * 60 * 60;
+const SESSION_MAX_SECONDS = 30 * 24 * 60 * 60;
 const ADMIN_MAX_SECONDS = 6 * 60 * 60;
 
 const FEATURE_SEED = [
@@ -412,7 +413,7 @@ async function createLicenses(body, services) {
     const keyMask = 'GBC-••••-••••-' + key.slice(-4);
     await db.collection(LICENSES).doc(hash).create({
       keyMask, planId, planName: plan.name, status: 'active',
-      startsAt: now.toISOString(), expiresAt, maxActivations, activatedUids: [], activationCount: 0,
+      startsAt: now.toISOString(), expiresAt, maxActivations, activatedUids: [], activationCount: 0, licenseKeyEnc: encryptLicenseKey(key),
       features: plan.features, note, assignedEmail, emailRestricted: !!assignedEmail,
       createdAt: now.toISOString(), createdBy: 'owner', lastUsedAt: null, updatedAt: now.toISOString()
     });
@@ -438,7 +439,8 @@ function safeLicense(data, id) {
     emailRestricted: data.emailRestricted === true,
     note: data.note || '',
     createdAt: data.createdAt || '',
-    lastUsedAt: data.lastUsedAt || ''
+    lastUsedAt: data.lastUsedAt || '',
+    keyAvailable: !!(data.licenseKeyEnc || data.requestId)
   };
 }
 
@@ -558,7 +560,7 @@ async function approveAndSendLicense(requestId, services) {
     tx.create(licenseRef, {
       keyMask, planId: plan.id, planName: plan.name, status: 'active',
       startsAt: now.toISOString(), expiresAt, maxActivations: plan.maxActivations,
-      activatedUids: [], activationCount: 0, features: plan.features,
+      activatedUids: [], activationCount: 0, licenseKeyEnc: encryptLicenseKey(key), features: plan.features,
       note: 'Approved license request ' + requestId,
       assignedEmail: String(requestData.email || '').trim().toLowerCase(),
       emailRestricted: true, createdAt: now.toISOString(), createdBy: 'owner',
@@ -688,9 +690,24 @@ async function adminAction(req, res, body, services) {
     return { ok: true, items };
   }
 
+  if (action === 'admin:registered-members') {
+    const snap = await db.collection(REGISTERED_MEMBERS).orderBy('lastSeenAt', 'desc').limit(500).get();
+    return { ok: true, items: snap.docs.map(d => ({ id: d.id, ...d.data() })) };
+  }
   if (action === 'admin:members') {
     const snap = await db.collection(ACTIVATIONS).orderBy('lastSeenAt', 'desc').limit(250).get();
     return { ok: true, items: snap.docs.map(d => ({ id: d.id, ...d.data() })) };
+  }
+  if (action === 'admin:key-details') {
+    const id = String(body.id || '');
+    if (!/^[a-f0-9]{64}$/.test(id)) fail('ID lisensi tidak valid.');
+    const snap = await db.collection(LICENSES).doc(id).get();
+    if (!snap.exists) fail('Lisensi tidak ditemukan.', 404);
+    const data = snap.data() || {}; let requestData = {};
+    if (data.requestId) { const rs = await db.collection(LICENSE_REQUESTS).doc(String(data.requestId)).get(); if (rs.exists) requestData = rs.data() || {}; }
+    const encrypted = data.licenseKeyEnc || requestData.licenseKeyEnc;
+    if (!encrypted && !requestData.licenseKey) fail('Key lama ini tidak memiliki salinan terenkripsi. Key lengkap hanya tersedia saat pertama kali dibuat.', 409);
+    return { ok: true, key: encrypted ? decryptLicenseKey(encrypted) : String(requestData.licenseKey), member: { name: requestData.fullName || '', email: data.assignedEmail || requestData.email || '', broker: requestData.broker || '' }, planName: data.planName || requestData.planName || 'Full Access', expiresAt: data.expiresAt || requestData.expiresAt || null };
   }
 
   if (action === 'admin:audit') {
@@ -833,6 +850,16 @@ module.exports = async function handler(req, res) {
     const action = String(body.action || '');
     let result;
 
+    if (action === 'member:touch') {
+      const user = await requireUser(req, services.auth);
+      if (user.isAnonymous || !user.uid) fail('Akun member tidak valid.', 401);
+      const now = new Date().toISOString(), ref = services.db.collection(REGISTERED_MEMBERS).doc(user.uid);
+      const authRecord = await services.auth.getUser(user.uid).catch(() => null);
+      const providers = authRecord && Array.isArray(authRecord.providerData) ? authRecord.providerData.map(p => p.providerId).filter(Boolean) : [String(user.firebase?.sign_in_provider || 'unknown')];
+      const patch = { uid:user.uid, email:String(user.email||'').toLowerCase(), emailVerified:user.email_verified===true, displayName:String((authRecord&&authRecord.displayName)||user.name||''), photoURL:String((authRecord&&authRecord.photoURL)||''), providerIds:providers, lastSeenAt:now, updatedAt:now };
+      await services.db.runTransaction(async tx => { const snap=await tx.get(ref); if(!snap.exists)patch.createdAt=now; if(body.newSession===true){patch.lastLoginAt=now;patch.loginCount=services.FieldValue.increment(1);} tx.set(ref,patch,{merge:true}); });
+      return { ok:true };
+    }
     if (action === 'public:settings') {
       const settings = await getSettings(services.db);
       result = {
