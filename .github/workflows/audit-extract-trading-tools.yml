@@ -1,0 +1,27 @@
+name: Audit and extract Trading Tools ZIP
+on:
+  push:
+    branches:
+      - audit/extract-trading-tools-1-zip
+    paths:
+      - .github/workflows/audit-extract-trading-tools.yml
+permissions:
+  contents: read
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract archive
+        run: |
+          test -f "trading-tools (1).zip"
+          mkdir -p /tmp/trading-tools-audit
+          unzip -oq "trading-tools (1).zip" -d /tmp/trading-tools-audit
+          echo "Archive contents:"
+          find /tmp/trading-tools-audit -type f | sort
+          test "$(find /tmp/trading-tools-audit -type f | wc -l)" -gt 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trading-tools-1-extracted
+          path: /tmp/trading-tools-audit/
+          if-no-files-found: error
