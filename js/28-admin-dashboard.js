@@ -20,6 +20,13 @@ function section(name){
  $('pageTitle').textContent=titles[name]||name;
 }
 function showLogin(){ $('adminLogin').hidden=false; $('adminShell').hidden=true; }
+async function loadRegisteredMembers(){
+ try{
+  const result=await api('admin:registered-members');
+  S.registeredMembers=result.items||[];
+  renderRegisteredMembers();
+ }catch(e){$('globalMessage').textContent='Gagal memuat Registered Members: '+e.message;}
+}
 async function enter(){ $('adminLogin').hidden=true; $('adminShell').hidden=false; await loadAll(); }
 async function boot(){
  try{await api('admin:session');await enter();}
@@ -152,7 +159,7 @@ async function licenseAction(b){
  finally{b.disabled=false;}
 }
 $('adminLoginForm').addEventListener('submit',e=>{e.preventDefault();login();});
-$('adminNav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)section(b.dataset.tab);});
+$('adminNav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){section(b.dataset.tab);if(b.dataset.tab==='activations')loadRegisteredMembers();}});
 $('openOwnerTerminal').addEventListener('click',()=>{location.href='/terminal.html';});
 $('adminLogout').addEventListener('click',async()=>{try{await api('admin:logout');}catch(_){}location.reload();});
 $('createLicenseOpen').addEventListener('click',()=>{$('createdKeys').hidden=true;$('createLicenseForm').reset();$('createLicenseMessage').textContent='';$('createCount').value=1;renderPlans();$('createLicenseModal').classList.add('open');});
@@ -161,7 +168,7 @@ $('createLicenseModal').addEventListener('click',e=>{if(e.target.id==='createLic
 $('requestRows').addEventListener('click',async e=>{const b=e.target.closest('[data-rq]');if(!b)return;const action=b.dataset.rq;if(action==='rejected'&&!confirm('Tolak request lisensi ini?'))return;if(action==='approve-send'&&!confirm('Setujui request, terbitkan satu license key, lalu kirim ke email pemohon?'))return;if(action==='resend'&&!confirm('Kirim ulang email dengan license key yang sama?'))return;const waWindow=action==='whatsapp'?window.open('about:blank','_blank'):null;if(action==='whatsapp'&&!waWindow){$('globalMessage').textContent='Izinkan pop-up untuk membuka WhatsApp.';return;}b.disabled=true;const label=b.textContent;b.textContent='PROCESSING…';try{if(action==='approve-send')await api('admin:request-approve-send',{id:b.dataset.id});else if(action==='resend')await api('admin:request-resend',{id:b.dataset.id});else if(action==='whatsapp'){const result=await api('admin:request-whatsapp-link',{id:b.dataset.id});waWindow.location.href=result.url;}else await api('admin:request-update',{id:b.dataset.id,status:action});await loadAll();}catch(x){if(waWindow)waWindow.close();$('globalMessage').textContent=x.message;await loadAll();}finally{b.disabled=false;b.textContent=label;}});
 $('requestSearch').addEventListener('input',renderRequests);
 $('refreshRequests').addEventListener('click',loadAll);
-$('licenseSearch').addEventListener('input',renderLicenses);$('licenseFilter').addEventListener('change',renderLicenses);$('activationSearch').addEventListener('input',renderMembers);$('registeredSearch').addEventListener('input',renderRegisteredMembers);$('refreshRegistered').addEventListener('click',loadAll);
+$('licenseSearch').addEventListener('input',renderLicenses);$('licenseFilter').addEventListener('change',renderLicenses);$('activationSearch').addEventListener('input',renderMembers);$('registeredSearch').addEventListener('input',renderRegisteredMembers);$('refreshRegistered').addEventListener('click',loadRegisteredMembers);
 ['refreshLicenses','refreshActivations','refreshLogs'].forEach(id=>$(id).addEventListener('click',loadAll));
 $('licenseRows').addEventListener('click',e=>{const b=e.target.closest('[data-la]');if(b)licenseAction(b);});
 $('deleteAllNoEmail').addEventListener('click',async e=>{
