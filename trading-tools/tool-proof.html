@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Proof Center · Golden Break Capital</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/22-landing-shell.css">
+<link rel="stylesheet" href="theme/dashboard-ui.css">
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="theme/cert-config.js"></script>
+<script src="theme/cert-engine.js"></script>
+<style>
+:root{color-scheme:dark}body{margin:0;background:#080c12;color:#e9edf3;font-family:'DM Sans',sans-serif}.proof-page{width:min(1080px,calc(100% - 36px));margin:52px auto 90px}.proof-kicker{font:600 10px 'JetBrains Mono',monospace;letter-spacing:.2em;color:#c6a568}.proof-title{font:600 clamp(34px,5vw,56px) 'Playfair Display',serif;margin:12px 0}.proof-lead{max-width:650px;color:#99a5b3;line-height:1.75;font-size:14px}.proof-panel{margin-top:30px;border:1px solid rgba(198,165,104,.24);background:linear-gradient(145deg,#111923,#0b1119);padding:clamp(20px,4vw,38px);box-shadow:0 24px 80px #0008}.proof-center{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,.8fr);gap:28px;align-items:center}.proof-scan-icon{width:86px;height:86px;border:1px solid rgba(218,184,116,.55);display:grid;place-items:center;color:#e1c17f;background:#d9b66f0d;margin-bottom:20px}.proof-scan-icon svg{width:46px;height:46px}.proof-panel h2{font:600 25px 'Playfair Display',serif;margin:0 0 10px}.proof-muted{color:#98a5b3;font-size:13px;line-height:1.7}.proof-button{min-height:48px;padding:0 22px;background:linear-gradient(135deg,#e3c47f,#b48b48);border:1px solid #e3c47f;color:#17140e;font-weight:800;letter-spacing:.08em;cursor:pointer;margin-top:18px}.proof-button.secondary{background:#101923;border-color:#566171;color:#e4e9f0;margin-left:8px}.proof-button:disabled{opacity:.5;cursor:not-allowed}.proof-frame{min-height:230px;border:1px dashed rgba(218,184,116,.38);background:#080d13;display:grid;place-items:center;padding:16px;text-align:center}.proof-frame video{max-width:100%;border-radius:4px}.proof-status{margin-top:14px;color:#c6a568;font:11px 'JetBrains Mono',monospace;min-height:18px}.proof-manual{display:flex;gap:8px;margin-top:20px}.proof-manual input{min-width:0;flex:1;background:#080d13;border:1px solid #303b49;color:#eef2f6;padding:0 13px;height:46px}.proof-note{font-size:11px;color:#758292;line-height:1.7;margin-top:18px}.proof-footer{margin-top:24px;color:#778493;font:10px 'JetBrains Mono',monospace;letter-spacing:.08em}@media(max-width:720px){.proof-center{grid-template-columns:1fr}.proof-frame{min-height:190px}.proof-button.secondary{margin-left:0}.proof-manual{flex-direction:column}.proof-page{margin-top:30px}}
+</style>
+</head>
+<body>
+<header class="gbc-shell-header"><a class="gbc-shell-brand" href="/"><span class="gbc-shell-mark"><span>G</span></span><span>GOLDEN BREAK CAPITAL<small>TRADING INTELLIGENCE</small></span></a><nav class="gbc-shell-links"><a href="/">Platform</a><a href="/terminal.html">Tools Directory</a><a href="/trading-tools/tool-account-dashboard.html">Account Dashboard</a></nav><a class="gbc-shell-cta" href="/terminal.html">OPEN TERMINAL ↗</a></header>
+<main class="proof-page">
+<div class="proof-kicker">GBC / OFFICIAL VERIFICATION REGISTRY</div>
+<h1 class="proof-title">Proof Center</h1>
+<p class="proof-lead">Pindai QR proof untuk memeriksa keaslian rekaman trade, payout, dan sertifikat. Badge VERIFIED hanya muncul setelah checksum URL valid dan data sumber cocok dengan database Golden Break Capital.</p>
+<section class="proof-panel">
+<div class="proof-center">
+<div>
+<div class="proof-scan-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"><path d="M5 17V5h12M31 5h12v12M43 31v12H31M17 43H5V31"/><path d="M13 13h8v8h-8zM27 13h8v8h-8zM13 27h8v8h-8zM27 27h3M35 27v8M27 35h4"/></svg></div>
+<h2>Scan proof barcode</h2>
+<p class="proof-muted">Aktifkan kamera untuk membaca QR dari trade proof, payout, certificate, atau lifetime reward. Hasil verifikasi akan dibuka pada halaman ini dengan tampilan registry yang sama seperti sistem proof sebelumnya.</p>
+<button class="proof-button" id="proofStart" type="button">IZINKAN KAMERA &amp; SCAN</button>
+<button class="proof-button secondary" id="proofStop" type="button" disabled>STOP SCAN</button>
+<div class="proof-status" id="proofStatus" role="status" aria-live="polite">Kamera belum diaktifkan.</div>
+</div>
+<div class="proof-frame" id="proofReader"><div class="proof-muted">Camera preview akan tampil di area ini setelah izin diberikan.</div></div>
+</div>
+<div class="proof-manual"><input id="proofUrl" type="url" placeholder="Atau tempel URL proof di sini" autocomplete="off"><button class="proof-button" id="proofOpen" type="button" style="margin:0">BUKA PROOF</button></div>
+<p class="proof-note">Akses pemindai mengikuti sesi member Trading Tools. Verifikasi proof bersifat read-only dan mencocokkan checksum dengan rekaman sumber yang tersedia; QR yang valid secara format saja tidak cukup untuk memperoleh badge VERIFIED.</p>
+</section>
+<div class="proof-footer">GOLDEN BREAK CAPITAL · MEMBER ACCESS · READ-ONLY VERIFICATION</div>
+</main>
+<footer class="gbc-site-footer"><span>© GOLDEN BREAK CAPITAL</span><span>TRADING INTELLIGENCE · PROOF REGISTRY</span><a href="/">HOME ↗</a></footer>
+<script src="../js/25-license-client.js"></script>
+<script src="../js/27-terminal-license-gate.js" data-view="share"></script>
+<script src="../js/02-proof-portal.js" id="gbc-proof-portal-v7"></script>
+<script>
+(function(){
+  const $=id=>document.getElementById(id);let scanner=null,active=false;
+  function openProof(value){
+    let url;try{url=new URL(String(value).trim(),location.origin);}catch(_){$('proofStatus').textContent='URL proof tidak valid.';return;}
+    if(!['gbc','p','verify'].some(k=>url.searchParams.has(k))){$('proofStatus').textContent='QR tidak berisi parameter proof Golden Break Capital.';return;}
+    const params=new URLSearchParams();['gbc','p','verify','sig'].forEach(k=>{if(url.searchParams.has(k))params.set(k,url.searchParams.get(k));});
+    location.href=location.pathname+'?'+params.toString();
+  }
+  $('proofStart').addEventListener('click',async()=>{
+    if(!window.Html5Qrcode){$('proofStatus').textContent='Modul kamera belum termuat. Muat ulang halaman.';return;}
+    if(active)return;
+    try{
+      scanner=new Html5Qrcode('proofReader');
+      await scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:230,height:230},aspectRatio:1.0},text=>{if(text){$('proofUrl').value=text;stop().then(()=>openProof(text));}},()=>{});
+      active=true;$('proofStart').disabled=true;$('proofStop').disabled=false;$('proofStatus').textContent='Kamera aktif. Arahkan QR ke dalam bingkai.';
+    }catch(e){$('proofStatus').textContent='Izin kamera gagal atau kamera tidak tersedia: '+(e&&e.message?e.message:'periksa izin browser dan HTTPS');}
+  });
+  async function stop(){if(scanner&&active){try{await scanner.stop();}catch(_){}try{await scanner.clear();}catch(_){}}active=false;$('proofStart').disabled=false;$('proofStop').disabled=true;}
+  $('proofStop').addEventListener('click',stop);
+  $('proofOpen').addEventListener('click',()=>openProof($('proofUrl').value));
+  window.addEventListener('pagehide',()=>{if(active)stop();});
+})();
+</script>
+</body>
+</html>
