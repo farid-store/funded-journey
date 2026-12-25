@@ -131,6 +131,7 @@
   });
 
 
+
   function initPartnerCarousel(){
     const stage=$('gbPartnerStage'),track=$('gbPartnerTrack'),count=$('gbPartnerCount');
     if(!stage||!track)return;
@@ -143,14 +144,14 @@
         const item=items[(active+slot+items.length)%items.length];
         const card=document.createElement('a');
         card.className='gb-partner-card';card.dataset.slot=String(slot);
-        card.href=safeUrl(item.url);card.target='_blank';card.rel='sponsored noopener noreferrer';
+        card.href=safeUrl(item.url);card.target='_blank';card.rel='sponsored noopener noreferrer nofollow';
         card.setAttribute('aria-label','Kunjungi '+String(item.name||'partner'));
         const logo=document.createElement('span');logo.className='gb-partner-logo';
-        if(item.logo){const img=document.createElement('img');img.src=safeUrl(item.logo);img.alt='';img.loading='lazy';img.onerror=()=>{logo.textContent=String(item.name||'G').slice(0,1).toUpperCase();};logo.appendChild(img);}
+        if(item.logo&&safeUrl(item.logo)!=='#'){const img=document.createElement('img');img.src=safeUrl(item.logo);img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>{logo.textContent=String(item.name||'G').slice(0,1).toUpperCase();};logo.appendChild(img);}
         else logo.textContent=String(item.name||'G').slice(0,1).toUpperCase();
-        const kind=document.createElement('span');kind.className='gb-partner-kind';kind.textContent=String(item.kind||'broker').toLowerCase()==='prop'?'PROP FIRM':'BROKER';
+        const kind=document.createElement('span');kind.className='gb-partner-kind';kind.textContent=item.group==='prop'?'PROP FIRM':'BROKER';
         const name=document.createElement('strong');name.textContent=String(item.name||'Trading Partner');
-        const desc=document.createElement('small');desc.textContent=String(item.tagline||item.instructions||'Official Golden Break Capital partner');
+        const desc=document.createElement('small');desc.textContent=String(item.tagline||'Official Golden Break Capital partner');
         card.append(logo,kind,name,desc);
         card.addEventListener('click',event=>{if(slot!==0){event.preventDefault();active=(active+slot+items.length)%items.length;render();restart();}});
         track.appendChild(card);
@@ -166,10 +167,12 @@
     stage.addEventListener('mouseleave',()=>{paused=false;restart();});
     stage.addEventListener('focusin',()=>{paused=true;stop();});
     stage.addEventListener('focusout',event=>{if(!stage.contains(event.relatedTarget)){paused=false;restart();}});
-    fetch('/api/member/partners',{credentials:'same-origin'})
-      .then(response=>response.ok?response.json():{items:[]})
+    const api=(new URLSearchParams(location.search).get('api')||'https://funded-journey-nu.vercel.app').replace(/\/+$/,'');
+    fetch(api+'/api/webhook?partners=1',{credentials:'omit',cache:'no-store'})
+      .then(response=>response.ok?response.json():null)
       .then(data=>{
-        items=(Array.isArray(data.items)?data.items:[]).filter(item=>item&&item.name&&safeUrl(item.url)!=='#').slice(0,30);
+        const slots=data&&data.partners&&Array.isArray(data.partners.slots)?data.partners.slots:[];
+        items=slots.filter(item=>item&&String(item.name||'').trim()&&safeUrl(item.url)!=='#').slice(0,10);
         if(!items.length){stage.closest('.gb-partner-section')?.setAttribute('hidden','');return;}
         render();restart();
       }).catch(()=>{stage.closest('.gb-partner-section')?.setAttribute('hidden','');});
