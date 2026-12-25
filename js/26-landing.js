@@ -138,7 +138,7 @@
     let items=[],active=0,timer=null,paused=false;
     const safeUrl=value=>{try{let raw=String(value||'').trim();if(!/^[a-z][a-z0-9+.-]*:/i.test(raw))raw='https://'+raw;const u=new URL(raw);return /^https?:$/.test(u.protocol)?u.href:'#';}catch(_){return '#';}};
     const safeImage=value=>/^data:image\/(png|jpeg|webp|gif|svg\+xml);/i.test(String(value||''))?String(value):safeUrl(value);
-    const render=()=>{
+    const render=(direction=0)=>{
       if(!items.length)return;
       track.innerHTML='';
       for(let slot=-2;slot<=2;slot++){
@@ -154,14 +154,32 @@
         const name=document.createElement('strong');name.textContent=String(item.name||'Trading Partner');
         const desc=document.createElement('small');desc.textContent=String(item.tagline||'Official Golden Break Capital partner');
         card.append(logo,kind,name,desc);
-        card.addEventListener('click',event=>{if(slot!==0){event.preventDefault();active=(active+slot+items.length)%items.length;render();restart();}});
         track.appendChild(card);
+        if(direction){
+          const mobile=window.matchMedia('(max-width:700px)').matches;
+          const offset=mobile?79:91;
+          const transformFor=position=>{
+            const distance=Math.abs(position);
+            const sign=position<0?-1:1;
+            const scale=distance===0?1:distance===1?(mobile?.82:.84):(mobile?.58:.66);
+            const shift=distance===0?0:distance*offset*(distance===2?2:1);
+            return 'translateX(calc(-50% '+(shift===0?'':(sign<0?'- ':'+ ')+shift+'%')+')) scale('+scale+')';
+          };
+          const appearance=position=>position===0?{opacity:1,filter:'blur(0px) brightness(1)'}:position===1||position===-1?{opacity:.62,filter:'blur(1.5px) brightness(.72)'}:{opacity:.26,filter:'blur(3px) brightness(.48)'};
+          const fromSlot=slot-direction;
+          const from=appearance(fromSlot),to=appearance(slot);
+          card.animate([
+            {transform:transformFor(fromSlot),opacity:from.opacity,filter:from.filter},
+            {transform:getComputedStyle(card).transform,opacity:to.opacity,filter:to.filter}
+          ],{duration:760,easing:'cubic-bezier(.2,.72,.2,1)',fill:'both'});
+        }
+        card.addEventListener('click',event=>{if(slot!==0){event.preventDefault();active=(active+slot+items.length)%items.length;render(slot>0?1:-1);restart();}});
       }
       if(count)count.textContent=String(active+1).padStart(2,'0')+' / '+String(items.length).padStart(2,'0');
     };
     const stop=()=>{if(timer){clearInterval(timer);timer=null;}};
-    const restart=()=>{stop();if(items.length>1&&!paused&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)timer=setInterval(()=>{active=(active+1)%items.length;render();},3600);};
-    const move=delta=>{active=(active+delta+items.length)%items.length;render();restart();};
+    const restart=()=>{stop();if(items.length>1&&!paused&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)timer=setInterval(()=>{active=(active+1)%items.length;render(1);},3600);};
+    const move=delta=>{active=(active+delta+items.length)%items.length;render(delta>0?1:-1);restart();};
     $('gbPartnerPrev')?.addEventListener('click',()=>move(-1));
     $('gbPartnerNext')?.addEventListener('click',()=>move(1));
     stage.addEventListener('mouseenter',()=>{paused=true;stop();});
