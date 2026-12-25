@@ -136,7 +136,7 @@
     const stage=$('gbPartnerStage'),track=$('gbPartnerTrack'),count=$('gbPartnerCount');
     if(!stage||!track)return;
     let items=[],active=0,timer=null,paused=false;
-    const safeUrl=value=>{try{const u=new URL(String(value||''),location.origin);return /^https?:$/.test(u.protocol)?u.href:'#';}catch(_){return '#';}};
+    const safeUrl=value=>{try{let raw=String(value||'').trim();if(!/^[a-z][a-z0-9+.-]*:/i.test(raw))raw='https://'+raw;const u=new URL(raw);return /^https?:$/.test(u.protocol)?u.href:'#';}catch(_){return '#';}};
     const safeImage=value=>/^data:image\/(png|jpeg|webp|gif|svg\+xml);/i.test(String(value||''))?String(value):safeUrl(value);
     const render=()=>{
       if(!items.length)return;
