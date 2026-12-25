@@ -157,7 +157,7 @@
         track.appendChild(card);
         if(direction){
           const mobile=window.matchMedia('(max-width:700px)').matches;
-          const offset=mobile?79:91;
+          const offset=mobile?180:115;
           const transformFor=position=>{
             const distance=Math.abs(position);
             const sign=position<0?-1:1;
