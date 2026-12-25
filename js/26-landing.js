@@ -161,8 +161,8 @@
           const transformFor=position=>{
             const distance=Math.abs(position);
             const sign=position<0?-1:1;
-            const scale=distance===0?1:distance===1?(mobile?.82:.84):(mobile?.58:.66);
-            const shift=distance===0?0:distance*offset*(distance===2?2:1);
+            const scale=distance===0?1:distance===1?(mobile ? .82 : .84):(mobile ? .58 : .66);
+            const shift=distance===0?0:distance*offset;
             return 'translateX(calc(-50% '+(shift===0?'':(sign<0?'- ':'+ ')+shift+'%')+')) scale('+scale+')';
           };
           const appearance=position=>position===0?{opacity:1,filter:'blur(0px) brightness(1)'}:position===1||position===-1?{opacity:.62,filter:'blur(1.5px) brightness(.72)'}:{opacity:.26,filter:'blur(3px) brightness(.48)'};
