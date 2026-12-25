@@ -175,6 +175,7 @@
 
   $('year').textContent = new Date().getFullYear();
   loadPublicContent();
+  initPartnerCarousel();
   window.GBCLicense.session().then(state => {
     if (state.valid) {
       $('heroAccess').textContent='OPEN FULL TERMINAL ↗';
