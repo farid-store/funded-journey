@@ -75,10 +75,22 @@
       await target.set(Object.assign({},snapshot.meta||{},{v:2,name:parsed.name||'Backtest',savedAtMs:Date.now(),chunkCount:parts.length,bytes:raw.length,migratedFrom:snapshot.sourceUid}));
     }catch(e){console.warn('Backtest migration after login',e);}
   }
+  function isIOSStandalone(){
+    const ua=navigator.userAgent||'';
+    const ios=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/i.test(ua)&&navigator.maxTouchPoints>1);
+    const standalone=navigator.standalone===true||!!(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
+    return ios&&standalone;
+  }
   async function signInGoogle(){
     const auth=await ensureLocalPersistence(),provider=new firebase.auth.GoogleAuthProvider();
     provider.setCustomParameters({prompt:'select_account'});
     const transition=await prepareBacktestTransition();
+    // iOS Home Screen apps cannot reliably host Firebase popup windows.
+    // Use the supported redirect flow there; normal Safari/desktop stays popup-first.
+    if(isIOSStandalone()){
+      try{if(transition)localStorage.setItem('gbc_auth_backtest_migration',JSON.stringify(transition));}catch(_){}
+      await auth.signInWithRedirect(provider);return null;
+    }
     let user;
     try{user=(await auth.signInWithPopup(provider)).user;}
     catch(e){
