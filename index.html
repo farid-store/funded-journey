@@ -115,5 +115,13 @@
   </div>
 </div>
 <script src="/js/26-landing.js"></script>
+<script>
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js', { scope: '/' })
+        .catch(error => console.warn('PWA service worker registration failed', error));
+    }, { once: true });
+  }
+</script>
 </body>
 </html>
