@@ -130,6 +130,52 @@
     }
   });
 
+
+  function initPartnerCarousel(){
+    const stage=$('gbPartnerStage'),track=$('gbPartnerTrack'),count=$('gbPartnerCount');
+    if(!stage||!track)return;
+    let items=[],active=0,timer=null,paused=false;
+    const safeUrl=value=>{try{const u=new URL(String(value||''),location.origin);return /^https?:$/.test(u.protocol)?u.href:'#';}catch(_){return '#';}};
+    const render=()=>{
+      if(!items.length)return;
+      track.innerHTML='';
+      for(let slot=-2;slot<=2;slot++){
+        const item=items[(active+slot+items.length)%items.length];
+        const card=document.createElement('a');
+        card.className='gb-partner-card';card.dataset.slot=String(slot);
+        card.href=safeUrl(item.url);card.target='_blank';card.rel='sponsored noopener noreferrer';
+        card.setAttribute('aria-label','Kunjungi '+String(item.name||'partner'));
+        const logo=document.createElement('span');logo.className='gb-partner-logo';
+        if(item.logo){const img=document.createElement('img');img.src=safeUrl(item.logo);img.alt='';img.loading='lazy';img.onerror=()=>{logo.textContent=String(item.name||'G').slice(0,1).toUpperCase();};logo.appendChild(img);}
+        else logo.textContent=String(item.name||'G').slice(0,1).toUpperCase();
+        const kind=document.createElement('span');kind.className='gb-partner-kind';kind.textContent=String(item.kind||'broker').toLowerCase()==='prop'?'PROP FIRM':'BROKER';
+        const name=document.createElement('strong');name.textContent=String(item.name||'Trading Partner');
+        const desc=document.createElement('small');desc.textContent=String(item.tagline||item.instructions||'Official Golden Break Capital partner');
+        card.append(logo,kind,name,desc);
+        card.addEventListener('click',event=>{if(slot!==0){event.preventDefault();active=(active+slot+items.length)%items.length;render();restart();}});
+        track.appendChild(card);
+      }
+      if(count)count.textContent=String(active+1).padStart(2,'0')+' / '+String(items.length).padStart(2,'0');
+    };
+    const stop=()=>{if(timer){clearInterval(timer);timer=null;}};
+    const restart=()=>{stop();if(items.length>1&&!paused&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)timer=setInterval(()=>{active=(active+1)%items.length;render();},3600);};
+    const move=delta=>{active=(active+delta+items.length)%items.length;render();restart();};
+    $('gbPartnerPrev')?.addEventListener('click',()=>move(-1));
+    $('gbPartnerNext')?.addEventListener('click',()=>move(1));
+    stage.addEventListener('mouseenter',()=>{paused=true;stop();});
+    stage.addEventListener('mouseleave',()=>{paused=false;restart();});
+    stage.addEventListener('focusin',()=>{paused=true;stop();});
+    stage.addEventListener('focusout',event=>{if(!stage.contains(event.relatedTarget)){paused=false;restart();}});
+    fetch('/api/member/partners',{credentials:'same-origin'})
+      .then(response=>response.ok?response.json():{items:[]})
+      .then(data=>{
+        items=(Array.isArray(data.items)?data.items:[]).filter(item=>item&&item.name&&safeUrl(item.url)!=='#').slice(0,30);
+        if(!items.length){stage.closest('.gb-partner-section')?.setAttribute('hidden','');return;}
+        render();restart();
+      }).catch(()=>{stage.closest('.gb-partner-section')?.setAttribute('hidden','');});
+    window.addEventListener('pagehide',stop,{once:true});
+  }
+
   async function loadPublicContent(){
     try {
       const data = await window.GBCLicense.publicSettings();
