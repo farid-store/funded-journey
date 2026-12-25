@@ -9,12 +9,12 @@
     appId: '1:754781112163:web:cc9c398d8ad5e303b4f556',
     measurementId: 'G-WBLPS7B1VM'
   };
-  let persistenceReady=null;
+  let persistenceReady=null,persistenceReadyDone=false;
   function getAuth(){
     if(!window.firebase||!firebase.auth||!firebase.initializeApp)throw new Error('Firebase Authentication belum tersedia.');
     if(!firebase.apps||!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
     const auth=firebase.auth();
-    if(!persistenceReady)persistenceReady=auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(error=>{console.warn('Firebase LOCAL persistence',error);});
+    if(!persistenceReady)persistenceReady=auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(error=>{console.warn('Firebase LOCAL persistence',error);}).then(()=>{persistenceReadyDone=true;});
     return auth;
   }
   async function ensureLocalPersistence(){const auth=getAuth();if(persistenceReady)await persistenceReady;return auth;}
@@ -81,18 +81,37 @@
     const standalone=navigator.standalone===true||!!(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
     return ios&&standalone;
   }
+  function isIOSStandalone(){
+    const ua=navigator.userAgent||'';
+    const ios=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/i.test(ua)&&navigator.maxTouchPoints>1);
+    const standalone=navigator.standalone===true||!!(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
+    return ios&&standalone;
+  }
   async function signInGoogle(){
-    const auth=await ensureLocalPersistence(),provider=new firebase.auth.GoogleAuthProvider();
+    const auth=getAuth(),provider=new firebase.auth.GoogleAuthProvider();
     provider.setCustomParameters({prompt:'select_account'});
-    const transition=await prepareBacktestTransition();
+
     // iOS Home Screen apps cannot reliably host Firebase popup windows.
-    // Use the supported redirect flow there; normal Safari/desktop stays popup-first.
     if(isIOSStandalone()){
+      await ensureLocalPersistence();
+      const transition=await prepareBacktestTransition();
       try{if(transition)localStorage.setItem('gbc_auth_backtest_migration',JSON.stringify(transition));}catch(_){}
       await auth.signInWithRedirect(provider);return null;
     }
+
+    // Firebase popup must be opened during the original tap/click gesture.
+    // Persistence is initialized while the shared header is bootstrapped.
+    if(!persistenceReadyDone){
+      await ensureLocalPersistence();
+      const transition=await prepareBacktestTransition();
+      try{if(transition)localStorage.setItem('gbc_auth_backtest_migration',JSON.stringify(transition));}catch(_){}
+      await auth.signInWithRedirect(provider);return null;
+    }
+
+    const popupPromise=auth.signInWithPopup(provider);
+    const transition=await prepareBacktestTransition();
     let user;
-    try{user=(await auth.signInWithPopup(provider)).user;}
+    try{user=(await popupPromise).user;}
     catch(e){
       if(!['auth/popup-blocked','auth/operation-not-supported-in-this-environment'].includes(e.code))throw e;
       try{if(transition)localStorage.setItem('gbc_auth_backtest_migration',JSON.stringify(transition));}catch(_){}
