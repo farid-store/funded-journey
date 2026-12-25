@@ -137,6 +137,7 @@
     if(!stage||!track)return;
     let items=[],active=0,timer=null,paused=false;
     const safeUrl=value=>{try{const u=new URL(String(value||''),location.origin);return /^https?:$/.test(u.protocol)?u.href:'#';}catch(_){return '#';}};
+    const safeImage=value=>/^data:image\/(png|jpeg|webp|gif|svg\+xml);/i.test(String(value||''))?String(value):safeUrl(value);
     const render=()=>{
       if(!items.length)return;
       track.innerHTML='';
@@ -147,7 +148,7 @@
         card.href=safeUrl(item.url);card.target='_blank';card.rel='sponsored noopener noreferrer nofollow';
         card.setAttribute('aria-label','Kunjungi '+String(item.name||'partner'));
         const logo=document.createElement('span');logo.className='gb-partner-logo';
-        if(item.logo&&safeUrl(item.logo)!=='#'){const img=document.createElement('img');img.src=safeUrl(item.logo);img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>{logo.textContent=String(item.name||'G').slice(0,1).toUpperCase();};logo.appendChild(img);}
+        if(item.logo&&safeImage(item.logo)!=='#'){const img=document.createElement('img');img.src=safeImage(item.logo);img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.onerror=()=>{logo.textContent=String(item.name||'G').slice(0,1).toUpperCase();};logo.appendChild(img);}
         else logo.textContent=String(item.name||'G').slice(0,1).toUpperCase();
         const kind=document.createElement('span');kind.className='gb-partner-kind';kind.textContent=item.group==='prop'?'PROP FIRM':'BROKER';
         const name=document.createElement('strong');name.textContent=String(item.name||'Trading Partner');
