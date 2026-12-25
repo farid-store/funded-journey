@@ -1,0 +1,22 @@
+{
+  "id": "/",
+  "name": "Golden Break Capital",
+  "short_name": "Golden Break",
+  "description": "Golden Break Capital trading intelligence terminal.",
+  "lang": "id",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#090b0f",
+  "theme_color": "#090b0f",
+  "icons": [
+    {
+      "src": "/icons/gbc-app.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
