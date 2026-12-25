@@ -236,3 +236,19 @@ body,.app,.gbc-shell-header,.hud,.gpanel,.card,.panel{
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
+
+
+/* Persistent visual shell across document navigations. */
+@view-transition { navigation: auto; }
+.gbc-shell-header { view-transition-name: gbc-global-header; }
+.gbc-site-footer { view-transition-name: gbc-global-footer; }
+.gbc-mobile-nav { view-transition-name: gbc-global-mobile-nav; }
+::view-transition-old(gbc-global-header),
+::view-transition-new(gbc-global-header),
+::view-transition-old(gbc-global-footer),
+::view-transition-new(gbc-global-footer),
+::view-transition-old(gbc-global-mobile-nav),
+::view-transition-new(gbc-global-mobile-nav) { animation-duration: 180ms; }
+html.gbc-license-pending .gbc-site-footer,
+html.gbc-license-pending .gbc-mobile-nav { position: relative; z-index: 2147483001; visibility: visible !important; }
+html.gbc-license-pending .gbc-mobile-nav { position: fixed; }
