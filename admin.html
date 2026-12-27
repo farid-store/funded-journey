@@ -97,7 +97,7 @@
         <label class="ad-field"><span><input id="announceEnabled" type="checkbox"> Show announcement</span></label>
         <label class="ad-field">Announcement title<input id="announceTitle" maxlength="90"></label>
         <label class="ad-field full">Announcement body<textarea id="announceBody" maxlength="260"></textarea></label>
-        <div class="ad-field full"><div class="ad-actions"><button class="ad-btn" type="submit">SAVE LANDING SETTINGS</button></div><div id="landingMessage" class="ad-message"></div></div>
+        <div class="ad-field full"><div class="ad-actions"><button class="ad-btn" type="submit">SAVE LANDING SETTINGS</button><button class="ad-btn secondary" id="reloadLandingSettings" type="button">RELOAD FROM SERVER</button></div><div id="landingMessage" class="ad-message"></div></div>
       </form></div>
     </section>
     <section class="ad-section" data-section="logs">
@@ -120,7 +120,7 @@
         </div>
         <div class="ad-message" id="fjPartnerManagerMessage"></div>
       </div>
-      <div class="ad-card"><h2>Partner Visibility</h2><p class="ad-muted">Atur apakah pengunjung boleh mengaktifkan filter “Tampilkan partner kita saja”. Data partner dan kode diambil dari Firestore config/partners.</p><label class="ad-field"><span><input id="fjShowPartnerFilter" type="checkbox" checked> Tampilkan opsi “Partner Kita Saja” di portal publik</span></label><div class="ad-actions"><button class="ad-btn" id="fjSavePartnerSettings" type="button">SAVE PARTNER SETTINGS</button></div><div class="ad-message" id="fjPartnerSettingsMessage"></div>
+      <div class="ad-card"><h2>Partner Visibility</h2><p class="ad-muted">Atur apakah pengunjung boleh mengaktifkan filter “Tampilkan partner kita saja”. Data partner dan kode diambil dari Firestore config/partners.</p><label class="ad-field"><span><input id="fjShowPartnerFilter" type="checkbox" checked> Tampilkan opsi “Partner Kita Saja” di portal publik</span></label><div class="ad-actions"><button class="ad-btn" id="fjSavePartnerSettings" type="button">SAVE PARTNER SETTINGS</button></div><div class="ad-message" id="fjPartnerSettingsMessage"></div></div>
     </section>
     <section class="ad-section" data-section="research">
       <div class="ad-card">
