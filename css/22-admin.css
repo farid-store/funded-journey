@@ -20,9 +20,5 @@
 
 .ad-editor-details{margin-top:16px;border:1px solid var(--ad-border);background:rgba(255,255,255,.015)}.ad-editor-details>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;color:#e5cf9f;font:600 10px 'JetBrains Mono',monospace;letter-spacing:.09em;cursor:pointer}.ad-editor-details>summary::-webkit-details-marker{display:none}.ad-editor-details>summary:after{content:'+';font-size:18px;color:var(--ad-gold)}.ad-editor-details[open]>summary:after{content:'−'}.ad-editor-details>form{padding:16px;border-top:1px solid var(--ad-border)}.ad-editor-details h3{margin:14px 16px 0;font:600 15px Georgia,serif}.ad-editor-details>summary:hover{background:rgba(217,182,111,.045)}
 
-/* Accessibility and concise settings guidance */
-.gbc-admin [hidden]{display:none!important}
-.gbc-admin :focus-visible{outline:2px solid var(--ad-gold);outline-offset:3px}
-.ad-todo{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;text-align:left;cursor:pointer}
-.ad-todo:hover{border-color:rgba(217,182,111,.55);background:rgba(217,182,111,.09)}
-@media(prefers-reduced-motion:reduce){.gbc-admin *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+.gbc-admin :focus-visible{outline:2px solid #d9b674;outline-offset:2px}
+.gbc-admin .ad-todo{display:block;width:100%;text-align:left;margin:0 0 16px;cursor:pointer;color:inherit;font:inherit}
