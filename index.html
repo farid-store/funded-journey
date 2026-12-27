@@ -1,127 +1,19 @@
 <!doctype html>
-<html lang="id">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#090b0f">
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" type="image/svg+xml" href="/icons/gbc-app.svg">
-<link rel="apple-touch-icon" href="/icons/gbc-apple-touch-icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Golden Break">
-<meta name="description" content="Golden Break Capital — advanced trading intelligence and terminal.">
-<title>Golden Break Capital | Trading Intelligence</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/21-landing.css">
-<link rel="stylesheet" href="/css/22-landing-shell.css">
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
-<script src="/js/25-license-client.js"></script>
-</head>
-<body class="gbc-landing">
-<header class="gbc-shell-header"><a class="gbc-shell-brand" href="/"><span class="gbc-shell-mark"><span>G</span></span><span>GOLDEN BREAK CAPITAL<small>TRADING INTELLIGENCE</small></span></a><nav class="gbc-shell-links"><a href="#platform">Platform</a><a href="#modules">Modules</a><a href="#access">Access</a><a href="/terminal.html">Tools Directory</a></nav><button class="gbc-shell-cta" id="openLicense" type="button">LOGIN / LICENSE ↗</button></header>
-<main>
-<section class="gb-wrap gb-hero" id="platform">
-  <div>
-    <div class="gb-kicker" id="landingEyebrow">GOLDEN BREAK CAPITAL · ADVANCED TRADING PLATFORM</div>
-    <h1 id="landingHeadline">Read the market.<br><em>Manage the risk.</em><br>Execute with structure.</h1>
-    <p id="landingSubheadline">Satu terminal terpadu untuk memantau akun, membaca struktur pasar, mengelola posisi, menguji strategi, dan mengevaluasi performa.</p>
-    <div class="gb-hero-actions">
-      <button class="gb-btn" id="heroAccess">ACCESS FULL TERMINAL <span aria-hidden="true">↗</span></button>
-      <a class="gb-btn ghost" href="#modules">EXPLORE PLATFORM</a>
-    </div>
-    <div class="gb-note"><span class="gb-dot"></span> LICENSE-BASED ACCESS · SERVER VALIDATION</div>
-  </div>
-  <div class="gb-visual is-locked" aria-label="TradingView realtime chart and live account intelligence">
-    <div class="gb-visual-top"><span id="landingSymbol">MARKET STRUCTURE / XAUUSD</span><span id="landingAccountLabel">ACCOUNT INTEL / VERIFYING</span></div>
-    <div class="gb-tv-chart" id="gbTvWidget" aria-label="TradingView realtime market chart"></div>
-    <div id="overviewSensitive">
-    <div class="gb-visual-bottom" id="landingMetrics" aria-live="polite">
-      <div class="gb-mini"><small>BALANCE</small><b id="liveBalance">—</b></div>
-      <div class="gb-mini"><small>NET P/L</small><b id="liveNetPnl">—</b></div>
-      <div class="gb-mini"><small>WIN RATE</small><b id="liveWinRate">—</b></div>
-      <div class="gb-mini"><small id="liveRrLabel">AVG RR</small><b id="liveAvgRR">—</b></div>
-      <div class="gb-mini"><small>EQUITY</small><b id="liveEquity">—</b></div>
-      <div class="gb-mini"><small>FLOATING P/L</small><b id="liveFloating">—</b></div>
-      <div class="gb-mini"><small>AVG TRADE</small><b id="liveAvgTrade">—</b></div>
-      <div class="gb-mini"><small>TOTAL TRADES</small><b id="liveTotalTrades">—</b></div>
-      <div class="gb-mini"><small>W / L</small><b id="liveWinLoss">—</b></div>
-    </div>
-    <div class="gb-visual-caption" id="landingDataStatus">TRADINGVIEW REALTIME · ACCOUNT DATA REQUIRES LICENSE</div>
-    </div>
-    <div class="gb-overview-lock" id="overviewLock"><div class="gb-lock-mark" aria-hidden="true"></div><b>OVERVIEW TERKUNCI</b><span>Login untuk melihat account intelligence dan full access.</span><button class="gb-btn" id="overviewLogin" type="button">LOGIN UNTUK FULL AKSES ↗</button></div>
-  </div>
-</section>
-<div class="gb-strip"><div class="gb-wrap gb-strip-inner"><span><b>01</b> MARKET INTELLIGENCE</span><span><b>02</b> ACCOUNT MONITORING</span><span><b>03</b> TRADE MANAGEMENT</span><span><b>04</b> STRATEGY REPLAY</span></div></div>
-<section class="gb-wrap gb-partner-section" id="partners" aria-label="Official partners">
-  <div class="gb-partner-heading">
-    <div><div class="gb-kicker">OUR PARTNERS</div><h2>Trusted trading partners.</h2><p>Jelajahi broker dan prop firm yang terhubung dengan ekosistem Golden Break Capital.</p></div>
-    <a href="/terminal.html" class="gb-partner-more">EXPLORE ECOSYSTEM ↗</a>
-  </div>
-  <div class="gb-partner-stage" id="gbPartnerStage" aria-live="off">
-    <div class="gb-partner-track" id="gbPartnerTrack"></div>
-    <div class="gb-partner-controls"><button type="button" id="gbPartnerPrev" aria-label="Partner sebelumnya">←</button><span id="gbPartnerCount">01 / 01</span><button type="button" id="gbPartnerNext" aria-label="Partner berikutnya">→</button></div>
-  </div>
-</section>
-<section class="gb-wrap gb-section" id="modules">
-  <div class="gb-section-head"><div class="gb-kicker">THE PLATFORM</div><h2>One workspace.<br>Multiple layers of intelligence.</h2><p id="landingDescription">Seluruh alat trading ditempatkan dalam satu lingkungan kerja agar proses analisis, eksekusi, dan evaluasi tidak terpecah.</p></div>
-  <div class="gb-grid" id="featureGrid">
-    <article class="gb-feature"><div class="gb-index">01 / MARKET</div><h3>Market Intelligence</h3><p>Trend, struktur, key levels, liquidity, dan konteks pergerakan harga.</p></article>
-    <article class="gb-feature"><div class="gb-index">02 / ORDER FLOW</div><h3>Quantum DOM</h3><p>Visualisasi arus, level penting, serta model analisis order-flow.</p></article>
-    <article class="gb-feature"><div class="gb-index">03 / RESEARCH</div><h3>Backtest Lab</h3><p>Replay historis, drawing tools, simulasi, dan evaluasi strategi.</p></article>
-    <article class="gb-feature"><div class="gb-index">04 / ACCOUNTS</div><h3>Account Intelligence</h3><p>Pemantauan akun, posisi, riwayat, equity, dan performa.</p></article>
-    <article class="gb-feature"><div class="gb-index">05 / RISK</div><h3>Risk & Compliance</h3><p>Kontrol risiko, batas akun, eksposur, dan pemantauan disiplin.</p></article>
-    <article class="gb-feature"><div class="gb-index">06 / EXECUTION</div><h3>Command Intelligence</h3><p>Ringkasan kondisi trading untuk mendukung keputusan yang terukur.</p></article>
-  </div>
-</section>
-<section class="gb-wrap gb-section" id="access">
-  <div class="gb-access">
-    <div><div class="gb-kicker">LICENSED TERMINAL</div><h2>Enter the full trading environment.</h2><p>Akses terminal diberikan melalui LICENSE KEY yang diterbitkan dan dikelola oleh administrator Golden Break Capital.</p></div>
-    <button class="gb-btn" id="accessBottom">ENTER LICENSE KEY <span aria-hidden="true">↗</span></button>
-  </div>
-  <div class="gb-plan-grid" id="planGrid" aria-live="polite"></div>
-  <div id="announcement" hidden style="margin-top:24px;border:1px solid var(--gb-line);padding:18px 22px"><div class="gb-kicker">PLATFORM NOTICE</div><b id="announcementTitle"></b><p id="announcementBody" style="color:#9ba5b3;font-size:12px;margin-bottom:0"></p></div>
-</section>
-</main>
-<footer class="gbc-site-footer"><span>© <span id="year"></span> GOLDEN BREAK CAPITAL</span><span>TRADING INTELLIGENCE · LICENSED ACCESS</span><a id="supportLink" href="mailto:support@goldenbreakcapital.com" hidden>SUPPORT ↗</a></footer>
-
-<div class="gb-modal" id="licenseModal" role="dialog" aria-modal="true" aria-labelledby="licenseTitle">
-  <div class="gb-modal-card">
-    <button class="gb-modal-close" id="closeLicense" aria-label="Close">×</button>
-    <div class="gb-kicker">SECURE ACCESS</div>
-    <h2 id="licenseTitle">Unlock Full Terminal</h2>
-    <p>Masukkan LICENSE KEY yang diterbitkan administrator. Lisensi akan diverifikasi ke server dan diikat ke sesi akun ini.</p>
-    <form id="licenseForm">
-      <label class="gb-field"><span>LICENSE KEY</span><input id="licenseKey" name="licenseKey" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="GBC-XXXXXXXX-XXXXXXXX-..."></label>
-      <button class="gb-btn" id="licenseSubmit" type="submit">VERIFY & ENTER TERMINAL <span aria-hidden="true">↗</span></button>
-      <div class="gb-form-status" id="licenseStatus" role="status" aria-live="polite"></div>
-    </form>
-    <button class="gb-request-link" id="openRequestForm" type="button">Belum Punya Lisensi? Request Sekarang</button>
-    <form id="licenseRequestForm" hidden>
-      <div class="gb-request-divider">LICENSE REQUEST</div>
-      <label class="gb-field"><span>EMAIL AKUN GOOGLE</span><input id="requestEmail" type="email" readonly aria-readonly="true" placeholder="Login Google untuk mengisi email"><button class="gb-request-link" id="requestEmailLogin" type="button">LOGIN DENGAN GOOGLE ↗</button></label>
-      <label class="gb-field"><span>NAMA LENGKAP</span><input id="requestFullName" maxlength="100" required autocomplete="name"></label>
-      <label class="gb-field"><span>NAMA BROKER / PROPFIRM</span><input id="requestBroker" maxlength="100" required placeholder="Contoh: FTMO / Exness"></label>
-      <label class="gb-field"><span>NOMOR WHATSAPP AKTIF</span><input id="requestWhatsapp" type="tel" inputmode="tel" maxlength="20" required autocomplete="tel" placeholder="08xxxxxxxxxx atau +62xxxxxxxxxx"></label><small class="gb-form-hint">Wajib diisi. Admin menggunakan nomor ini untuk menghubungi Anda dan mengirim detail License Key melalui WhatsApp setelah lisensi disetujui.</small>
-      <label class="gb-field"><span>ID AKUN (OPSIONAL)</span><input id="requestAccountId" maxlength="80" placeholder="Masukkan jika ada"></label>
-      <button class="gb-btn" id="sendLicenseRequest" type="submit">KIRIM REQUEST ↗</button>
-      <div class="gb-form-status" id="requestStatus" role="status" aria-live="polite"></div>
-    </form>
-    <a class="gb-support" id="modalSupport" href="mailto:support@goldenbreakcapital.com" hidden>Need help with your license?</a>
-  </div>
-</div>
-<script src="/js/26-landing.js"></script>
-<script>
-  if ('serviceWorker' in navigator && location.protocol === 'https:') {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js', { scope: '/' })
-        .catch(error => console.warn('PWA service worker registration failed', error));
-    }, { once: true });
-  }
-</script>
-</body>
-</html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090b0f"><meta name="description" content="Funded Journey — Prop Firm Intelligence. Cari, bandingkan, dan verifikasi prop firm challenge serta kode partner diskon."><title>Funded Journey | Prop Firm Intelligence</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/23-prop-intel.css"></head>
+<body class="fj"><header class="fj-header"><div class="fj-shell fj-header-inner"><a class="fj-brand" href="/#overview" style="text-decoration:none">FUNDED JOURNEY<small>PROP FIRM INTELLIGENCE</small></a><nav class="fj-nav" aria-label="Main navigation"><button data-fj-tab="overview">Overview</button><button data-fj-tab="challenges">Challenge Finder</button><button data-fj-tab="promos">Partner Codes</button><button data-fj-tab="firms">Prop Firms</button><button data-fj-tab="rules">Rules</button><button data-fj-tab="payouts">Payout</button><button data-fj-tab="redflags">Red Flags</button><button data-fj-tab="news">News</button><button data-fj-tab="reviews">Reviews</button><button data-fj-tab="knowledge">Knowledge</button><button data-fj-tab="blocked">Komdigi</button></nav><div class="fj-head-actions"><a class="fj-btn ghost" href="/terminal.html">GOLDEN BREAK TERMINAL ↗</a></div></div></header>
+<div class="fj-shell"><section class="fj-hero"><div><div class="fj-kicker">INDEPENDENT PROP FIRM RESEARCH · INDONESIA</div><h1>Find the right challenge.<br><em>Compare with clarity.</em></h1><p>Platform riset prop firm untuk trader Indonesia. Cari challenge lintas pasar, bandingkan aturan dan biaya, temukan kode partner, serta periksa informasi risiko — tanpa perlu login.</p><div class="fj-hero-actions"><button class="fj-btn primary" data-fj-tab="challenges">EXPLORE CHALLENGES ↗</button><button class="fj-btn" data-fj-tab="promos">VIEW PARTNER CODES</button></div><div id="dataStatus" class="fj-disclosure">Memuat database…</div></div><div class="fj-hero-stats"><div class="fj-stat"><b id="statFirms">—</b><span>Prop Firms</span></div><div class="fj-stat"><b id="statChallenges">—</b><span>Challenges</span></div><div class="fj-stat"><b id="statPromos">—</b><span>Partner Offers</span></div><div class="fj-stat"><b id="statMarkets">4</b><span>Markets Tracked</span></div></div></section>
+<main class="fj-main">
+<section class="fj-panel active" id="panel-overview"><div class="fj-section-head"><div><div class="fj-kicker">OVERVIEW</div><h2>Research before you purchase.</h2><p>Semua fitur publik dapat diakses dari navigasi ini tanpa pindah halaman.</p></div><button class="fj-btn ghost" id="refreshData">REFRESH DATA ↻</button></div><div id="featuredPromos" class="fj-card-grid"></div><div class="fj-section-head"><div><div class="fj-kicker">MARKET COVERAGE</div><h2>Four markets. Different rules.</h2><p>Setiap pasar memakai kolom perbandingan sesuai karakter produknya.</p></div></div><div class="fj-pill-row"><button class="fj-pill" data-fj-tab="challenges">Forex & CFD</button><button class="fj-pill" data-fj-tab="challenges">Futures</button><button class="fj-pill" data-fj-tab="challenges">Crypto Spot</button><button class="fj-pill" data-fj-tab="challenges">Perps</button></div><p class="fj-disclosure">Harga, aturan, dan status dapat berubah. Selalu cek syarat resmi firm sebelum transaksi. Tautan afiliasi akan diberi disclosure secara jelas.</p></section>
+<section class="fj-panel" id="panel-challenges"><div class="fj-section-head"><div><div class="fj-kicker">CHALLENGE DATABASE</div><h2>Find & compare challenges.</h2><p id="challengeCount">0 challenge</p></div><button class="fj-btn" id="compareOpen">COMPARE SELECTED</button></div><div class="fj-pill-row"><button class="fj-pill active" data-market="all">All markets</button><button class="fj-pill" data-market="Forex & CFD">Forex & CFD</button><button class="fj-pill" data-market="Futures">Futures</button><button class="fj-pill" data-market="Crypto Spot">Crypto Spot</button><button class="fj-pill" data-market="Perps">Perps</button></div><div class="fj-toolbar"><input id="challengeSearch" class="fj-input search" placeholder="Cari firm, program, ukuran akun, aturan…"><select id="filterSize" class="fj-select"><option value="">All account sizes</option></select><select id="filterType" class="fj-select"><option value="">All challenge types</option></select><select id="filterDD" class="fj-select"><option value="">All drawdown types</option></select><select id="sortChallenge" class="fj-select"><option value="price">Sort: Discount price</option><option value="normal">Sort: Normal price</option><option value="size">Sort: Account size</option><option value="firm">Sort: Firm name</option></select></div><div class="fj-table-wrap"><table class="fj-table"><thead><tr><th>Compare</th><th>Firm / Market</th><th>Program</th><th>Account</th><th>Target</th><th>Daily Loss</th><th>Max Loss / DD</th><th>Price</th><th>Profit Split</th><th>Detail</th></tr></thead><tbody id="challengeRows"><tr><td colspan="10">Loading…</td></tr></tbody></table></div><div class="fj-disclosure">Maksimal 4 challenge dalam satu perbandingan. Harga diskon harus dikonfirmasi di checkout resmi.</div></section>
+<section class="fj-panel" id="panel-promos"><div class="fj-section-head"><div><div class="fj-kicker">PARTNER CODES</div><h2>Verified offers & discounts.</h2><p>Kode promo, nilai diskon, masa berlaku, dan tautan resmi.</p></div></div><div id="promoGrid" class="fj-card-grid"></div></section>
+<section class="fj-panel" id="panel-firms"><div class="fj-section-head"><div><div class="fj-kicker">FIRM DIRECTORY</div><h2>Prop firm profiles.</h2><p>Ringkasan, pasar, status verifikasi, legal entity, dan sumber.</p></div></div><div id="firmGrid" class="fj-card-grid"></div></section>
+<section class="fj-panel" id="panel-rules"><div class="fj-section-head"><div><div class="fj-kicker">RULE COMPARISON</div><h2>Understand the rules.</h2><p>News trading, weekend, overnight, EA, copy trade, hedging, VPN/VPS, consistency, dan inactivity.</p></div></div><div id="rulesGrid" class="fj-card-grid"></div></section>
+<section class="fj-panel" id="panel-payouts"><div class="fj-section-head"><div><div class="fj-kicker">PAYOUT INTELLIGENCE</div><h2>Know the withdrawal conditions.</h2><p>Profit split, first payout, frequency, minimum days, caps, buffer, and methods.</p></div></div><div id="payoutGrid" class="fj-card-grid"></div></section>
+<section class="fj-panel" id="panel-redflags"><div class="fj-section-head"><div><div class="fj-kicker">RISK MONITOR</div><h2>Red flags & verification notes.</h2><p>Bedakan fakta terverifikasi, laporan trader, dan informasi yang belum jelas.</p></div></div><div id="redflagGrid" class="fj-card-grid"></div></section>
+<section class="fj-panel" id="panel-news"><div class="fj-section-head"><div><div class="fj-kicker">TERMINAL NEWS</div><h2>News & market updates.</h2><p>Kalender ekonomi WIB dan pembaruan prop firm.</p></div></div><div id="newsGrid" class="fj-card-grid"></div></section>
+<section class="fj-panel" id="panel-reviews"><div class="fj-section-head"><div><div class="fj-kicker">TRADER REVIEWS</div><h2>Community experience.</h2><p>Ulasan harus diberi label bukti dan status verifikasinya.</p></div></div><div id="reviewGrid" class="fj-card-grid"></div></section>
+<section class="fj-panel" id="panel-knowledge"><div class="fj-section-head"><div><div class="fj-kicker">KNOWLEDGE CENTER</div><h2>Learn before choosing.</h2><p>Drawdown, consistency, payout rules, trading restrictions, and market guides.</p></div></div><div id="articleGrid" class="fj-card-grid"></div></section>
+<section class="fj-panel" id="panel-blocked"><div class="fj-section-head"><div><div class="fj-kicker">INDONESIA ACCESS STATUS</div><h2>Komdigi domain status.</h2><p>Catat status dan tanggal pemeriksaan. Hindari klaim hukum tanpa sumber resmi.</p></div></div><div id="blockedGrid" class="fj-card-grid"></div></section>
+</main><div class="fj-compare-bar" id="compareBar"><span id="compareCount">0 dipilih</span><button class="fj-btn primary" id="compareOpen" type="button">OPEN COMPARISON</button></div>
+<footer class="fj-footer"><span>© 2026 FUNDED JOURNEY · PROP FIRM INTELLIGENCE</span><span>INDEPENDENT RESEARCH · AFFILIATE DISCLOSURE · NOT FINANCIAL ADVICE</span><span><a href="/terminal.html" style="color:var(--fj-gold)">GOLDEN BREAK TERMINAL ↗</a></span></footer></div>
+<div class="fj-modal" id="detailModal"><div class="fj-modal-card" id="detailContent"></div></div><script src="/js/30-prop-intel.js"></script></body></html>
