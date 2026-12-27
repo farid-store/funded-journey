@@ -124,7 +124,16 @@ function fillLanding(){
  $('globalEnabled').checked=s.globalEnabled!==false;$('maintenance').checked=s.maintenance===true;
  $('announceEnabled').checked=a.enabled===true;$('announceTitle').value=a.title||'';$('announceBody').value=a.body||'';
 }
+function renderTodo(){
+ const count=S.requests.filter(x=>x.status==='pending').length,host=document.querySelector('[data-section="overview"]');
+ if(!host)return;
+ let el=$('pendingTodo');
+ if(!el){el=document.createElement('button');el.type='button';el.id='pendingTodo';el.className='ad-notice ad-todo';el.addEventListener('click',()=>document.querySelector('[data-tab="requests"]')?.click());host.prepend(el);}
+ el.hidden=count===0;
+ el.textContent=count+' permintaan lisensi menunggu ditinjau. Buka daftar permintaan →';
+}
 function renderLogs(){
+ renderTodo();
  $('auditRows').innerHTML=S.logs.map(x=>'<tr><td>'+esc(date(x.createdAt))+'</td><td class="ad-mono">'+esc(x.action)+'</td><td>'+esc(x.targetId||'—')+'</td><td class="ad-muted">'+esc(JSON.stringify(x.details||{}))+'</td></tr>').join('')||'<tr><td colspan="4" class="ad-empty">Belum ada log.</td></tr>';
 }
 function closeModal(id){$(id).classList.remove('open');}
