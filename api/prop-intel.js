@@ -89,7 +89,26 @@ module.exports=async function(req,res){
   }
 
   if(action==='admin:settings:get'){const snap=await db.collection('fj_settings').doc('portal').get();const v=snap.exists?(snap.data()||{}):{};return res.status(200).json({ok:true,settings:{showPartnerOnlyToggle:v.showPartnerOnlyToggle!==false,brandName:clean(v.brandName||'FUNDED JOURNEY',60),heroEyebrow:clean(v.heroEyebrow||'INDEPENDENT PROP FIRM RESEARCH · INDONESIA',100),heroTitle:clean(v.heroTitle||'Find the right challenge.',120),heroSubtitle:clean(v.heroSubtitle||'Platform riset prop firm untuk trader Indonesia. Cari challenge lintas pasar, bandingkan aturan dan biaya, temukan kode partner, serta periksa informasi risiko — tanpa perlu login.',500),announcement:clean(v.announcement||'',240),accentColor:/^#[0-9a-fA-F]{6}$/.test(v.accentColor||'')?v.accentColor:'#d9b674',showHeroStats:v.showHeroStats!==false,showMarketCoverage:v.showMarketCoverage!==false,showAnnouncement:v.showAnnouncement===true}});}
-  if(action==='admin:settings:save'){const input=body.settings||{};const settings={showPartnerOnlyToggle:input.showPartnerOnlyToggle!==false,brandName:clean(input.brandName||'FUNDED JOURNEY',60),heroEyebrow:clean(input.heroEyebrow||'',100),heroTitle:clean(input.heroTitle||'',120),heroSubtitle:clean(input.heroSubtitle||'',500),announcement:clean(input.announcement||'',240),accentColor:/^#[0-9a-fA-F]{6}$/.test(input.accentColor||'')?input.accentColor:'#d9b674',showHeroStats:input.showHeroStats!==false,showMarketCoverage:input.showMarketCoverage!==false,showAnnouncement:input.showAnnouncement===true,updatedAt:new Date().toISOString()};await db.collection('fj_settings').doc('portal').set(settings,{merge:true});return res.status(200).json({ok:true,settings});}
+  if(action==='admin:settings:save'){
+   const input=body.settings||{},ref=db.collection('fj_settings').doc('portal'),snap=await ref.get(),current=snap.exists?(snap.data()||{}):{};
+   const pick=(key,fallback,max)=>clean(Object.prototype.hasOwnProperty.call(input,key)?input[key]:(current[key]!==undefined?current[key]:fallback),max);
+   const colorCandidate=Object.prototype.hasOwnProperty.call(input,'accentColor')?input.accentColor:current.accentColor;
+   const settings={
+    showPartnerOnlyToggle:typeof input.showPartnerOnlyToggle==='boolean'?input.showPartnerOnlyToggle:current.showPartnerOnlyToggle!==false,
+    brandName:pick('brandName','FUNDED JOURNEY',60),
+    heroEyebrow:pick('heroEyebrow','INDEPENDENT PROP FIRM RESEARCH · INDONESIA',100),
+    heroTitle:pick('heroTitle','Find the right challenge.',120),
+    heroSubtitle:pick('heroSubtitle','Platform riset prop firm untuk trader Indonesia. Cari challenge lintas pasar, bandingkan aturan dan biaya, temukan kode partner, serta periksa informasi risiko — tanpa perlu login.',500),
+    announcement:pick('announcement','',240),
+    accentColor:/^#[0-9a-fA-F]{6}$/.test(String(colorCandidate||''))?String(colorCandidate):(/^#[0-9a-fA-F]{6}$/.test(current.accentColor||'')?current.accentColor:'#d9b674'),
+    showHeroStats:typeof input.showHeroStats==='boolean'?input.showHeroStats:current.showHeroStats!==false,
+    showMarketCoverage:typeof input.showMarketCoverage==='boolean'?input.showMarketCoverage:current.showMarketCoverage!==false,
+    showAnnouncement:typeof input.showAnnouncement==='boolean'?input.showAnnouncement:current.showAnnouncement===true,
+    updatedAt:new Date().toISOString()
+   };
+   await ref.set(settings,{merge:true});
+   return res.status(200).json({ok:true,settings});
+  }
   if(action==='admin:list'){
    const type=String(body.type||'');if(!ADMIN_TYPES.includes(type))fail('Tipe data tidak valid.');
    if(type==='newsletterSubscribers'){const snap=await db.collection('fj_newsletterSubscribers').orderBy('createdAt','desc').limit(2000).get();return res.status(200).json({ok:true,items:snap.docs.map(d=>({id:d.id,...d.data()}))});}
