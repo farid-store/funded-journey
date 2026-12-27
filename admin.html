@@ -115,7 +115,7 @@
           <label class="ad-field">Discount Price<input id="fjDiscountPrice" maxlength="60"></label>
           <label class="ad-field">Profit Split<input id="fjSplit" maxlength="80"></label>
           <label class="ad-field">Payout Terms<input id="fjPayout" maxlength="220"></label>
-          <label class="ad-field">Promo Code<input id="fjCode" maxlength="100"></label>
+          <label class="ad-field">Promo Code<input id="fjCode" maxlength="100"></label><label class="ad-field">Partner Slot ID<input id="fjPartnerId" maxlength="24" placeholder="contoh: prop1 / broker1"></label><label class="ad-field"><span><input id="fjIsPartner" type="checkbox"> Tandai sebagai challenge partner resmi kita</span></label>
           <label class="ad-field">Discount / Offer<input id="fjDiscount" maxlength="80"></label>
           <label class="ad-field">Website / Affiliate URL<input id="fjUrl" maxlength="500" placeholder="https://"></label>
           <label class="ad-field">Logo URL<input id="fjLogo" maxlength="500" placeholder="https://"></label>
@@ -127,6 +127,7 @@
           <div class="ad-field full"><button class="ad-btn" type="submit" id="fjSave">SAVE CONTENT</button> <button class="ad-btn secondary" type="button" id="fjReset">CLEAR FORM</button><span id="fjMessage" class="ad-message"></span></div>
         </form>
       </div>
+      <div class="ad-card"><h2>Partner Visibility</h2><p class="ad-muted">Atur apakah pengunjung boleh mengaktifkan filter “Tampilkan partner kita saja”. Data partner dan kode diambil dari Firestore config/partners.</p><label class="ad-field"><span><input id="fjShowPartnerFilter" type="checkbox" checked> Tampilkan opsi “Partner Kita Saja” di portal publik</span></label><div class="ad-actions"><button class="ad-btn" id="fjSavePartnerSettings" type="button">SAVE PARTNER SETTINGS</button></div><div class="ad-message" id="fjPartnerSettingsMessage"></div></div>
       <div class="ad-card">
         <h2>Import ArenaFunded Markdown Dataset</h2>
         <p class="ad-muted">Dataset awal sudah dibundel: 602 challenge, 26 prop firm, 26 aturan, 26 catatan keamanan, dan 8 kode diskon partner. Data awal langsung tampil di website dan dapat diedit dari CMS. Gunakan importer hanya saat ingin memperbarui dataset: impor rekap_arenafunded_lengkap.md untuk challenge/rules, lalu rekap_arenafunded.md untuk daftar firm/promo. Data impor diberi status Published agar langsung tampil; tanggal sumber tetap dicatat.</p>
