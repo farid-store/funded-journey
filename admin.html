@@ -35,6 +35,7 @@
       <div class="ad-nav-group"><small>WEBSITE MANAGEMENT</small>
         <button data-tab="landing">Landing & Notice</button>
         <button data-tab="partners">Partners & Promo</button>
+        <button data-tab="best-seller">Best Seller</button>
         <button data-tab="research">Firm Research</button>
         <button data-tab="content">Portal Content</button>
         <button data-tab="portal">Portal Appearance</button>
@@ -123,6 +124,27 @@
       </div>
       <div class="ad-card"><h2>Partner Visibility</h2><p class="ad-muted">Atur apakah pengunjung boleh mengaktifkan filter “Tampilkan partner kita saja”. Data partner dan kode diambil dari Firestore config/partners.</p><label class="ad-field"><span><input id="fjShowPartnerFilter" type="checkbox" checked> Tampilkan opsi “Partner Kita Saja” di portal publik</span></label><div class="ad-actions"><button class="ad-btn" id="fjSavePartnerSettings" type="button">SAVE PARTNER SETTINGS</button></div><div class="ad-message" id="fjPartnerSettingsMessage"></div></div>
     </section>
+    <section class="ad-section" data-section="best-seller">
+      <div class="ad-card">
+        <div class="ad-card-heading"><div><h2>Best Seller Showcase</h2><p class="ad-muted">Pilih challenge atau partner yang ingin ditampilkan pada slider publik. Urutan di sini menjadi urutan rotasi slider. Jumlah item tidak dibatasi oleh lima kartu yang terlihat.</p></div><button class="ad-btn secondary" id="bsReload" type="button">RELOAD</button></div>
+        <details class="ad-editor-details" id="bsEditorDetails">
+          <summary id="bsEditorSummary">ADD BEST SELLER ITEM</summary>
+          <form class="ad-form" id="bsForm">
+            <label class="ad-field">Item type<select id="bsSourceType"><option value="challenge">Challenge / Program</option><option value="partner">Partner / Promo</option><option value="custom">Custom offer</option></select></label>
+            <label class="ad-field" id="bsSourceWrap">Select item<select id="bsSourceId"><option value="">Loading items…</option></select></label>
+            <label class="ad-field full">Display title<input id="bsTitle" maxlength="160" required placeholder="Judul yang tampil di slider"></label>
+            <label class="ad-field">Label<input id="bsLabel" maxlength="80" placeholder="EDITOR'S PICK · FOREX & CFD"></label>
+            <label class="ad-field">Sort order<input id="bsOrder" type="number" min="1" max="9999" value="1"></label>
+            <label class="ad-field full">Short description<textarea id="bsDescription" rows="3" maxlength="420" placeholder="Ringkasan pendek yang nyaman dibaca pada card slider."></textarea></label>
+            <label class="ad-field full">Custom destination URL<input id="bsUrl" maxlength="600" placeholder="Optional · https://…"></label>
+            <label class="ad-field"><span><input id="bsPublished" type="checkbox" checked> Tampilkan di slider publik</span></label>
+            <div class="ad-field full"><div class="ad-actions"><button class="ad-btn" id="bsSave" type="submit">SAVE BEST SELLER</button><button class="ad-btn secondary" id="bsReset" type="button">CLEAR FORM</button></div><div id="bsMessage" class="ad-message"></div></div>
+          </form>
+        </details>
+      </div>
+      <div class="ad-card"><div class="ad-toolbar"><div><h2 style="margin:0">Slider Items</h2><span id="bsCount" class="ad-muted"></span></div><input id="bsSearch" placeholder="Cari item…"></div><div class="ad-table-wrap"><table><thead><tr><th>ORDER</th><th>ITEM</th><th>TYPE</th><th>STATUS</th><th>DESTINATION</th><th>ACTIONS</th></tr></thead><tbody id="bsRows"><tr><td colspan="6" class="ad-empty">Memuat daftar…</td></tr></tbody></table></div></div>
+      <div class="ad-notice">Slider publik menampilkan lima kartu sekaligus: kartu tengah paling menonjol, dua kartu di samping lebih redup, dan item terus berputar mengikuti daftar aktif.</div>
+    </section>
     <section class="ad-section" data-section="research">
       <div class="ad-card">
         <h2>Firm Research Manager</h2>
@@ -170,7 +192,7 @@
     </section>
     <section class="ad-section" data-section="content">
       <div class="ad-card">
-        <div class="ad-card-heading"><div><h2>Portal Content Manager</h2><p class="ad-muted">Kelola artikel, berita, ulasan, dan pilihan challenge yang ditampilkan di portal. Setiap jenis konten memiliki daftar dan editor sendiri.</p></div><div class="ad-toolbar"><select id="cmType"><option value="news">News</option><option value="articles">Knowledge / Articles</option><option value="reviews">Reviews</option><option value="bestSeller">Best Seller</option><option value="newsletterSubscribers">Newsletter Subscribers (read-only)</option></select><button class="ad-btn secondary" id="cmRefresh" type="button">REFRESH</button></div></div>
+        <div class="ad-card-heading"><div><h2>Portal Content Manager</h2><p class="ad-muted">Kelola berita, artikel, dan ulasan portal. Pengaturan Best Seller tersedia di menu tersendiri.</p></div><div class="ad-toolbar"><select id="cmType"><option value="news">News</option><option value="articles">Knowledge / Articles</option><option value="reviews">Reviews</option><option value="newsletterSubscribers">Newsletter Subscribers (read-only)</option></select><button class="ad-btn secondary" id="cmRefresh" type="button">REFRESH</button></div></div>
         <div id="cmEditorWrap">
           <details class="ad-editor-details" id="cmEditorDetails"><summary>ADD / EDIT PORTAL CONTENT</summary>
           <h3 id="cmFormTitle">Create / Edit Content</h3>
