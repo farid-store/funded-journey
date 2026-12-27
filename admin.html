@@ -46,7 +46,7 @@
     <div class="ad-sidebar-foot">SERVER-VALIDATED OWNER SESSION<br>Golden Break Terminal · Admin</div>
   </aside>
   <main class="ad-main">
-    <header class="ad-top"><div><h1 id="pageTitle">Overview</h1><p>Kelola lisensi, akses platform, dan konfigurasi landing page.</p></div><button class="ad-btn" id="openOwnerTerminal" type="button">OPEN TERMINAL ↗</button><button class="ad-btn secondary" id="adminLogout">SIGN OUT</button></header>
+    <header class="ad-top"><div><h1 id="pageTitle">Overview</h1><p>Kelola lisensi, member, partner, riset, dan konten portal dari satu dashboard.</p></div><button class="ad-btn" id="openOwnerTerminal" type="button">OPEN TERMINAL ↗</button><button class="ad-btn secondary" id="adminLogout">SIGN OUT</button></header>
     <section class="ad-section active" data-section="overview">
       <div class="ad-grid">
         <div class="ad-stat"><small>Total License Keys</small><b id="statTotal">—</b><span>All issued keys</span></div>
@@ -86,7 +86,7 @@
       <div class="ad-card"><h2>Global Feature Availability</h2><p class="ad-muted">Nonaktifkan fitur yang sedang maintenance atau belum ingin ditampilkan. Perubahan berlaku pada sesi lisensi berikutnya.</p><div id="globalFeatureOptions" class="ad-feature-grid"></div><div class="ad-actions" style="margin-top:16px"><button class="ad-btn" id="saveFeatures">SAVE FEATURE ACCESS</button></div><div class="ad-message" id="featureMessage"></div></div>
     </section>
     <section class="ad-section" data-section="landing">
-      <div class="ad-card"><h2>Landing Page Content</h2><form id="landingForm" class="ad-form">
+      <div class="ad-card"><h2>Golden Break Terminal · Landing & Notice</h2><p class="ad-muted">Atur teks landing page Terminal, tombol akses, status aktivasi lisensi, maintenance, dan pengumuman.</p><form id="landingForm" class="ad-form">
         <label class="ad-field">Eyebrow<input id="landEyebrow" maxlength="90"></label>
         <label class="ad-field">CTA Label<input id="landCta" maxlength="36"></label>
         <label class="ad-field full">Headline<input id="landHeadline" maxlength="110"></label>
@@ -132,7 +132,7 @@
               <option value="firms">Prop Firms</option><option value="challenges">Challenges</option><option value="rules">Rules</option><option value="payouts">Payouts</option><option value="redFlags">Red Flags</option><option value="blocked">Indonesia Access Status</option>
             </optgroup>
           </select><button class="ad-btn secondary" id="fjRefresh">REFRESH</button></div>
-        <form class="ad-form" id="fjItemForm">
+        <details class="ad-editor-details" id="fjEditorDetails"><summary>ADD / EDIT RESEARCH RECORD</summary><form class="ad-form" id="fjItemForm">
           <label class="ad-field">ID (optional)<input id="fjId" maxlength="90" placeholder="Auto-generated if blank"></label>
           <label class="ad-field">Firm / Name<input id="fjName" maxlength="180" required></label>
           <label class="ad-field">Market / Category<input id="fjMarket" maxlength="80" placeholder="Forex & CFD / Futures / Crypto Spot / Perps"></label>
@@ -157,7 +157,7 @@
           <label class="ad-field full">Additional fields (JSON)<textarea id="fjExtra" rows="4" placeholder='{"EA / bot":"Allowed with restrictions","Weekend":"Allowed"}'></textarea></label>
           <label class="ad-field"><input id="fjPublished" type="checkbox" checked> Published</label>
           <div class="ad-field full"><button class="ad-btn" type="submit" id="fjSave">SAVE CONTENT</button> <button class="ad-btn secondary" type="button" id="fjReset">CLEAR FORM</button><span id="fjMessage" class="ad-message"></span></div>
-        </form>
+        </form></details>
       </div>
       <div class="ad-card">
         <h2>Import ArenaFunded Markdown Dataset</h2>
@@ -182,14 +182,14 @@
             <label class="ad-field full">Additional fields (JSON)<textarea id="cmExtra" rows="4" placeholder='{"author":"Editorial Team","readingTime":"5 min"}'></textarea></label>
             <label class="ad-field"><span><input id="cmPublished" type="checkbox" checked> Published</span></label>
             <div class="ad-field full"><div class="ad-actions"><button class="ad-btn" type="submit" id="cmSave">SAVE CONTENT</button><button class="ad-btn secondary" type="button" id="cmClear">CLEAR FORM</button></div><div id="cmMessage" class="ad-message"></div></div>
-          </form>
+          </form></details>
         </div>
       </div>
       <div class="ad-card"><div class="ad-toolbar"><div><h2 style="margin:0">Content Records</h2><span id="cmCount" class="ad-muted"></span></div><input id="cmSearch" placeholder="Search title, category, description…"></div><div class="ad-table-wrap"><table><thead><tr><th>TITLE / EMAIL</th><th>CATEGORY</th><th>LINK / SUMMARY</th><th>STATUS</th><th>UPDATED</th><th>ACTION</th></tr></thead><tbody id="cmRows"><tr><td colspan="6" class="ad-empty">Memuat konten…</td></tr></tbody></table></div></div>
       <div class="ad-card"><h2>Publishing Notes</h2><p class="ad-muted">Konten bertanda Published akan tersedia di bagian portal yang sesuai. Field khusus per jenis konten dapat disimpan di Additional fields (JSON). Newsletter Subscribers ditampilkan hanya untuk dibaca di sini.</p></div>
     </section>
     <section class="ad-section" data-section="portal"><div class="ad-card">
-        <h2>Portal Appearance</h2>
+        <h2>Funded Journey · Portal Appearance</h2>
         <p class="ad-muted">Atur identitas portal, hero, announcement bar, warna aksen, dan elemen yang ditampilkan pengunjung.</p>
         <div class="ad-form">
           <label class="ad-field">Brand Name<input id="fjBrandName" maxlength="60" placeholder="FUNDED JOURNEY"></label>
