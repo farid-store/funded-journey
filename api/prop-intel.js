@@ -24,7 +24,7 @@ module.exports=async function(req,res){
  try{
   const db=services();let body=req.method==='GET'?{action:String(req.query.action||'public')}:req.body;if(typeof body==='string'){try{body=JSON.parse(body)}catch(_){body={}}}body=body||{};const action=String(body.action||'public');
   if(action==='newsletter:subscribe'){
-   const email=clean(body.email,180).toLowerCase();if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||body.consent!==true)fail('Email valid dan persetujuan newsletter wajib diisi.');
+   const email=clean(body.email,180).toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||body.consent!==true)fail('Email valid dan persetujuan newsletter wajib diisi.');
    const id=crypto.createHash('sha256').update(email).digest('hex');const ref=db.collection('fj_newsletterSubscribers').doc(id);const snap=await ref.get();const now=new Date().toISOString();await ref.set({email,consent:true,status:'active',createdAt:snap.exists?(snap.data()||{}).createdAt||now:now,updatedAt:now},{merge:true});return res.status(200).json({ok:true,message:'Berhasil berlangganan newsletter.'});
   }
   if(action==='public'){
