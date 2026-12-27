@@ -140,7 +140,7 @@ $('bsSourceType').addEventListener('change',()=>{bsPopulateSources();$('bsSource
 $('bsSourceId').addEventListener('change',()=>bsAutofill(true));$('bsSourceSearch').addEventListener('input',bsPopulateSources);
 $('bsForm').addEventListener('submit',async e=>{
  e.preventDefault();const b=$('bsSave'),old=b.textContent;b.disabled=true;b.textContent='SAVING…';
- try{const item=makeBestSeller();const r=await api('admin:save',{type:'bestSeller',item});msg('bsMessage','Best Seller tersimpan: '+r.id);await loadBestSeller();resetBestSeller();}
+ try{const item=makeBestSeller();const r=await api('admin:save',{type:'bestSeller',item});await loadBestSeller();resetBestSeller();msg('bsMessage','Best Seller berhasil disimpan: '+r.id);}
  catch(e){msg('bsMessage',e.message,true);}
  finally{b.disabled=false;b.textContent=bsEditingId?'UPDATE BEST SELLER':'SAVE BEST SELLER';}
 });
