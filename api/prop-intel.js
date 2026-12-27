@@ -49,10 +49,7 @@ module.exports=async function(req,res){
   }
   if(action==='brand'){
    const snap=await db.collection('fj_settings').doc('portal').get(),v=snap.exists?(snap.data()||{}):{};
-   return res.status(200).json({ok:true,settings:{
-    brandName:clean(v.brandName||'FUNDED JOURNEY',60),
-    accentColor:/^#[0-9a-fA-F]{6}$/.test(v.accentColor||'')?v.accentColor:'#d9b674'
-   }});
+   return res.status(200).json({ok:true,settings:{brandName:clean(v.brandName||'',60),accentColor:clean(v.accentColor||'',7)}});
   }
   if(action==='public'){
    const types=await Promise.all(TYPES.map(t=>list(db,t,false)));const data={};TYPES.forEach((t,i)=>data[t]=types[i]);
