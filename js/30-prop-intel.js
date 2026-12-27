@@ -7,7 +7,51 @@ const money=v=>{const n=Number(String(v||'').replace(/[^0-9.]/g,''));return Numb
 const marketName=m=>({'Forex & CFD':'Forex & CFD','Futures':'Futures','Crypto Spot':'Crypto Spot','Perps':'Perps'}[m]||m||'—');
 function go(tab,updateUrl=true){if(!document.getElementById('panel-'+tab))tab='overview';state.tab=tab;const labels={bestSeller:'BEST SELLER',verify:'FIRM VERIFICATION',rules:'RULES & RESTRICTIONS',payouts:'PAYOUT INTELLIGENCE',redflags:'RISK MONITOR',news:'NEWS',reviews:'TRADER REVIEWS',knowledge:'KNOWLEDGE CENTER',blocked:'ACCESS STATUS',newsletter:'NEWSLETTER',methodology:'METHODOLOGY'};const label=$('fjMoreLabel'),trigger=$('fjMoreTrigger'),menu=$('fjMoreMenu');if(label)label.textContent=labels[tab]||'MORE RESEARCH';if(trigger){trigger.classList.toggle('active',!!labels[tab]);trigger.setAttribute('aria-expanded','false');}if(menu)menu.hidden=true;document.querySelectorAll('.fj-panel').forEach(x=>x.classList.toggle('active',x.id==='panel-'+tab));document.querySelectorAll('[data-fj-tab]').forEach(x=>x.classList.toggle('active',x.dataset.fjTab===tab));if(updateUrl&&location.hash!=='#'+tab)history.pushState({tab},'','#'+tab);renderTab();const panel=document.getElementById('panel-'+tab);if(panel&&updateUrl)panel.scrollIntoView({behavior:'smooth',block:'start'});}
 function applyPortalSettings(){const p=state.data.portalSettings||{};const set=(id,v)=>{const el=$(id);if(el&&v)el.textContent=v;};set('fjHeroEyebrow',p.heroEyebrow);set('fjHeroTitle',p.heroTitle);set('fjHeroSubtitle',p.heroSubtitle);const brand=document.querySelector('.fj-brand');if(brand&&p.brandName)brand.firstChild.textContent=p.brandName;const root=document.documentElement;if(/^#[0-9a-f]{6}$/i.test(p.accentColor||''))root.style.setProperty('--fj-gold',p.accentColor);const ann=$('fjAnnouncement');if(ann){ann.textContent=p.announcement||'';ann.hidden=!(p.showAnnouncement&&p.announcement);}const stats=document.querySelector('.fj-hero-stats');if(stats)stats.hidden=p.showHeroStats===false;const coverage=document.querySelector('#panel-overview .fj-market-coverage-wrap');if(coverage)coverage.hidden=p.showMarketCoverage===false;if($('partnerFilterWrap'))$('partnerFilterWrap').hidden=p.showPartnerOnlyToggle!==true;}
-async function load(){try{const r=await fetch('/api/prop-intel?action=public',{cache:'no-store'});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Gagal memuat database');state.data=d.data||state.data;applyPortalSettings();}catch(e){console.warn('[Funded Journey]',e);$('dataStatus').textContent='Database belum terhubung. Admin perlu mempublikasikan data terlebih dahulu.';}renderAll();}
+const LANDING_DEFAULTS={
+ eyebrow:'GOLDEN BREAK CAPITAL · TRADING INTELLIGENCE',
+ headline:'A clearer view of every trading decision.',
+ subheadline:'One workspace for market structure, account intelligence, trade management, and historical analysis.',
+ description:'A focused trading environment built around data, discipline, and execution.',
+ ctaLabel:'ACCESS FULL TERMINAL'
+};
+async function loadSiteNotice(){
+ try{
+  const response=await fetch('/api/license',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'public:settings'})});
+  const settings=await response.json();
+  if(!response.ok||!settings.ok)return;
+  const main=document.querySelector('.fj-main'),footer=document.querySelector('.fj-footer');
+  if(!main)return;
+  main.querySelectorAll('[data-fj-site-notice]').forEach(el=>el.remove());
+  const addNotice=(title,body,tone)=>{
+   const el=document.createElement('div');el.className='fj-notice '+tone;el.dataset.fjSiteNotice='true';el.setAttribute('role','status');
+   const heading=document.createElement('strong');heading.textContent=title;
+   const message=document.createElement('span');message.textContent=body;
+   el.append(heading,message);main.prepend(el);
+  };
+  const announcement=settings.announcement||{};
+  if(announcement.enabled&&(announcement.title||announcement.body))addNotice(announcement.title||'Pengumuman',announcement.body||'','info');
+  if(settings.maintenance===true||settings.globalEnabled===false)addNotice('Terminal sedang nonaktif sementara','Riset Funded Journey tetap dapat dibaca. Aktivasi atau akses terminal akan tersedia kembali setelah layanan diaktifkan.','warn');
+  const landing=settings.landing||{};
+  const custom=(key)=>String(landing[key]||'').trim()&&String(landing[key]).trim()!==LANDING_DEFAULTS[key];
+  const setText=(id,value)=>{const el=$(id);if(el&&value)el.textContent=value;};
+  if(custom('eyebrow'))setText('fjHeroEyebrow',landing.eyebrow);
+  if(custom('headline'))setText('fjHeroTitle',landing.headline);
+  const heroParts=[];
+  if(custom('subheadline'))heroParts.push(landing.subheadline);
+  if(custom('description'))heroParts.push(landing.description);
+  if(heroParts.length)setText('fjHeroSubtitle',heroParts.join(' '));
+  if(custom('ctaLabel'))setText('fjHeroCta',landing.ctaLabel);
+  const supportUrl=String(landing.supportUrl||'').trim();
+  const existing=footer&&footer.querySelector('[data-fj-support-link]');
+  if(existing)existing.remove();
+  if(footer&&/^(https:\/\/|mailto:)/i.test(supportUrl)){
+   const link=document.createElement('a');link.dataset.fjSupportLink='true';link.href=supportUrl;link.textContent='Hubungi dukungan';
+   link.rel='noopener noreferrer';if(/^https:\/\//i.test(supportUrl)){link.target='_blank';}
+   footer.appendChild(link);
+  }
+ }catch(error){console.warn('[Funded Journey] gagal memuat pengumuman publik.',error);}
+}
+async function load(){try{const r=await fetch('/api/prop-intel?action=public',{cache:'no-store'});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Gagal memuat database');state.data=d.data||state.data;applyPortalSettings();}catch(e){console.warn('[Funded Journey]',e);$('dataStatus').textContent='Database belum terhubung. Admin perlu mempublikasikan data terlebih dahulu.';}renderAll();await loadSiteNotice();}
 function firmName(x){return val(x,'firm','name','company')}
 function firmKey(v){return String(v||'').normalize('NFKD').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,'').replace(/(futures|perps|perpetuals?|cryptospot|spot)$/,'');}
 function sameFirm(a,b){return firmKey(a)===firmKey(b);}
