@@ -1047,6 +1047,7 @@ module.exports = async function handler(req, res) {
         globalEnabled: settings.globalEnabled,
         maintenance: settings.maintenance,
         landing: settings.landing,
+        landingCustom: Object.fromEntries(Object.entries(settings.landing).filter(([k, v]) => v && v !== defaultSettings().landing[k])),
         announcement: settings.announcement,
         features: settings.features.filter(f => f.enabled).map(({ id, title, description }) => ({ id, title, description })),
         plans: settings.plans.filter(p => p.enabled).map(({ id, name, description, durationDays }) => ({ id, name, description, durationDays }))
