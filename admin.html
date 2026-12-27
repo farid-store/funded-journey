@@ -36,6 +36,7 @@
         <button data-tab="landing">Landing & Notice</button>
         <button data-tab="partners">Partners & Promo</button>
         <button data-tab="research">Firm Research</button>
+        <button data-tab="content">Portal Content</button>
         <button data-tab="portal">Portal Appearance</button>
       </div>
       <div class="ad-nav-group"><small>SYSTEM</small>
@@ -130,9 +131,6 @@
             <optgroup label="Firm Research">
               <option value="firms">Prop Firms</option><option value="challenges">Challenges</option><option value="rules">Rules</option><option value="payouts">Payouts</option><option value="redFlags">Red Flags</option><option value="blocked">Indonesia Access Status</option>
             </optgroup>
-            <optgroup label="Portal Content">
-              <option value="bestSeller">Best Seller</option><option value="news">News</option><option value="articles">Knowledge / Articles</option><option value="reviews">Reviews</option><option value="newsletterSubscribers">Newsletter Subscribers (Private)</option>
-            </optgroup>
           </select><button class="ad-btn secondary" id="fjRefresh">REFRESH</button></div>
         <form class="ad-form" id="fjItemForm">
           <label class="ad-field">ID (optional)<input id="fjId" maxlength="90" placeholder="Auto-generated if blank"></label>
@@ -169,6 +167,26 @@
       </div>
       <div class="ad-card"><h2>Research Records</h2><div class="ad-toolbar"><input id="fjSearch" placeholder="Search records…"><span id="fjRecordCount" class="ad-muted"></span></div><div class="ad-table-wrap"><table><thead><tr><th>Name / Firm</th><th>Market</th><th>Program / Code</th><th>Status</th><th>Updated</th><th>Action</th></tr></thead><tbody id="fjRows"><tr><td colspan="6" class="ad-empty">Memuat…</td></tr></tbody></table></div></div>
     
+    </section>
+    <section class="ad-section" data-section="content">
+      <div class="ad-card">
+        <div class="ad-card-heading"><div><h2>Portal Content Manager</h2><p class="ad-muted">Kelola artikel, berita, ulasan, dan pilihan challenge yang ditampilkan di portal. Setiap jenis konten memiliki daftar dan editor sendiri.</p></div><div class="ad-toolbar"><select id="cmType"><option value="news">News</option><option value="articles">Knowledge / Articles</option><option value="reviews">Reviews</option><option value="bestSeller">Best Seller</option><option value="newsletterSubscribers">Newsletter Subscribers (read-only)</option></select><button class="ad-btn secondary" id="cmRefresh" type="button">REFRESH</button></div></div>
+        <div id="cmEditorWrap">
+          <h3 id="cmFormTitle">Create / Edit Content</h3>
+          <form class="ad-form" id="cmForm">
+            <label class="ad-field">ID (optional)<input id="cmId" maxlength="90" placeholder="Auto-generated if blank"></label>
+            <label class="ad-field">Title / Name<input id="cmTitle" maxlength="180" required></label>
+            <label class="ad-field">Category<input id="cmCategory" maxlength="100" placeholder="Category / topic"></label>
+            <label class="ad-field">Source / Link<input id="cmUrl" maxlength="600" placeholder="https://…"></label>
+            <label class="ad-field full">Description / Summary<textarea id="cmDescription" rows="4" maxlength="5000"></textarea></label>
+            <label class="ad-field full">Additional fields (JSON)<textarea id="cmExtra" rows="4" placeholder='{"author":"Editorial Team","readingTime":"5 min"}'></textarea></label>
+            <label class="ad-field"><span><input id="cmPublished" type="checkbox" checked> Published</span></label>
+            <div class="ad-field full"><div class="ad-actions"><button class="ad-btn" type="submit" id="cmSave">SAVE CONTENT</button><button class="ad-btn secondary" type="button" id="cmClear">CLEAR FORM</button></div><div id="cmMessage" class="ad-message"></div></div>
+          </form>
+        </div>
+      </div>
+      <div class="ad-card"><div class="ad-toolbar"><div><h2 style="margin:0">Content Records</h2><span id="cmCount" class="ad-muted"></span></div><input id="cmSearch" placeholder="Search title, category, description…"></div><div class="ad-table-wrap"><table><thead><tr><th>TITLE / EMAIL</th><th>CATEGORY</th><th>LINK / SUMMARY</th><th>STATUS</th><th>UPDATED</th><th>ACTION</th></tr></thead><tbody id="cmRows"><tr><td colspan="6" class="ad-empty">Memuat konten…</td></tr></tbody></table></div></div>
+      <div class="ad-card"><h2>Publishing Notes</h2><p class="ad-muted">Konten bertanda Published akan tersedia di bagian portal yang sesuai. Field khusus per jenis konten dapat disimpan di Additional fields (JSON). Newsletter Subscribers ditampilkan hanya untuk dibaca di sini.</p></div>
     </section>
     <section class="ad-section" data-section="portal"><div class="ad-card">
         <h2>Portal Appearance</h2>
