@@ -129,6 +129,24 @@
       </div>
       <div class="ad-card"><h2>Partner Visibility</h2><p class="ad-muted">Atur apakah pengunjung boleh mengaktifkan filter “Tampilkan partner kita saja”. Data partner dan kode diambil dari Firestore config/partners.</p><label class="ad-field"><span><input id="fjShowPartnerFilter" type="checkbox" checked> Tampilkan opsi “Partner Kita Saja” di portal publik</span></label><div class="ad-actions"><button class="ad-btn" id="fjSavePartnerSettings" type="button">SAVE PARTNER SETTINGS</button></div><div class="ad-message" id="fjPartnerSettingsMessage"></div></div>
       <div class="ad-card">
+        <div class="ad-card">
+        <h2>Portal Site Builder</h2>
+        <p class="ad-muted">Atur identitas, hero, pengumuman, warna aksen, dan visibilitas elemen portal tanpa mengubah kode.</p>
+        <div class="ad-form">
+          <label class="ad-field">Brand Name<input id="fjBrandName" maxlength="60" placeholder="FUNDED JOURNEY"></label>
+          <label class="ad-field">Hero Eyebrow<input id="fjHeroEyebrow" maxlength="100"></label>
+          <label class="ad-field">Hero Title<input id="fjHeroTitle" maxlength="120"></label>
+          <label class="ad-field">Accent Color<input id="fjAccentColor" type="color" value="#d9b674"></label>
+          <label class="ad-field full">Hero Subtitle<textarea id="fjHeroSubtitle" rows="3" maxlength="500"></textarea></label>
+          <label class="ad-field full">Announcement Bar<input id="fjAnnouncement" maxlength="240" placeholder="Pengumuman, update promo, atau catatan penting"></label>
+          <label class="ad-field"><span><input id="fjShowAnnouncement" type="checkbox"> Tampilkan announcement bar</span></label>
+          <label class="ad-field"><span><input id="fjShowHeroStats" type="checkbox" checked> Tampilkan hero statistics</span></label>
+          <label class="ad-field"><span><input id="fjShowMarketCoverage" type="checkbox" checked> Tampilkan market coverage</span></label>
+          <label class="ad-field"><span><input id="fjShowPartnerFilter" type="checkbox" checked> Izinkan filter partner kita</span></label>
+          <div class="ad-field full"><button class="ad-btn" id="fjSavePortalBuilder" type="button">PUBLISH PORTAL SETTINGS</button><span id="fjPortalBuilderMessage" class="ad-message"></span></div>
+        </div>
+      </div>
+      <div class="ad-card">
         <h2>Import ArenaFunded Markdown Dataset</h2>
         <p class="ad-muted">Dataset riset awal berisi 602 challenge, 26 prop firm, 26 aturan, dan 26 catatan keamanan dari rekap eksternal. Data ini untuk direktori umum, bukan bukti kemitraan. Kode promo resmi dan daftar partner publik hanya dibaca dari Firestore config/partners. Untuk menampilkan challenge sebagai milik partner, edit record challenge, pilih Partner Slot, lalu centang “Tandai sebagai challenge partner resmi kita”.</p>
         <div class="ad-toolbar"><input id="fjMarkdownFile" type="file" accept=".md,.markdown,text/markdown,text/plain"><button class="ad-btn" id="fjImportMarkdown" type="button">IMPORT MARKDOWN</button><button class="ad-btn secondary" id="fjExportJson" type="button">EXPORT CURRENT TYPE JSON</button></div>
