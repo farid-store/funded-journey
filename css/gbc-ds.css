@@ -1,0 +1,63 @@
+:root{--gbc-accent:#d9b674;--g-bg:#0a0d12;--g-panel:#11161e;--g-panel2:#171e28;--g-line:#242e3b;--g-text:#eef1f5;--g-muted:#97a2b1;--g-r:12px}
+html{scroll-behavior:smooth}
+[hidden]{display:none!important}
+body :focus-visible{outline:2px solid var(--gbc-accent);outline-offset:2px}
+
+/* Funded Journey */
+body.fj{--fj-bg:var(--g-bg);--fj-panel:var(--g-panel);--fj-panel2:var(--g-panel2);--fj-line:var(--g-line)}
+.fj .fj-hero{padding:48px 0 32px;grid-template-columns:1.3fr .7fr;align-items:end}
+.fj .fj-hero h1{letter-spacing:-.02em;line-height:1.05;text-wrap:balance}
+.fj .fj-card,.fj .fj-market-card,.fj .fj-btn,.fj .fj-hero-stats>*{border-radius:var(--g-r)}
+.fj .fj-btn{font-size:12px;min-height:40px}
+.fj .fj-market-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+body.fj .g-switch{display:none}
+@media(max-width:860px){.fj .fj-hero{grid-template-columns:1fr}.fj .fj-shell{padding:0 16px}}
+
+/* Admin Control Center */
+body.gbc-admin{--ad-bg:var(--g-bg);--ad-panel:var(--g-panel);--ad-panel2:var(--g-panel2);--ad-border:var(--g-line);--ad-text:var(--g-text);--ad-muted:var(--g-muted);--ad-gold:var(--gbc-accent)}
+.gbc-admin .ad-card,.gbc-admin .ad-stat,.gbc-admin .ad-btn,.gbc-admin .ad-notice{border-radius:var(--g-r)}
+.gbc-admin .ad-grid{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.gbc-admin .ad-nav button{border-radius:8px;white-space:nowrap}
+
+/* Trading terminal defaults only: selected themes are left in control */
+html:not([data-theme]) body.g-terminal{--bg0:var(--g-bg);--bg1:var(--g-panel);--surface:var(--g-panel);--surface2:var(--g-panel2);--text:var(--g-text);--muted:var(--g-muted);--gold:var(--gbc-accent)}
+body.g-terminal .tt-bar{background:var(--g-panel);border-bottom:1px solid var(--g-line)}
+body.g-terminal .tt-bar a,body.g-terminal .tt-menu summary{color:var(--gbc-accent)}
+body.tt-home{background:var(--g-bg);color:var(--g-text);font-family:Inter,system-ui,sans-serif;margin:0;padding:0}
+body.tt-home main{max-width:1440px;margin:auto;padding:40px 34px}
+body.tt-home .tt-grid{display:block}
+body.tt-home .tt-grid .tt-group{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:28px}
+body.tt-home .tt-group b{grid-column:1/-1;font:500 22px Georgia,serif;color:var(--g-text)}
+body.tt-home .tt-grid a{background:var(--g-panel);border:1px solid var(--g-line);border-radius:var(--g-r);color:var(--g-text)}
+body.tt-home .tt-grid a:hover{border-color:var(--gbc-accent)}
+body.tt-home h1,body.tt-home h2{font-family:Georgia,serif;font-weight:500}
+
+/* Tool pages: preserve the existing HUD, shell header, and seven-button mobile nav */
+body.g-toolpage h2,body.g-toolpage h3{font-family:Georgia,'Times New Roman',serif;font-weight:500;letter-spacing:0;text-transform:none}
+body.g-toolpage .card,body.g-toolpage .gpanel{border-radius:var(--g-r);border-color:var(--g-line)}
+body.g-toolpage .btn,body.g-toolpage button{border-radius:8px}
+body.g-toolpage .gbc-shell-header{border-bottom-color:var(--g-line)}
+body.g-toolpage .gbc-shell-brand,body.g-toolpage .gbc-mobile-nav,body.g-toolpage .hud .brand{display:initial}
+
+/* Existing shell header and a minimal fallback for pages without one */
+.gbc-shell-header{border-color:var(--g-line)}
+.gbc-shell-header .gbc-shell-links a:hover,.gbc-shell-header .gbc-shell-cta{color:var(--gbc-accent)}
+.g-head{position:sticky;top:0;z-index:60;width:100%;background:rgba(9,11,15,.96);border-bottom:1px solid var(--g-line);font-family:Inter,Arial,sans-serif}
+.g-head-in{max-width:1440px;margin:auto;min-height:76px;padding:10px 34px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}
+.g-head a{text-decoration:none}
+.g-brand{color:var(--g-text);font-weight:800;font-size:12px;letter-spacing:.14em}
+.g-brand small{display:block;color:var(--gbc-accent);font:9px 'JetBrains Mono',monospace;margin-top:5px}
+.g-head nav{display:flex;gap:4px;overflow:auto}
+.g-head nav a{color:var(--g-muted);padding:11px 10px;font-size:13px;white-space:nowrap;text-decoration:none}
+.g-head nav a[aria-current]{color:var(--gbc-accent);border-bottom:1px solid var(--gbc-accent)}
+.g-head .g-cta{border:1px solid var(--g-line);border-radius:var(--g-r);color:var(--gbc-accent);padding:11px 15px;font-size:10px;font-weight:700;letter-spacing:.09em}
+
+/* Page switcher: only shown when a page has no persistent mobile navigation */
+.g-switch{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:9999;font:600 13px Inter,system-ui,sans-serif}
+.g-switch summary{list-style:none;cursor:pointer;padding:10px 14px;border-radius:99px;background:var(--g-panel2);color:var(--gbc-accent);border:1px solid var(--g-line)}
+.g-switch summary::-webkit-details-marker{display:none}
+.g-switch nav{position:absolute;left:0;bottom:48px;min-width:200px;padding:6px;border-radius:var(--g-r);background:var(--g-panel);border:1px solid var(--g-line);box-shadow:0 16px 40px #0009}
+.g-switch a{display:block;padding:10px 12px;border-radius:8px;color:var(--g-text);text-decoration:none}
+.g-switch a:hover,.g-switch a[aria-current]{background:var(--g-panel2);color:var(--gbc-accent)}
+@media(max-width:860px){.g-head-in,body.tt-home main{padding-left:16px;padding-right:16px}.g-head nav{order:3;width:100%}.g-head .g-cta{padding:8px 10px}.g-switch summary{padding:7px 11px;font-size:11px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
