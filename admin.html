@@ -6,7 +6,7 @@
 <title>Golden Break Capital | Admin Control</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/22-admin.css">
+<link rel="stylesheet" href="/css/22-admin.css"><link rel="stylesheet" href="/css/gbc-ds.css">
 </head>
 <body class="gbc-admin">
 <div class="ad-login" id="adminLogin">
@@ -87,7 +87,7 @@
       <div class="ad-card"><h2>Global Feature Availability</h2><p class="ad-muted">Nonaktifkan fitur yang sedang maintenance atau belum ingin ditampilkan. Perubahan berlaku pada sesi lisensi berikutnya.</p><div id="globalFeatureOptions" class="ad-feature-grid"></div><div class="ad-actions" style="margin-top:16px"><button class="ad-btn" id="saveFeatures">SAVE FEATURE ACCESS</button></div><div class="ad-message" id="featureMessage"></div></div>
     </section>
     <section class="ad-section" data-section="landing">
-      <div class="ad-card"><h2>Golden Break Terminal · Landing & Notice</h2><p class="ad-muted">Atur teks landing page Terminal, tombol akses, status aktivasi lisensi, maintenance, dan pengumuman.</p><form id="landingForm" class="ad-form">
+      <div class="ad-card"><h2>Golden Break Terminal · Landing & Notice</h2><p class="ad-muted">Atur teks landing page Terminal, tombol akses, status aktivasi lisensi, maintenance, dan pengumuman.</p><div class="ad-notice">Tampil di homepage Funded Journey: announcement, peringatan maintenance/akses Terminal, dan URL dukungan. Hero dari menu ini hanya menggantikan Portal Appearance bila field diubah dari teks default.</div><form id="landingForm" class="ad-form">
         <label class="ad-field">Eyebrow<input id="landEyebrow" maxlength="90"></label>
         <label class="ad-field">CTA Label<input id="landCta" maxlength="36"></label>
         <label class="ad-field full">Headline<input id="landHeadline" maxlength="110"></label>
@@ -249,4 +249,4 @@
 </div></div>
 <script src="/js/28-admin-dashboard.js"></script>
 <script src="/js/29-prop-admin.js"></script>
-</body></html>
+<script src="/js/gbc-brand.js" defer></script></body></html>
