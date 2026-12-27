@@ -36,8 +36,13 @@ body.tt-home h1,body.tt-home h2{font-family:Georgia,serif;font-weight:500}
 body.g-toolpage h2,body.g-toolpage h3{font-family:Georgia,'Times New Roman',serif;font-weight:500;letter-spacing:0;text-transform:none}
 body.g-toolpage .card,body.g-toolpage .gpanel{border-radius:var(--g-r);border-color:var(--g-line)}
 body.g-toolpage .btn,body.g-toolpage button{border-radius:8px}
+html body.g-tool{--bg:var(--g-bg);--panel:var(--g-panel);--panel-2:var(--g-panel2);--panel2:var(--g-panel2);--border:var(--g-line);--text:var(--g-text);--muted:var(--g-muted);--sub:var(--g-muted)}
+.gbc-shell-header .gbc-shell-brand{color:var(--g-text)}
+.gbc-shell-header .gbc-shell-links a{color:var(--g-muted);text-decoration:none}
+.gbc-shell-header .gbc-shell-links a:hover{color:var(--gbc-accent)}
+.gbc-shell-header .gbc-shell-cta{border-color:var(--g-line);color:var(--gbc-accent)}
 body.g-toolpage .gbc-shell-header{border-bottom-color:var(--g-line)}
-body.g-toolpage .gbc-shell-brand,body.g-toolpage .gbc-mobile-nav,body.g-toolpage .hud .brand{display:initial}
+
 
 /* Existing shell header and a minimal fallback for pages without one */
 .gbc-shell-header{border-color:var(--g-line)}
