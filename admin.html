@@ -30,6 +30,7 @@
       <button data-tab="features">Feature Access</button>
       <button data-tab="landing">Landing & Notice</button>
       <button data-tab="logs">Audit Logs</button>
+      <button data-tab="prop-intel">Prop Intelligence</button>
     </nav>
     <div class="ad-sidebar-foot">SERVER-VALIDATED OWNER SESSION<br>Golden Break Terminal · Admin</div>
   </aside>
@@ -93,6 +94,47 @@
       <div class="ad-toolbar"><button class="ad-btn secondary" id="refreshLogs">REFRESH LOGS</button></div>
       <div class="ad-table-wrap"><table><thead><tr><th>TIME</th><th>ACTION</th><th>TARGET</th><th>DETAILS</th></tr></thead><tbody id="auditRows"><tr><td colspan="4" class="ad-empty">Memuat log…</td></tr></tbody></table></div>
     </section>
+
+    <section class="ad-section" data-section="prop-intel">
+      <div class="ad-card">
+        <h2>Prop Firm Intelligence CMS</h2>
+        <p class="ad-muted">Kelola konten publik Funded Journey. Data tersimpan di Firestore dan ditampilkan di index.html setelah dipublikasikan.</p>
+        <div class="ad-toolbar"><select id="fjType"><option value="firms">Prop Firms</option><option value="challenges">Challenges</option><option value="partners">Partners</option><option value="promos">Promo Codes</option><option value="rules">Rules</option><option value="payouts">Payouts</option><option value="redFlags">Red Flags</option><option value="news">News</option><option value="articles">Knowledge / Articles</option><option value="reviews">Reviews</option><option value="blocked">Komdigi Status</option></select><button class="ad-btn secondary" id="fjRefresh">REFRESH</button></div>
+        <form class="ad-form" id="fjItemForm">
+          <label class="ad-field">ID (optional)<input id="fjId" maxlength="90" placeholder="Auto-generated if blank"></label>
+          <label class="ad-field">Firm / Name<input id="fjName" maxlength="180" required></label>
+          <label class="ad-field">Market / Category<input id="fjMarket" maxlength="80" placeholder="Forex & CFD / Futures / Crypto Spot / Perps"></label>
+          <label class="ad-field">Program / Title<input id="fjProgram" maxlength="180"></label>
+          <label class="ad-field">Account Size<input id="fjAccount" maxlength="80" placeholder="$10K"></label>
+          <label class="ad-field">Challenge Type<input id="fjChallengeType" maxlength="80"></label>
+          <label class="ad-field">Profit Target<input id="fjTarget" maxlength="100"></label>
+          <label class="ad-field">Daily Loss<input id="fjDailyLoss" maxlength="100"></label>
+          <label class="ad-field">Max Loss<input id="fjMaxLoss" maxlength="100"></label>
+          <label class="ad-field">Drawdown Type<input id="fjDrawdown" maxlength="180"></label>
+          <label class="ad-field">Normal Price<input id="fjNormalPrice" maxlength="60"></label>
+          <label class="ad-field">Discount Price<input id="fjDiscountPrice" maxlength="60"></label>
+          <label class="ad-field">Profit Split<input id="fjSplit" maxlength="80"></label>
+          <label class="ad-field">Payout Terms<input id="fjPayout" maxlength="220"></label>
+          <label class="ad-field">Promo Code<input id="fjCode" maxlength="100"></label>
+          <label class="ad-field">Discount / Offer<input id="fjDiscount" maxlength="80"></label>
+          <label class="ad-field">Website / Affiliate URL<input id="fjUrl" maxlength="500" placeholder="https://"></label>
+          <label class="ad-field">Logo URL<input id="fjLogo" maxlength="500" placeholder="https://"></label>
+          <label class="ad-field">Country / Legal Entity<input id="fjCountry" maxlength="180"></label>
+          <label class="ad-field">Checked At<input id="fjCheckedAt" type="date"></label>
+          <label class="ad-field full">Description / Notes<textarea id="fjDescription" rows="3" maxlength="4000"></textarea></label>
+          <label class="ad-field full">Additional fields (JSON)<textarea id="fjExtra" rows="4" placeholder='{"EA / bot":"Allowed with restrictions","Weekend":"Allowed"}'></textarea></label>
+          <label class="ad-field"><input id="fjPublished" type="checkbox" checked> Published</label>
+          <div class="ad-field full"><button class="ad-btn" type="submit" id="fjSave">SAVE CONTENT</button> <button class="ad-btn secondary" type="button" id="fjReset">CLEAR FORM</button><span id="fjMessage" class="ad-message"></span></div>
+        </form>
+      </div>
+      <div class="ad-card">
+        <h2>Import ArenaFunded Markdown Dataset</h2>
+        <p class="ad-muted">Pilih file rekap_arenafunded_lengkap.md. Importer membaca tabel Challenge Forex & CFD, Futures, Crypto Spot, dan Perps dari heading firm, mempertahankan kolom asli, dan mengirim maksimal 400 record per batch. Data impor diberi status Published agar langsung tampil; tanggal sumber tetap dicatat.</p>
+        <div class="ad-toolbar"><input id="fjMarkdownFile" type="file" accept=".md,.markdown,text/markdown,text/plain"><button class="ad-btn" id="fjImportMarkdown" type="button">IMPORT MARKDOWN</button><button class="ad-btn secondary" id="fjExportJson" type="button">EXPORT CURRENT TYPE JSON</button></div>
+        <div id="fjImportStatus" class="ad-message"></div>
+      </div>
+      <div class="ad-card"><h2>Content Records</h2><div class="ad-toolbar"><input id="fjSearch" placeholder="Search records…"><span id="fjRecordCount" class="ad-muted"></span></div><div class="ad-table-wrap"><table><thead><tr><th>Name / Firm</th><th>Market</th><th>Program / Code</th><th>Status</th><th>Updated</th><th>Action</th></tr></thead><tbody id="fjRows"><tr><td colspan="6" class="ad-empty">Memuat…</td></tr></tbody></table></div></div>
+    </section>
     <div class="ad-message" id="globalMessage"></div>
   </main>
 </div>
@@ -110,4 +152,5 @@
   <div id="createdKeys" hidden><div class="ad-notice">Simpan LICENSE KEY ini sekarang. Demi keamanan, key lengkap tidak disimpan dan hanya ditampilkan saat dibuat.</div><pre class="ad-key-reveal" id="createdKeyText"></pre><button class="ad-btn" id="copyCreatedKeys" type="button">COPY KEYS</button></div>
 </div></div>
 <script src="/js/28-admin-dashboard.js"></script>
+<script src="/js/29-prop-admin.js"></script>
 </body></html>
