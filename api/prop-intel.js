@@ -49,7 +49,14 @@ module.exports=async function(req,res){
   }
   if(action==='public'){
    const types=await Promise.all(TYPES.map(t=>list(db,t,false)));const data={};TYPES.forEach((t,i)=>data[t]=types[i]);
-   const owned=await partnerSource(db,data.challenges);data.partners=owned.partners;data.partnerChallenges=owned.partnerChallenges;data.promos=owned.promos;data.portalSettings=owned.settings;
+   const owned=await partnerSource(db,data.challenges);
+   data.partners=owned.partners;data.partnerChallenges=owned.partnerChallenges;data.promos=owned.promos;data.portalSettings=owned.settings;
+   // Public firm research is a partner-only directory. Seed JSON/Markdown supplies details, never membership.
+   const partnerNames=new Set(owned.partners.filter(p=>p.group==='prop').flatMap(p=>[p.name,...(p.aliases||[])]).map(v=>String(v||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,'').replace(/(futures|perps|perpetuals?|cryptospot|spot)$/,'').trim()).filter(Boolean));
+   const isPartnerFirm=x=>partnerNames.has(String(x.firm||x.name||x.company||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,'').replace(/(futures|perps|perpetuals?|cryptospot|spot)$/,'').trim());
+   data.firms=data.firms.filter(isPartnerFirm);
+   for(const key of ['rules','payouts','redFlags','blocked'])data[key]=data[key].filter(isPartnerFirm);
+   data.challenges=owned.partnerChallenges;
    return res.status(200).json({ok:true,data,updatedAt:new Date().toISOString(),counts:{firms:data.firms.length,challenges:data.challenges.length,partnerChallenges:data.partnerChallenges.length,partners:data.partners.length,promos:data.promos.length}});
   }
   owner(req);
