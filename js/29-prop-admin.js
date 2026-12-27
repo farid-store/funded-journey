@@ -91,7 +91,7 @@ function bsAutofill(force=false){
  if(force||!$('bsTitle').value.trim())$('bsTitle').value=type==='challenge'?[x.firm||x.name,x.Program||x.program].filter(Boolean).join(' · '):(x.name||'');
  if(force||!$('bsLabel').value.trim())$('bsLabel').value=type==='challenge'?(x.market||'CHALLENGE'):(x.group==='broker'?'BROKER PARTNER':'PROP FIRM PARTNER');
  if(force||!$('bsDescription').value.trim())$('bsDescription').value=type==='challenge'?[x.Tipe||x.type,x.Akun||x.account,x.Target||x.target,x['Diskon USD']?'Discount '+x['Diskon USD']:null].filter(Boolean).join(' · '):(x.tagline|| (x.code?'Promo code '+x.code:'Official partner offer'));
- if(type==='partner'&&(force||!$('bsUrl').value.trim()))$('bsUrl').value=x.url||'';
+ if((force||!$('bsUrl').value.trim()))$('bsUrl').value=x.url||x.website||x.affiliateUrl||'';
 }
 async function loadBestSeller(){
  try{
@@ -156,7 +156,7 @@ $('bsRows').addEventListener('click',async e=>{
   if(index<0||target<0||target>=sorted.length)return;
   [sorted[index],sorted[target]]=[sorted[target],sorted[index]];
   const updated=sorted.map((x,i)=>({...x,sortOrder:i+1}));
-  try{await api('admin:bulk',{type:'bestSeller',items:updated});bsItems=updated;renderBestSellerAdmin();msg('bsMessage','Urutan slider diperbarui.');}
+  try{for(let i=0;i<updated.length;i+=400)await api('admin:bulk',{type:'bestSeller',items:updated.slice(i,i+400)});bsItems=updated;renderBestSellerAdmin();msg('bsMessage','Urutan slider diperbarui.');}
   catch(e){msg('bsMessage',e.message,true);}
  }
 });
