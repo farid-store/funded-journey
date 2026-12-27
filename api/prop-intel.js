@@ -47,6 +47,13 @@ module.exports=async function(req,res){
    const email=clean(body.email,180).toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||body.consent!==true)fail('Email valid dan persetujuan newsletter wajib diisi.');
    const id=crypto.createHash('sha256').update(email).digest('hex');const ref=db.collection('fj_newsletterSubscribers').doc(id);const snap=await ref.get();const now=new Date().toISOString();await ref.set({email,consent:true,status:'active',createdAt:snap.exists?(snap.data()||{}).createdAt||now:now,updatedAt:now},{merge:true});return res.status(200).json({ok:true,message:'Berhasil berlangganan newsletter.'});
   }
+  if(action==='brand'){
+   const snap=await db.collection('fj_settings').doc('portal').get(),v=snap.exists?(snap.data()||{}):{};
+   return res.status(200).json({ok:true,settings:{
+    brandName:clean(v.brandName||'FUNDED JOURNEY',60),
+    accentColor:/^#[0-9a-fA-F]{6}$/.test(v.accentColor||'')?v.accentColor:'#d9b674'
+   }});
+  }
   if(action==='public'){
    const types=await Promise.all(TYPES.map(t=>list(db,t,false)));const data={};TYPES.forEach((t,i)=>data[t]=types[i]);
    const owned=await partnerSource(db,data.challenges);
