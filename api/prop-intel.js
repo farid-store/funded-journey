@@ -22,7 +22,7 @@ function normalizeFirmName(value){
 }
 async function partnerSource(db,challengeRecords){
  const snap=await db.collection('config').doc('partners').get(),raw=snap.exists?(snap.data()||{}):{},slots=Array.isArray(raw.slots)?raw.slots:[];
- const partners=slots.filter(x=>x&&x.name&&x.url).map(x=>({id:clean(x.id,24),group:x.group==='broker'?'broker':'prop',name:clean(x.name,80),aliases:Array.isArray(x.aliases)?x.aliases.map(v=>clean(v,80)).filter(Boolean):[],url:clean(x.url,600),tagline:clean(x.tagline,160),code:clean(x.code,40),logo:clean(x.logo,500)}));
+ const partners=slots.filter(x=>x&&x.active!==false&&x.name&&x.url).map(x=>({id:clean(x.id,64),group:x.group==='broker'?'broker':'prop',name:clean(x.name,80),aliases:Array.isArray(x.aliases)?x.aliases.map(v=>clean(v,80)).filter(Boolean):[],url:clean(x.url,600),tagline:clean(x.tagline,160),code:clean(x.code,40),logo:clean(x.logo,500)}));
  const partnerChallenges=[];
  for(const partner of partners.filter(x=>x.group==='prop')){
   const names=new Set([partner.name,...partner.aliases].map(normalizeFirmName).filter(Boolean));
@@ -60,9 +60,33 @@ module.exports=async function(req,res){
    return res.status(200).json({ok:true,data,updatedAt:new Date().toISOString(),counts:{firms:data.firms.length,challenges:data.challenges.length,partnerChallenges:data.partnerChallenges.length,partners:data.partners.length,promos:data.promos.length}});
   }
   owner(req);
-  if(action==='admin:partners:list'){const snap=await db.collection('config').doc('partners').get();const slots=snap.exists&&Array.isArray((snap.data()||{}).slots)?snap.data().slots:[];return res.status(200).json({ok:true,items:slots.filter(x=>x&&x.name).map(x=>({id:clean(x.id,24),name:clean(x.name,80),group:x.group==='broker'?'broker':'prop'}))});}
-  if(action==='admin:partners:get'){const snap=await db.collection('config').doc('partners').get();const v=snap.exists?(snap.data()||{}):{};return res.status(200).json({ok:true,partners:{note:clean(v.note||'',400),slots:Array.isArray(v.slots)?v.slots:[]}});}
-  if(action==='admin:partners:save'){const input=body.partners||{},incoming=Array.isArray(input.slots)?input.slots:[];if(incoming.length>10)fail('Maksimal 10 slot partner.');const snap=await db.collection('config').doc('partners').get(),current=snap.exists?(snap.data()||{}):{},slots=Array.isArray(current.slots)?current.slots.map(x=>({...x})):[];for(const item of incoming){const id=clean(item.id,24),group=item.group==='broker'?'broker':'prop';if(!/^(broker|prop)[1-5]$/.test(id)||!id.startsWith(group))fail('Slot partner tidak valid.');const value={id,group,name:clean(item.name,80),url:clean(item.url,600),tagline:clean(item.tagline,160),code:clean(item.code,40),logo:clean(item.logo,500)};if(value.url&&!/^https?:\/\//i.test(value.url))fail('URL partner harus http:// atau https://.');const at=slots.findIndex(x=>x&&x.id===id);if(at>=0)slots[at]={...slots[at],...value};else slots.push(value);}const map=new Map(slots.map(x=>[x.id,x])),ordered=[];for(const group of ['broker','prop'])for(let i=1;i<=5;i++){const id=group+i;ordered.push(map.get(id)||{id,group,name:'',url:'',tagline:'',code:'',logo:''});}await db.collection('config').doc('partners').set({...current,note:clean(input.note,400),slots:ordered,updatedAt:new Date().toISOString(),updatedBy:'owner'},{merge:true});return res.status(200).json({ok:true,partners:{note:clean(input.note,400),slots:ordered}});}
+  if(action==='admin:partners:list'){
+   const snap=await db.collection('config').doc('partners').get();
+   const slots=snap.exists&&Array.isArray((snap.data()||{}).slots)?snap.data().slots:[];
+   return res.status(200).json({ok:true,items:slots.filter(x=>x&&x.active!==false&&x.group==='prop'&&x.name&&x.url).map(x=>({id:clean(x.id,64),name:clean(x.name,80),group:'prop'}))});
+  }
+  if(action==='admin:partners:get'){
+   const snap=await db.collection('config').doc('partners').get(),v=snap.exists?(snap.data()||{}):{};
+   return res.status(200).json({ok:true,partners:{note:clean(v.note||'',400),slots:Array.isArray(v.slots)?v.slots:[]}});
+  }
+  if(action==='admin:partners:save'){
+   const input=body.partners||{},incoming=Array.isArray(input.slots)?input.slots:[];
+   if(incoming.length>200)fail('Maksimal 200 partner dalam satu daftar.');
+   const snap=await db.collection('config').doc('partners').get(),current=snap.exists?(snap.data()||{}):{};
+   const saved=Array.isArray(current.slots)?current.slots:[];
+   const byId=new Map(saved.filter(x=>x&&x.id).map(x=>[String(x.id),{...x}]));
+   for(const item of incoming){
+    const id=clean(item.id,64),group=item.group==='broker'?'broker':item.group==='prop'?'prop':'';
+    if(!group||!/^(broker|prop)(?:[1-9]\d{0,5}|-[a-z0-9-]{3,48})$/.test(id)||!id.startsWith(group))fail('ID atau kategori partner tidak valid.');
+    const value={id,group,name:clean(item.name,80),url:clean(item.url,600),tagline:clean(item.tagline,160),code:clean(item.code,40),logo:clean(item.logo,500),aliases:Array.isArray(item.aliases)?item.aliases.slice(0,20).map(v=>clean(v,80)).filter(Boolean):[],active:item.active!==false};
+    if(value.url&&!/^https?:\/\//i.test(value.url))fail('URL partner harus http:// atau https://.');
+    byId.set(id,{...(byId.get(id)||{}),...value});
+   }
+   const slots=[...byId.values()];
+   if(slots.length>200)fail('Daftar partner melebihi batas 200 item.');
+   await db.collection('config').doc('partners').set({...current,note:clean(input.note,400),slots,updatedAt:new Date().toISOString(),updatedBy:'owner'},{merge:true});
+   return res.status(200).json({ok:true,partners:{note:clean(input.note,400),slots}});
+  }
 
   if(action==='admin:settings:get'){const snap=await db.collection('fj_settings').doc('portal').get();const v=snap.exists?(snap.data()||{}):{};return res.status(200).json({ok:true,settings:{showPartnerOnlyToggle:v.showPartnerOnlyToggle!==false,brandName:clean(v.brandName||'FUNDED JOURNEY',60),heroEyebrow:clean(v.heroEyebrow||'INDEPENDENT PROP FIRM RESEARCH · INDONESIA',100),heroTitle:clean(v.heroTitle||'Find the right challenge.',120),heroSubtitle:clean(v.heroSubtitle||'Platform riset prop firm untuk trader Indonesia. Cari challenge lintas pasar, bandingkan aturan dan biaya, temukan kode partner, serta periksa informasi risiko — tanpa perlu login.',500),announcement:clean(v.announcement||'',240),accentColor:/^#[0-9a-fA-F]{6}$/.test(v.accentColor||'')?v.accentColor:'#d9b674',showHeroStats:v.showHeroStats!==false,showMarketCoverage:v.showMarketCoverage!==false,showAnnouncement:v.showAnnouncement===true}});}
   if(action==='admin:settings:save'){const input=body.settings||{};const settings={showPartnerOnlyToggle:input.showPartnerOnlyToggle!==false,brandName:clean(input.brandName||'FUNDED JOURNEY',60),heroEyebrow:clean(input.heroEyebrow||'',100),heroTitle:clean(input.heroTitle||'',120),heroSubtitle:clean(input.heroSubtitle||'',500),announcement:clean(input.announcement||'',240),accentColor:/^#[0-9a-fA-F]{6}$/.test(input.accentColor||'')?input.accentColor:'#d9b674',showHeroStats:input.showHeroStats!==false,showMarketCoverage:input.showMarketCoverage!==false,showAnnouncement:input.showAnnouncement===true,updatedAt:new Date().toISOString()};await db.collection('fj_settings').doc('portal').set(settings,{merge:true});return res.status(200).json({ok:true,settings});}
