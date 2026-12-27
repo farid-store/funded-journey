@@ -2,7 +2,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const S={stats:null,licenses:[],members:[],registeredMembers:[],requests:[],settings:null,logs:[]};
-const titles={overview:'Overview',licenses:'License Keys',activations:'Members & Activations',requests:'License Requests',plans:'Plans',features:'Feature Access',landing:'Landing & Notice',logs:'Audit Logs'};
+const titles={overview:'Overview',licenses:'License Keys',activations:'Members & Activations',requests:'License Requests',plans:'Plans',features:'Feature Access',landing:'Landing & Notice',partners:'Partners & Promo',research:'Firm Research',portal:'Portal Appearance',logs:'Audit Logs'};
 let busy=false,createdKeys='';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=v=>{if(!v)return '—';const d=new Date(v);return isNaN(d)?'—':d.toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'});};
@@ -18,6 +18,7 @@ function section(name){
  document.querySelectorAll('.ad-section').forEach(x=>x.classList.toggle('active',x.dataset.section===name));
  document.querySelectorAll('#adminNav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===name));
  $('pageTitle').textContent=titles[name]||name;
+ window.dispatchEvent(new CustomEvent('gbc-admin-section',{detail:name}));
 }
 function showLogin(){ $('adminLogin').hidden=false; $('adminShell').hidden=true; }
 async function loadRegisteredMembers(){
@@ -230,11 +231,27 @@ $('saveFeatures').addEventListener('click',async()=>{
  catch(x){msg('featureMessage',x.message,true);}
 });
 $('landingForm').addEventListener('submit',async e=>{
- e.preventDefault();const support=$('landSupport').value.trim();
+ e.preventDefault();
+ const support=$('landSupport').value.trim();
  if(support&&!/^https:\/\//i.test(support)&&!/^mailto:/i.test(support)){msg('landingMessage','URL dukungan harus https:// atau mailto:.',true);return;}
- const settings=Object.assign({},S.settings,{landing:{eyebrow:$('landEyebrow').value,headline:$('landHeadline').value,subheadline:$('landSubheadline').value,description:$('landDescription').value,ctaLabel:$('landCta').value,supportUrl:support},announcement:{enabled:$('announceEnabled').checked,title:$('announceTitle').value,body:$('announceBody').value},globalEnabled:$('globalEnabled').checked,maintenance:$('maintenance').checked});
- try{const r=await api('admin:settings:save',{settings:settings});S.settings=r.settings;fillLanding();msg('landingMessage','Pengaturan landing page tersimpan.');}
- catch(x){msg('landingMessage',x.message,true);}
+ const button=e.currentTarget.querySelector('button[type="submit"]'),oldLabel=button?.textContent;
+ if(button){button.disabled=true;button.textContent='SAVING…';}
+ const settings=Object.assign({},S.settings||{},{landing:{eyebrow:$('landEyebrow').value,headline:$('landHeadline').value,subheadline:$('landSubheadline').value,description:$('landDescription').value,ctaLabel:$('landCta').value,supportUrl:support},announcement:{enabled:$('announceEnabled').checked,title:$('announceTitle').value,body:$('announceBody').value},globalEnabled:$('globalEnabled').checked,maintenance:$('maintenance').checked});
+ msg('landingMessage','Menyimpan pengaturan ke server…');
+ try{
+  const saved=await api('admin:settings:save',{settings});
+  const confirmed=await api('admin:settings:get');
+  S.settings=confirmed.settings||saved.settings;
+  fillLanding();
+  msg('landingMessage','Tersimpan dan terverifikasi dari server pada '+new Date().toLocaleTimeString('id-ID')+'.');
+ }catch(x){msg('landingMessage','Gagal menyimpan: '+x.message,true);}
+ finally{if(button){button.disabled=false;button.textContent=oldLabel||'SAVE LANDING SETTINGS';}}
+});
+$('reloadLandingSettings')?.addEventListener('click',async()=>{
+ const b=$('reloadLandingSettings'),old=b.textContent;b.disabled=true;b.textContent='LOADING…';
+ try{const r=await api('admin:settings:get');S.settings=r.settings;fillLanding();msg('landingMessage','Pengaturan terakhir dari server berhasil dimuat.');}
+ catch(e){msg('landingMessage','Gagal memuat: '+e.message,true);}
+ finally{b.disabled=false;b.textContent=old;}
 });
 boot();
 })();
