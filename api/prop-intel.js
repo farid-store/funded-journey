@@ -44,6 +44,7 @@ module.exports=async function(req,res){
    return res.status(200).json({ok:true,data,updatedAt:new Date().toISOString(),counts:{firms:data.firms.length,challenges:data.challenges.length,partnerChallenges:data.partnerChallenges.length,partners:data.partners.length,promos:data.promos.length}});
   }
   owner(req);
+  if(action==='admin:partners:list'){const snap=await db.collection('config').doc('partners').get();const slots=snap.exists&&Array.isArray((snap.data()||{}).slots)?snap.data().slots:[];return res.status(200).json({ok:true,items:slots.filter(x=>x&&x.name).map(x=>({id:clean(x.id,24),name:clean(x.name,80),group:x.group==='broker'?'broker':'prop'}))});}
   if(action==='admin:settings:get'){const snap=await db.collection('fj_settings').doc('portal').get();return res.status(200).json({ok:true,settings:{showPartnerOnlyToggle:!snap.exists||(snap.data()||{}).showPartnerOnlyToggle!==false}});}
   if(action==='admin:settings:save'){const settings={showPartnerOnlyToggle:body.settings?.showPartnerOnlyToggle!==false,updatedAt:new Date().toISOString()};await db.collection('fj_settings').doc('portal').set(settings,{merge:true});return res.status(200).json({ok:true,settings});}
   if(action==='admin:list'){
