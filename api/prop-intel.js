@@ -22,7 +22,7 @@ async function partnerSource(db){
  const partners=slots.filter(x=>x&&x.name&&x.url).map(x=>({id:clean(x.id,24),group:x.group==='broker'?'broker':'prop',name:clean(x.name,80),url:clean(x.url,600),tagline:clean(x.tagline,160),code:clean(x.code,40),logo:clean(x.logo,500)}));
  const ids=new Set(partners.map(x=>x.id)),names=new Set(partners.map(x=>x.name.toLowerCase()));
  const snapChallenges=await db.collection('fj_challenges').limit(1200).get();
- const partnerChallenges=snapChallenges.docs.map(d=>({id:d.id,...(d.data()||{})})).filter(x=>x.deleted!==true&&x.published!==false&&x.isPartner===true&&ids.has(String(x.partnerId||''))&&names.has(String(x.firm||x.name||'').toLowerCase()));
+ const partnerChallenges=snapChallenges.docs.map(d=>({id:d.id,...(d.data()||{})})).filter(x=>x.deleted!==true&&x.published!==false&&x.isPartner===true&&ids.has(String(x.partnerId||''))&&names.has(String(x.firm||x.name||'').trim().toLowerCase()));
  const promos=partners.filter(x=>x.code).map(x=>({id:'partner-code-'+x.id,firm:x.name,name:x.name,code:x.code,url:x.url,affiliateUrl:x.url,discount:x.tagline||'',description:x.tagline||'Kode resmi dari partner Golden Break Capital.',partnerId:x.id,source:'Firestore config/partners',published:true}));
  const settingSnap=await db.collection('fj_settings').doc('portal').get(),settings=settingSnap.exists?(settingSnap.data()||{}):{};
  return {partners,partnerChallenges,promos,settings:{showPartnerOnlyToggle:settings.showPartnerOnlyToggle!==false}};
