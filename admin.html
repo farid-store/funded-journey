@@ -22,15 +22,25 @@
   <aside class="ad-sidebar">
     <div class="ad-brand">GOLDEN BREAK CAPITAL <span>ADMIN CONTROL CENTER</span></div>
     <nav class="ad-nav" id="adminNav">
-      <button class="active" data-tab="overview">Overview</button>
-      <button data-tab="licenses">License Keys</button>
-      <button data-tab="activations">Members & Activations</button>
-      <button data-tab="requests">License Requests</button>
-      <button data-tab="plans">Plans</button>
-      <button data-tab="features">Feature Access</button>
-      <button data-tab="landing">Landing & Notice</button>
-      <button data-tab="logs">Audit Logs</button>
-      <button data-tab="prop-intel">Prop Intelligence</button>
+      <div class="ad-nav-group"><small>WORKSPACE</small>
+        <button class="active" data-tab="overview">Overview</button>
+      </div>
+      <div class="ad-nav-group"><small>ACCESS & MEMBERS</small>
+        <button data-tab="licenses">License Keys</button>
+        <button data-tab="activations">Members & Activations</button>
+        <button data-tab="requests">License Requests</button>
+        <button data-tab="plans">Plans</button>
+        <button data-tab="features">Feature Access</button>
+      </div>
+      <div class="ad-nav-group"><small>WEBSITE MANAGEMENT</small>
+        <button data-tab="landing">Landing & Notice</button>
+        <button data-tab="partners">Partners & Promo</button>
+        <button data-tab="research">Firm Research</button>
+        <button data-tab="portal">Portal Appearance</button>
+      </div>
+      <div class="ad-nav-group"><small>SYSTEM</small>
+        <button data-tab="logs">Audit Logs</button>
+      </div>
     </nav>
     <div class="ad-sidebar-foot">SERVER-VALIDATED OWNER SESSION<br>Golden Break Terminal · Admin</div>
   </aside>
@@ -95,11 +105,35 @@
       <div class="ad-table-wrap"><table><thead><tr><th>TIME</th><th>ACTION</th><th>TARGET</th><th>DETAILS</th></tr></thead><tbody id="auditRows"><tr><td colspan="4" class="ad-empty">Memuat log…</td></tr></tbody></table></div>
     </section>
 
-    <section class="ad-section" data-section="prop-intel">
+    <section class="ad-section" data-section="partners"><div class="ad-card ad-partner-manager">
+        <div class="ad-card-heading">
+          <div><h2>Partner & Promo Manager</h2><p class="ad-muted">Tambah partner sebanyak yang dibutuhkan. Setiap partner punya link, kode promo, alias riset, dan status tampil tanpa batasan 5 slot.</p></div>
+          <div class="ad-actions"><button class="ad-btn secondary" id="fjPartnerReload" type="button">RELOAD</button><button class="ad-btn" id="fjPartnerSave" type="button">SAVE ALL CHANGES</button></div>
+        </div>
+        <div class="ad-partner-toolbar">
+          <label class="ad-field">Affiliate disclosure / Catatan<textarea id="fjPartnerNote" rows="2" maxlength="400"></textarea></label>
+          <div class="ad-partner-add"><button class="ad-btn secondary" id="fjAddBroker" type="button">+ ADD BROKER</button><button class="ad-btn secondary" id="fjAddProp" type="button">+ ADD PROP FIRM</button><span id="fjPartnerCount" class="ad-muted"></span></div>
+        </div>
+        <div class="ad-partner-groups">
+          <div><h3>Broker Partners</h3><div id="fjBrokerSlots" class="ad-partner-slots"></div></div>
+          <div><h3>Prop Firm Partners</h3><div id="fjPropSlots" class="ad-partner-slots"></div></div>
+        </div>
+        <div class="ad-message" id="fjPartnerManagerMessage"></div>
+      </div>
+      <div class="ad-card"><h2>Partner Visibility</h2><p class="ad-muted">Atur apakah pengunjung boleh mengaktifkan filter “Tampilkan partner kita saja”. Data partner dan kode diambil dari Firestore config/partners.</p><label class="ad-field"><span><input id="fjShowPartnerFilter" type="checkbox" checked> Tampilkan opsi “Partner Kita Saja” di portal publik</span></label><div class="ad-actions"><button class="ad-btn" id="fjSavePartnerSettings" type="button">SAVE PARTNER SETTINGS</button></div><div class="ad-message" id="fjPartnerSettingsMessage"></div>
+    </section>
+    <section class="ad-section" data-section="research">
       <div class="ad-card">
-        <h2>Prop Firm Intelligence CMS</h2>
-        <p class="ad-muted">Kelola konten publik Funded Journey. Data tersimpan di Firestore dan ditampilkan di index.html setelah dipublikasikan.</p>
-        <div class="ad-toolbar"><select id="fjType"><option value="firms">Prop Firms</option><option value="challenges">Challenges</option><option value="partners">Partners</option><option value="bestSeller">Best Seller</option><option value="newsletterSubscribers">Newsletter Subscribers (Private)</option><option value="rules">Rules</option><option value="payouts">Payouts</option><option value="redFlags">Red Flags</option><option value="news">News</option><option value="articles">Knowledge / Articles</option><option value="reviews">Reviews</option><option value="blocked">Komdigi Status</option></select><button class="ad-btn secondary" id="fjRefresh">REFRESH</button></div>
+        <h2>Firm Research Manager</h2>
+        <p class="ad-muted">Kelola profil firm, challenge, aturan, payout, dan catatan risiko. Perubahan dipublikasikan ke portal Funded Journey.</p>
+        <div class="ad-toolbar"><select id="fjType">
+            <optgroup label="Firm Research">
+              <option value="firms">Prop Firms</option><option value="challenges">Challenges</option><option value="rules">Rules</option><option value="payouts">Payouts</option><option value="redFlags">Red Flags</option><option value="blocked">Indonesia Access Status</option>
+            </optgroup>
+            <optgroup label="Portal Content">
+              <option value="bestSeller">Best Seller</option><option value="news">News</option><option value="articles">Knowledge / Articles</option><option value="reviews">Reviews</option><option value="newsletterSubscribers">Newsletter Subscribers (Private)</option>
+            </optgroup>
+          </select><button class="ad-btn secondary" id="fjRefresh">REFRESH</button></div>
         <form class="ad-form" id="fjItemForm">
           <label class="ad-field">ID (optional)<input id="fjId" maxlength="90" placeholder="Auto-generated if blank"></label>
           <label class="ad-field">Firm / Name<input id="fjName" maxlength="180" required></label>
@@ -127,11 +161,18 @@
           <div class="ad-field full"><button class="ad-btn" type="submit" id="fjSave">SAVE CONTENT</button> <button class="ad-btn secondary" type="button" id="fjReset">CLEAR FORM</button><span id="fjMessage" class="ad-message"></span></div>
         </form>
       </div>
-      <div class="ad-card ad-partner-manager"><div class="ad-card-heading"><div><h2>Partner & Promo Manager</h2><p class="ad-muted">Kelola 5 slot broker dan 5 slot prop firm. Data tersimpan di Firestore config/partners.</p></div><div class="ad-actions"><button class="ad-btn secondary" id="fjPartnerReload" type="button">RELOAD</button><button class="ad-btn" id="fjPartnerSave" type="button">SAVE ALL PARTNERS</button></div></div><label class="ad-field full">Affiliate disclosure / Catatan<textarea id="fjPartnerNote" rows="2" maxlength="400"></textarea></label><div class="ad-partner-groups"><div><h3>Broker Partners</h3><div id="fjBrokerSlots" class="ad-partner-slots"></div></div><div><h3>Prop Firm Partners</h3><div id="fjPropSlots" class="ad-partner-slots"></div></div></div><div class="ad-message" id="fjPartnerManagerMessage"></div></div>
-      <div class="ad-card"><h2>Partner Visibility</h2><p class="ad-muted">Atur apakah pengunjung boleh mengaktifkan filter “Tampilkan partner kita saja”. Data partner dan kode diambil dari Firestore config/partners.</p><label class="ad-field"><span><input id="fjShowPartnerFilter" type="checkbox" checked> Tampilkan opsi “Partner Kita Saja” di portal publik</span></label><div class="ad-actions"><button class="ad-btn" id="fjSavePartnerSettings" type="button">SAVE PARTNER SETTINGS</button></div><div class="ad-message" id="fjPartnerSettingsMessage"></div></div>
       <div class="ad-card">
-        <h2>Portal Site Builder</h2>
-        <p class="ad-muted">Atur identitas, hero, pengumuman, warna aksen, dan visibilitas elemen portal tanpa mengubah kode.</p>
+        <h2>Import ArenaFunded Markdown Dataset</h2>
+        <p class="ad-muted">Dataset riset awal berisi 602 challenge, 26 prop firm, 26 aturan, dan 26 catatan keamanan dari rekap eksternal. Data ini untuk direktori umum, bukan bukti kemitraan. Kode promo resmi dan daftar partner publik hanya dibaca dari Firestore config/partners. Untuk menampilkan challenge sebagai milik partner, edit record challenge, pilih Partner Slot, lalu centang “Tandai sebagai challenge partner resmi kita”.</p>
+        <div class="ad-toolbar"><input id="fjMarkdownFile" type="file" accept=".md,.markdown,text/markdown,text/plain"><button class="ad-btn" id="fjImportMarkdown" type="button">IMPORT MARKDOWN</button><button class="ad-btn secondary" id="fjExportJson" type="button">EXPORT CURRENT TYPE JSON</button></div>
+        <div id="fjImportStatus" class="ad-message"></div>
+      </div>
+      <div class="ad-card"><h2>Research Records</h2><div class="ad-toolbar"><input id="fjSearch" placeholder="Search records…"><span id="fjRecordCount" class="ad-muted"></span></div><div class="ad-table-wrap"><table><thead><tr><th>Name / Firm</th><th>Market</th><th>Program / Code</th><th>Status</th><th>Updated</th><th>Action</th></tr></thead><tbody id="fjRows"><tr><td colspan="6" class="ad-empty">Memuat…</td></tr></tbody></table></div></div>
+    
+    </section>
+    <section class="ad-section" data-section="portal"><div class="ad-card">
+        <h2>Portal Appearance</h2>
+        <p class="ad-muted">Atur identitas portal, hero, announcement bar, warna aksen, dan elemen yang ditampilkan pengunjung.</p>
         <div class="ad-form">
           <label class="ad-field">Brand Name<input id="fjBrandName" maxlength="60" placeholder="FUNDED JOURNEY"></label>
           <label class="ad-field">Hero Eyebrow<input id="fjHeroEyebrow" maxlength="100"></label>
@@ -146,13 +187,7 @@
           <div class="ad-field full"><button class="ad-btn" id="fjSavePortalBuilder" type="button">PUBLISH PORTAL SETTINGS</button><span id="fjPortalBuilderMessage" class="ad-message"></span></div>
         </div>
       </div>
-      <div class="ad-card">
-        <h2>Import ArenaFunded Markdown Dataset</h2>
-        <p class="ad-muted">Dataset riset awal berisi 602 challenge, 26 prop firm, 26 aturan, dan 26 catatan keamanan dari rekap eksternal. Data ini untuk direktori umum, bukan bukti kemitraan. Kode promo resmi dan daftar partner publik hanya dibaca dari Firestore config/partners. Untuk menampilkan challenge sebagai milik partner, edit record challenge, pilih Partner Slot, lalu centang “Tandai sebagai challenge partner resmi kita”.</p>
-        <div class="ad-toolbar"><input id="fjMarkdownFile" type="file" accept=".md,.markdown,text/markdown,text/plain"><button class="ad-btn" id="fjImportMarkdown" type="button">IMPORT MARKDOWN</button><button class="ad-btn secondary" id="fjExportJson" type="button">EXPORT CURRENT TYPE JSON</button></div>
-        <div id="fjImportStatus" class="ad-message"></div>
-      </div>
-      <div class="ad-card"><h2>Content Records</h2><div class="ad-toolbar"><input id="fjSearch" placeholder="Search records…"><span id="fjRecordCount" class="ad-muted"></span></div><div class="ad-table-wrap"><table><thead><tr><th>Name / Firm</th><th>Market</th><th>Program / Code</th><th>Status</th><th>Updated</th><th>Action</th></tr></thead><tbody id="fjRows"><tr><td colspan="6" class="ad-empty">Memuat…</td></tr></tbody></table></div></div>
+      
     </section>
     <div class="ad-message" id="globalMessage"></div>
   </main>
