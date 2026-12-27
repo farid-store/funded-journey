@@ -1,15 +1,72 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);if(!$('fjType'))return;
-let items=[],editingId='';
+let items=[],editingId='',partnerSlots=[];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function api(action,payload={}){const r=await fetch('/api/prop-intel',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({action,...payload})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw Error(d.error||'Request gagal');return d;}
 function type(){return $('fjType').value}
 function msg(id,s,bad=false){$(id).textContent=s;$(id).className='ad-message'+(bad?' error':'');}
 async function load(){try{const d=await api('admin:list',{type:type()});items=d.items||[];render();}catch(e){msg('fjMessage',e.message,true)}}
 async function loadPartnerSettings(){try{const d=await api('admin:settings:get'),v=d.settings||{};$('fjShowPartnerFilter').checked=v.showPartnerOnlyToggle!==false;if($('fjBrandName')){$('fjBrandName').value=v.brandName||'FUNDED JOURNEY';$('fjHeroEyebrow').value=v.heroEyebrow||'INDEPENDENT PROP FIRM RESEARCH · INDONESIA';$('fjHeroTitle').value=v.heroTitle||'Find the right challenge.';$('fjHeroSubtitle').value=v.heroSubtitle||'';$('fjAnnouncement').value=v.announcement||'';$('fjAccentColor').value=v.accentColor||'#d9b674';$('fjShowAnnouncement').checked=v.showAnnouncement===true;$('fjShowHeroStats').checked=v.showHeroStats!==false;$('fjShowMarketCoverage').checked=v.showMarketCoverage!==false;}}catch(e){msg('fjPartnerSettingsMessage',e.message,true)}}
-async function loadPartnerManager(){try{const d=await api('admin:partners:get'),p=d.partners||{};$('fjPartnerNote').value=p.note||'';const slots=Array.isArray(p.slots)?p.slots:[];const draw=group=>Array.from({length:5},(_,i)=>{const id=group+(i+1),x=slots.find(v=>v.id===id)||{};return '<article class="ad-partner-slot"><div class="ad-partner-slot-head"><b>'+group.toUpperCase()+' '+(i+1)+'</b><span>'+id+'</span></div><label>Name<input data-partner="'+id+'" data-field="name" value="'+esc(x.name||'')+'"></label><label>Affiliate / IB URL<input data-partner="'+id+'" data-field="url" value="'+esc(x.url||'')+'" placeholder="https://…"></label><label>Tagline<input data-partner="'+id+'" data-field="tagline" value="'+esc(x.tagline||'')+'"></label><div class="ad-partner-inline"><label>Promo code<input data-partner="'+id+'" data-field="code" value="'+esc(x.code||'')+'"></label><label>Logo URL<input data-partner="'+id+'" data-field="logo" value="'+esc(x.logo||'')+'"></label></div></article>';}).join('');$('fjBrokerSlots').innerHTML=draw('broker');$('fjPropSlots').innerHTML=draw('prop');}catch(e){msg('fjPartnerManagerMessage',e.message,true)}}
-async function savePartnerManager(){const slots=Array.from(document.querySelectorAll('[data-partner][data-field]')).reduce((a,e)=>{let x=a.find(v=>v.id===e.dataset.partner);if(!x){x={id:e.dataset.partner,group:e.dataset.partner.startsWith('broker')?'broker':'prop'};a.push(x);}x[e.dataset.field]=e.value.trim();return a;},[]);const b=$('fjPartnerSave');b.disabled=true;try{const d=await api('admin:partners:save',{partners:{note:$('fjPartnerNote').value,slots}});msg('fjPartnerManagerMessage','Partner & promo berhasil disimpan. '+d.partners.slots.filter(x=>x.name&&x.url).length+' slot aktif.');await loadPartnerSlots();}catch(e){msg('fjPartnerManagerMessage',e.message,true)}finally{b.disabled=false;}}
+function partnerHasData(x){return !!(String(x.name||'').trim()||String(x.url||'').trim()||String(x.tagline||'').trim()||String(x.code||'').trim()||String(x.logo||'').trim()||(Array.isArray(x.aliases)&&x.aliases.length));}
+function partnerCard(x,index,group){
+ const id=esc(x.id),label=group==='broker'?'Broker':'Prop Firm',active=x.active!==false;
+ return '<article class="ad-partner-slot" data-partner-card="'+id+'">'+
+ '<div class="ad-partner-slot-head"><b>'+label+' · '+(index+1)+'</b><span>'+id+'</span></div>'+
+ '<label class="ad-partner-active"><input type="checkbox" data-partner="'+id+'" data-field="active" '+(active?'checked':'')+'> Aktif / tampil di portal</label>'+
+ '<label>Name<input data-partner="'+id+'" data-field="name" value="'+esc(x.name||'')+'" maxlength="80" placeholder="Nama partner"></label>'+
+ '<label>Affiliate / IB URL<input data-partner="'+id+'" data-field="url" value="'+esc(x.url||'')+'" maxlength="600" placeholder="https://…"></label>'+
+ '<label>Tagline / benefit<input data-partner="'+id+'" data-field="tagline" value="'+esc(x.tagline||'')+'" maxlength="160" placeholder="Benefit atau informasi singkat"></label>'+
+ '<div class="ad-partner-inline"><label>Promo code<input data-partner="'+id+'" data-field="code" value="'+esc(x.code||'')+'" maxlength="40" placeholder="Kode promo"></label>'+
+ '<label>Logo URL<input data-partner="'+id+'" data-field="logo" value="'+esc(x.logo||'')+'" maxlength="500" placeholder="https://…"></label></div>'+
+ '<label>Alias nama di data riset<input data-partner="'+id+'" data-field="aliases" value="'+esc((x.aliases||[]).join(', '))+'" maxlength="500" placeholder="Pisahkan dengan koma bila ada nama lain"></label>'+
+ (x.draft?'<button type="button" class="ad-btn secondary ad-partner-remove-draft" data-partner-remove="'+id+'">REMOVE DRAFT</button>':'')+
+ '</article>';
+}
+function renderPartnerManager(){
+ const draw=group=>{const rows=partnerSlots.filter(x=>x.group===group&&(partnerHasData(x)||x.draft));return rows.map((x,i)=>partnerCard(x,i,group)).join('')||'<div class="ad-partner-empty">Belum ada '+(group==='broker'?'broker':'prop firm')+'. Gunakan tombol tambah untuk membuat partner pertama.</div>';};
+ $('fjBrokerSlots').innerHTML=draw('broker');$('fjPropSlots').innerHTML=draw('prop');
+ const active=partnerSlots.filter(x=>x.active!==false&&x.name&&x.url).length;
+ $('fjPartnerCount').textContent=active+' partner aktif · '+partnerSlots.filter(partnerHasData).length+' data tersimpan';
+}
+async function loadPartnerManager(){
+ try{
+  const d=await api('admin:partners:get'),p=d.partners||{};
+  $('fjPartnerNote').value=p.note||'';
+  partnerSlots=(Array.isArray(p.slots)?p.slots:[]).map(x=>({...x,active:x.active!==false,aliases:Array.isArray(x.aliases)?x.aliases:[]}));
+  renderPartnerManager();
+ }catch(e){msg('fjPartnerManagerMessage',e.message,true);}
+}
+function addPartner(group){
+ const token=typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID().replace(/-/g,'').slice(0,12):Math.random().toString(36).slice(2,14);
+ const id=group+'-'+token;
+ partnerSlots.push({id,group,name:'',url:'',tagline:'',code:'',logo:'',aliases:[],active:true,draft:true});
+ renderPartnerManager();
+ const el=document.querySelector('[data-partner-card="'+id+'"]');
+ el?.scrollIntoView({behavior:'smooth',block:'center'});
+ el?.querySelector('[data-field="name"]')?.focus();
+}
+async function savePartnerManager(){
+ const inputs=[...document.querySelectorAll('[data-partner][data-field]')];
+ for(const el of inputs){
+  const slot=partnerSlots.find(x=>x.id===el.dataset.partner);if(!slot)continue;
+  if(el.dataset.field==='active')slot.active=el.checked;
+  else if(el.dataset.field==='aliases')slot.aliases=el.value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,20);
+  else slot[el.dataset.field]=el.value.trim();
+ }
+ const slots=partnerSlots.filter(x=>partnerHasData(x));
+ const invalid=slots.find(x=>x.url&&!/^https?:\/\//i.test(x.url));
+ if(invalid){msg('fjPartnerManagerMessage','URL '+(invalid.name||invalid.id)+' harus diawali https:// atau http://.',true);return;}
+ const b=$('fjPartnerSave');b.disabled=true;
+ try{
+  const d=await api('admin:partners:save',{partners:{note:$('fjPartnerNote').value,slots}});
+  partnerSlots=(d.partners.slots||[]).map(x=>({...x,active:x.active!==false,aliases:Array.isArray(x.aliases)?x.aliases:[]}));
+  renderPartnerManager();
+  msg('fjPartnerManagerMessage','Perubahan partner tersimpan. '+partnerSlots.filter(x=>x.active!==false&&x.name&&x.url).length+' partner aktif di portal.');
+  await loadPartnerSlots();
+ }catch(e){msg('fjPartnerManagerMessage',e.message,true);}
+ finally{b.disabled=false;}
+}
 async function loadPartnerSlots(){try{const d=await api('admin:partners:list');const el=$('fjPartnerId'),current=el.value;el.innerHTML='<option value="">Bukan challenge partner</option>'+(d.items||[]).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' · '+esc(x.id)+'</option>').join('');if((d.items||[]).some(x=>x.id===current))el.value=current;}catch(e){msg('fjPartnerSettingsMessage',e.message,true)}}
 function render(){const q=$('fjSearch').value.trim().toLowerCase();const a=items.filter(x=>!q||JSON.stringify(x).toLowerCase().includes(q));$('fjRecordCount').textContent=a.length+' records';$('fjRows').innerHTML=a.slice(0,1200).map(x=>'<tr><td><b>'+esc(x.firm||x.name||x.title||x.program||x.email||'—')+'</b><div class="ad-muted">'+esc(x.id)+'</div></td><td>'+esc(x.market||x.category||'—')+'</td><td>'+esc(x.program||x.code||x.title||x.status||'—')+'</td><td><span class="ad-pill '+(x.published===false?'paused':'active')+'">'+(x.published===false?'draft':type()==='newsletterSubscribers'?'subscriber':'published')+'</span></td><td>'+esc(x.updatedAt||x.importedAt||x.createdAt||'—')+'</td><td><div class="ad-actions">'+(type()==='newsletterSubscribers'?'':'<button class="ad-btn secondary" data-fj-edit="'+esc(x.id)+'">EDIT</button>')+'<button class="ad-btn danger" data-fj-delete="'+esc(x.id)+'">DELETE</button></div></td></tr>').join('')||'<tr><td colspan="6" class="ad-empty">Belum ada data.</td></tr>';}
 function clear(){editingId='';$('fjItemForm').reset();$('fjId').value='';$('fjPublished').checked=true;$('fjSave').textContent='SAVE CONTENT';}
@@ -18,6 +75,9 @@ function makeItem(){let extra={};if($('fjExtra').value.trim())extra=JSON.parse($
 function parseMarkdown(s){const lines=s.replace(/\r/g,'').split('\n');let firm='',market='',out=[];for(let i=0;i<lines.length;i++){const line=lines[i];if(line.startsWith('## ')&&!line.startsWith('### '))firm=line.slice(3).trim();const m=line.match(/^### Challenge (.+?) \((\d+)\)/);if(!m)continue;market=m[1].trim();let j=i+1;while(j<lines.length&&!lines[j].startsWith('|'))j++;if(j>=lines.length)continue;const headers=lines[j].replace(/^\||\|$/g,'').split('|').map(x=>x.trim());j+=2;for(;j<lines.length&&lines[j].startsWith('|');j++){const cells=lines[j].replace(/^\||\|$/g,'').split('|').map(x=>x.trim());if(cells.length!==headers.length)continue;const item={firm,market,source:'rekap_arenafunded_lengkap.md',sourceDate:'2026-12-27',verificationStatus:'Needs official recheck',published:true};headers.forEach((h,k)=>item[h]=cells[k]);item.program=item['Program']||'';item.account=item['Akun']||'';out.push(item);}i=j-1;}return out;}
 function parseRules(s){const lines=s.replace(/\r/g,'').split('\n'),rules=[],red=[];for(let i=0;i<lines.length;i++){const m=lines[i].match(/^### Aturan umum (.+)$/);if(!m)continue;const firm=m[1].trim();let j=i+1;while(j<lines.length&&!lines[j].startsWith('|'))j++;if(j>=lines.length)continue;const heads=lines[j].replace(/^\||\|$/g,'').split('|').map(x=>x.trim());j+=2;const values={};for(;j<lines.length&&lines[j].startsWith('|');j++){const c=lines[j].replace(/^\||\|$/g,'').split('|').map(x=>x.trim());if(c.length>=2)values[c[0]]=c.slice(1).join(' | ');}const item={firm,name:firm,title:firm+' — Aturan Umum',rules:values,description:Object.entries(values).map(([k,v])=>k+': '+v).join(' · '),source:'rekap_arenafunded_lengkap.md',sourceDate:'2026-12-27',verificationStatus:'Needs official recheck',published:true};rules.push(item);const sec=lines.slice(j,Math.min(lines.length,j+4)).find(x=>x.startsWith('**Keamanan:**'));if(sec)red.push({firm,name:firm,title:firm+' — Catatan Keamanan',description:sec.replace(/^\*\*Keamanan:\*\*\s*/,''),source:'rekap_arenafunded_lengkap.md',sourceDate:'2026-12-27',verificationStatus:'Needs checkout verification',published:true});i=j-1;}return {rules,red};}
 $('fjPartnerReload')?.addEventListener('click',loadPartnerManager);$('fjPartnerSave')?.addEventListener('click',savePartnerManager);
+$('fjAddBroker')?.addEventListener('click',()=>addPartner('broker'));$('fjAddProp')?.addEventListener('click',()=>addPartner('prop'));
+document.getElementById('fjPartnerList')?.addEventListener('click',e=>{const b=e.target.closest('[data-partner-remove]');if(!b)return;partnerSlots=partnerSlots.filter(x=>x.id!==b.dataset.partnerRemove);renderPartnerManager();});
+window.addEventListener('gbc-admin-section',e=>{if(e.detail==='partners'){loadPartnerManager();loadPartnerSlots();}if(e.detail==='research'){load();loadPartnerSettings();loadPartnerSlots();}});
 $('fjSavePartnerSettings').addEventListener('click',async()=>{try{const d=await api('admin:settings:save',{settings:{showPartnerOnlyToggle:$('fjShowPartnerFilter').checked}});msg('fjPartnerSettingsMessage',d.settings.showPartnerOnlyToggle?'Opsi Partner Kita Saja ditampilkan di portal.':'Opsi Partner Kita Saja disembunyikan dari portal.');}catch(e){msg('fjPartnerSettingsMessage',e.message,true)}});
 $('fjSavePortalBuilder')?.addEventListener('click',async()=>{try{const settings={showPartnerOnlyToggle:$('fjShowPartnerFilter').checked,brandName:$('fjBrandName').value,heroEyebrow:$('fjHeroEyebrow').value,heroTitle:$('fjHeroTitle').value,heroSubtitle:$('fjHeroSubtitle').value,announcement:$('fjAnnouncement').value,accentColor:$('fjAccentColor').value,showAnnouncement:$('fjShowAnnouncement').checked,showHeroStats:$('fjShowHeroStats').checked,showMarketCoverage:$('fjShowMarketCoverage').checked};await api('admin:settings:save',{settings});msg('fjPortalBuilderMessage','Portal settings berhasil dipublikasikan.');}catch(e){msg('fjPortalBuilderMessage',e.message,true)}});
 $('fjType').addEventListener('change',load);$('fjRefresh').addEventListener('click',load);$('fjSearch').addEventListener('input',render);$('fjReset').addEventListener('click',clear);
@@ -34,6 +94,6 @@ if(firms.length)await api('admin:bulk',{type:'firms',items:firms});
 $('fjType').value='firms';await load();msg('fjImportStatus','Selesai: '+firms.length+' profil firm riset diimpor. Kode partner resmi tidak diambil dari file ini; kelola melalui Firestore config/partners.');
 if(!firms.length)throw Error('Tidak menemukan daftar firm yang dikenali.');}}catch(e){msg('fjImportStatus',e.message,true)}finally{b.disabled=false;}});
 $('fjExportJson').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(items,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='funded-journey-'+type()+'.json';a.click();URL.revokeObjectURL(a.href);});
-document.querySelector('#adminNav')?.addEventListener('click',e=>{const b=e.target.closest('[data-tab="prop-intel"]');if(b){load();loadPartnerSettings();loadPartnerSlots();loadPartnerManager();}});
+
 load();loadPartnerSettings();loadPartnerSlots();
 })();
