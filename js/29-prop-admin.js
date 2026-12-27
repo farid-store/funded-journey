@@ -72,23 +72,26 @@ function bsName(x){return x.title||x.program||x.Program||x.firm||x.name||'Untitl
 function bsSourceLabel(x){return x.sourceType==='partner'?'Partner / Promo':x.sourceType==='challenge'?'Challenge / Program':'Custom offer';}
 function bsFindSource(type,id){return type==='challenge'?bsChallenges.find(x=>x.id===id):type==='partner'?bsPartners.find(x=>x.id===id):null;}
 function bsPopulateSources(){
- const type=$('bsSourceType').value,wrap=$('bsSourceWrap'),select=$('bsSourceId');
+ const type=$('bsSourceType').value,wrap=$('bsSourceWrap'),select=$('bsSourceId'),old=select.value,needle=String($('bsSourceSearch').value||'').trim().toLowerCase();
  wrap.hidden=type==='custom';
  if(type==='custom'){select.innerHTML='<option value="">No linked source</option>';return;}
  const rows=type==='challenge'?bsChallenges:bsPartners;
- select.innerHTML='<option value="">Choose '+(type==='challenge'?'challenge':'partner')+'…</option>'+rows.map(x=>{
+ const filtered=rows.filter(x=>!needle||JSON.stringify(x).toLowerCase().includes(needle));
+ select.innerHTML='<option value="">Choose '+(type==='challenge'?'challenge':'partner')+'…</option>'+filtered.map(x=>{
   const label=type==='challenge'?[x.firm||x.name,x.market,x.Program||x.program,x.Akun||x.account].filter(Boolean).join(' · '):[x.name,x.group==='broker'?'Broker':'Prop Firm'].join(' · ');
   return '<option value="'+esc(x.id)+'">'+esc(label)+'</option>';
  }).join('');
+ if(filtered.some(x=>x.id===old))select.value=old;
+ if(!filtered.length)select.innerHTML='<option value="">No matching source</option>';
 }
-function bsAutofill(){
+function bsAutofill(force=false){
  const type=$('bsSourceType').value,id=$('bsSourceId').value;
  if(type==='custom')return;
  const x=bsFindSource(type,id);if(!x)return;
- if(!$('bsTitle').value.trim())$('bsTitle').value=type==='challenge'?[x.firm||x.name,x.Program||x.program].filter(Boolean).join(' · '):(x.name||'');
- if(!$('bsLabel').value.trim())$('bsLabel').value=type==='challenge'?(x.market||'CHALLENGE'):(x.group==='broker'?'BROKER PARTNER':'PROP FIRM PARTNER');
- if(!$('bsDescription').value.trim())$('bsDescription').value=type==='challenge'?[x.Tipe||x.type,x.Akun||x.account,x.Target||x.target,x['Diskon USD']?'Discount '+x['Diskon USD']:null].filter(Boolean).join(' · '):(x.tagline|| (x.code?'Promo code '+x.code:'Official partner offer'));
- if(type==='partner'&&!$('bsUrl').value.trim())$('bsUrl').value=x.url||'';
+ if(force||!$('bsTitle').value.trim())$('bsTitle').value=type==='challenge'?[x.firm||x.name,x.Program||x.program].filter(Boolean).join(' · '):(x.name||'');
+ if(force||!$('bsLabel').value.trim())$('bsLabel').value=type==='challenge'?(x.market||'CHALLENGE'):(x.group==='broker'?'BROKER PARTNER':'PROP FIRM PARTNER');
+ if(force||!$('bsDescription').value.trim())$('bsDescription').value=type==='challenge'?[x.Tipe||x.type,x.Akun||x.account,x.Target||x.target,x['Diskon USD']?'Discount '+x['Diskon USD']:null].filter(Boolean).join(' · '):(x.tagline|| (x.code?'Promo code '+x.code:'Official partner offer'));
+ if(type==='partner'&&(force||!$('bsUrl').value.trim()))$('bsUrl').value=x.url||'';
 }
 async function loadBestSeller(){
  try{
@@ -112,12 +115,12 @@ function renderBestSellerAdmin(){
  }).join('')||'<tr><td colspan="6" class="ad-empty">Belum ada pilihan Best Seller. Tambahkan dari form di atas.</td></tr>';
 }
 function resetBestSeller(){
- bsEditingId='';$('bsForm').reset();$('bsSourceType').value='challenge';$('bsPublished').checked=true;
+ bsEditingId='';$('bsForm').reset();$('bsSourceType').value='challenge';$('bsSourceSearch').value='';$('bsPublished').checked=true;
  $('bsOrder').value=bsItems.length+1;$('bsSave').textContent='SAVE BEST SELLER';$('bsEditorSummary').textContent='ADD BEST SELLER ITEM';
  $('bsEditorDetails').open=false;bsPopulateSources();msg('bsMessage','');
 }
 function editBestSeller(x){
- bsEditingId=x.id;$('bsSourceType').value=x.sourceType||'custom';bsPopulateSources();
+ bsEditingId=x.id;$('bsSourceType').value=x.sourceType||'custom';$('bsSourceSearch').value='';bsPopulateSources();
  $('bsSourceId').value=x.sourceId||'';$('bsTitle').value=x.title||'';
  $('bsLabel').value=x.label||'';$('bsDescription').value=x.description||'';
  $('bsUrl').value=x.url||'';$('bsOrder').value=Number(x.sortOrder)||1;$('bsPublished').checked=x.published!==false;
@@ -130,10 +133,11 @@ function makeBestSeller(){
  const title=$('bsTitle').value.trim();if(!title)throw Error('Display title wajib diisi.');
  const url=$('bsUrl').value.trim();if(url&&!/^https?:\/\//i.test(url))throw Error('Destination URL harus diawali https:// atau http://.');
  const key=bsEditingId||'bs-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
- return {id:key,sourceType:type,sourceId:id||'',sourceName:source?(source.firm||source.name||bsName(source)):'',title,label:$('bsLabel').value.trim(),description:$('bsDescription').value.trim(),url,sortOrder:Math.max(1,Math.min(9999,Number($('bsOrder').value)||1)),published:$('bsPublished').checked};
+ const sourceSnapshot=source?(type==='challenge'?{firm:source.firm||source.name||'',market:source.market||'',program:source.Program||source.program||'',account:source.Akun||source.account||'',challengeType:source.Tipe||source.type||'',target:source.Target||source.target||'',dailyLoss:source['Daily Loss']||source.dailyLoss||'',maxLoss:source['Max Loss']||source.maxLoss||'',drawdown:source['Tipe DD']||source.drawdownType||'',normalPrice:source['Normal USD']||source.normalPrice||'',discountPrice:source['Diskon USD']||source.discountPrice||'',profitSplit:source.Split||source.profitSplit||'',payout:source.Payout||source.payout||'',url:source.url||source.website||''}:{name:source.name||'',group:source.group||'',tagline:source.tagline||'',url:source.url||'',code:source.code||'',logo:source.logo||''}):null;
+ return {id:key,sourceType:type,sourceId:id||'',sourceName:source?(source.firm||source.name||bsName(source)):'',sourceSnapshot,title,label:$('bsLabel').value.trim(),description:$('bsDescription').value.trim(),url,sortOrder:Math.max(1,Math.min(9999,Number($('bsOrder').value)||1)),published:$('bsPublished').checked};
 }
 $('bsSourceType').addEventListener('change',()=>{bsPopulateSources();$('bsSourceId').value='';$('bsTitle').value='';$('bsLabel').value='';$('bsDescription').value='';$('bsUrl').value='';});
-$('bsSourceId').addEventListener('change',bsAutofill);
+$('bsSourceId').addEventListener('change',()=>bsAutofill(true));$('bsSourceSearch').addEventListener('input',bsPopulateSources);
 $('bsForm').addEventListener('submit',async e=>{
  e.preventDefault();const b=$('bsSave'),old=b.textContent;b.disabled=true;b.textContent='SAVING…';
  try{const item=makeBestSeller();const r=await api('admin:save',{type:'bestSeller',item});msg('bsMessage','Best Seller tersimpan: '+r.id);await loadBestSeller();resetBestSeller();}
