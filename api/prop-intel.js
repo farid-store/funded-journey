@@ -40,7 +40,7 @@ module.exports=async function(req,res){
   }
   if(action==='admin:save'){
    const type=String(body.type||'');if(!TYPES.includes(type))fail('Tipe data tidak valid.');
-   const item=body.item||{};const id=slug(item.id||[item.firm,item.program,item.account,item.name,item.title].filter(Boolean).join('-'));
+   const item=body.item||{};const id=slug(item.id||[item.firm||item.name||item.title,item.market,item.program,item.account,item.code].filter(Boolean).join('-'));
    const value=safeItem(type,item);value.name=clean(value.name||value.program||value.title||value.firm,180);
    await db.collection('fj_'+type).doc(id).set(value,{merge:true});
    return res.status(200).json({ok:true,id,item:{id,...value}});
@@ -52,7 +52,7 @@ module.exports=async function(req,res){
   if(action==='admin:bulk'){
    const type=String(body.type||''),items=Array.isArray(body.items)?body.items:[];if(!TYPES.includes(type)||!items.length||items.length>400)fail('Import harus berisi 1–400 item per batch.');
    const batch=db.batch();let count=0;
-   for(const item of items){const id=slug(item.id||[item.firm,item.market,item.program,item.account,item.name,item.code].filter(Boolean).join('-'));const value=safeItem(type,item);value.importedAt=new Date().toISOString();batch.set(db.collection('fj_'+type).doc(id),value,{merge:true});count++;}
+   for(const item of items){const id=slug(item.id||[item.firm||item.name||item.title,item.market,item.program,item.account,item.code].filter(Boolean).join('-'));const value=safeItem(type,item);value.importedAt=new Date().toISOString();batch.set(db.collection('fj_'+type).doc(id),value,{merge:true});count++;}
    await batch.commit();return res.status(200).json({ok:true,count});
   }
   fail('Aksi tidak dikenal.',404);
