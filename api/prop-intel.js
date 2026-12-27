@@ -57,6 +57,7 @@ module.exports=async function(req,res){
    data.firms=data.firms.filter(isPartnerFirm);
    for(const key of ['rules','payouts','redFlags','blocked'])data[key]=data[key].filter(isPartnerFirm);
    data.challenges=owned.partnerChallenges;
+   data.bestSeller=(data.bestSeller||[]).filter(x=>x.sourceType!=='partner'||owned.partners.some(p=>p.id===x.sourceId));
    return res.status(200).json({ok:true,data,updatedAt:new Date().toISOString(),counts:{firms:data.firms.length,challenges:data.challenges.length,partnerChallenges:data.partnerChallenges.length,partners:data.partners.length,promos:data.promos.length}});
   }
   owner(req);
