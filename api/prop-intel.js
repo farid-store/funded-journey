@@ -4,6 +4,7 @@ const admin = require('firebase-admin');
 const OWNER_KEY = String(process.env.PARTNERS_ADMIN_KEY || '').trim();
 const TYPES = ['firms','challenges','partners','promos','bestSeller','articles','news','reviews','rules','payouts','redFlags','blocked'];
 const ADMIN_TYPES = TYPES.concat(['newsletterSubscribers']);
+const SEED = require('../data/prop-intel-seed.json');
 function fail(message,status=400){const e=new Error(message);e.status=status;throw e;}
 function services(){
  if(!admin.apps.length){const raw=process.env.FIREBASE_SERVICE_ACCOUNT;if(!raw)fail('FIREBASE_SERVICE_ACCOUNT belum dikonfigurasi.',503);let a;try{a=JSON.parse(raw)}catch(_){fail('Service account tidak valid.',503)}admin.initializeApp({credential:admin.credential.cert(a)});}
@@ -14,8 +15,8 @@ function same(a,b){const x=Buffer.from(String(a||'')),y=Buffer.from(String(b||''
 function owner(req){if(!OWNER_KEY)fail('PARTNERS_ADMIN_KEY belum dikonfigurasi.',503);const t=cookies(req).gbc_admin_session||'';const p=t.split('.');if(p.length!==2)fail('Sesi admin tidak valid.',401);const sig=crypto.createHmac('sha256',OWNER_KEY+':admin').update(p[0]).digest('hex');if(!same(sig,p[1]))fail('Sesi admin tidak valid.',401);let data;try{data=JSON.parse(Buffer.from(p[0].replace(/-/g,'+').replace(/_/g,'/'),'base64').toString())}catch(_){fail('Sesi admin tidak valid.',401)}if(!data||data.role!=='owner'||data.exp<=Math.floor(Date.now()/1000))fail('Sesi admin kedaluwarsa.',401);}
 function slug(v){return String(v||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,90)||crypto.randomBytes(6).toString('hex');}
 function clean(v,n=5000){return String(v??'').trim().slice(0,n);}
-function safeItem(type,item){const x={...item};delete x.id;delete x.createdAt;x.updatedAt=new Date().toISOString();x.type=type;if(x.published===undefined)x.published=true;return x;}
-async function list(db,type,adminMode=false){const snap=await db.collection('fj_'+type).limit(type==='challenges'?1200:500).get();return snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>adminMode||x.published!==false);}
+function safeItem(type,item){const x={...item};delete x.id;delete x.createdAt;x.updatedAt=new Date().toISOString();x.type=type;x.deleted=false;if(x.published===undefined)x.published=true;return x;}
+async function list(db,type,adminMode=false){const base=Array.isArray(SEED[type])?SEED[type]:[];const merged=new Map(base.map(x=>[x.id||slug([x.firm,x.market,x.program,x.account,x.name,x.code].filter(Boolean).join('-')),{...x,id:x.id||slug([x.firm,x.market,x.program,x.account,x.name,x.code].filter(Boolean).join('-'))}]));const snap=await db.collection('fj_'+type).limit(type==='challenges'?1200:2500).get();for(const d of snap.docs){const data=d.data()||{};if(data.deleted===true)merged.delete(d.id);else merged.set(d.id,{id:d.id,...data});}return [...merged.values()].filter(x=>adminMode||x.published!==false);}
 module.exports=async function(req,res){
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','same-origin');
  if(req.method==='OPTIONS')return res.status(204).end();
@@ -46,7 +47,7 @@ module.exports=async function(req,res){
   }
   if(action==='admin:delete'){
    const type=String(body.type||''),id=String(body.id||'');if(!ADMIN_TYPES.includes(type)||!id||id.includes('/'))fail('Data tidak valid.');
-   await db.collection(type==='newsletterSubscribers'?'fj_newsletterSubscribers':'fj_'+type).doc(id).delete();return res.status(200).json({ok:true,id});
+   if(type==='newsletterSubscribers')await db.collection('fj_newsletterSubscribers').doc(id).delete();else await db.collection('fj_'+type).doc(id).set({deleted:true,published:false,updatedAt:new Date().toISOString()},{merge:true});return res.status(200).json({ok:true,id});
   }
   if(action==='admin:bulk'){
    const type=String(body.type||''),items=Array.isArray(body.items)?body.items:[];if(!TYPES.includes(type)||!items.length||items.length>400)fail('Import harus berisi 1–400 item per batch.');
