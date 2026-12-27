@@ -18,7 +18,7 @@ function clean(v,n=5000){return String(v??'').trim().slice(0,n);}
 function safeItem(type,item){const x={...item};delete x.id;delete x.createdAt;x.updatedAt=new Date().toISOString();x.type=type;x.deleted=false;if(x.published===undefined)x.published=true;return x;}
 async function list(db,type,adminMode=false){const base=Array.isArray(SEED[type])?SEED[type]:[];const merged=new Map(base.map(x=>[x.id||slug([x.firm,x.market,x.program,x.account,x.name,x.code].filter(Boolean).join('-')),{...x,id:x.id||slug([x.firm,x.market,x.program,x.account,x.name,x.code].filter(Boolean).join('-'))}]));const snap=await db.collection('fj_'+type).limit(type==='challenges'?1200:2500).get();for(const d of snap.docs){const data=d.data()||{};if(data.deleted===true)merged.delete(d.id);else merged.set(d.id,{id:d.id,...data});}return [...merged.values()].filter(x=>adminMode||x.published!==false);}
 function normalizeFirmName(value){
- return String(value||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,'').replace(/(futures|perps|perpetuals?|cryptospot|spot)$/,'').trim();
+ return String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,'').replace(/(futures|perps|perpetuals?|cryptospot|spot)$/,'').trim();
 }
 async function partnerSource(db,challengeRecords){
  const snap=await db.collection('config').doc('partners').get(),raw=snap.exists?(snap.data()||{}):{},slots=Array.isArray(raw.slots)?raw.slots:[];
@@ -52,8 +52,8 @@ module.exports=async function(req,res){
    const owned=await partnerSource(db,data.challenges);
    data.partners=owned.partners;data.partnerChallenges=owned.partnerChallenges;data.promos=owned.promos;data.portalSettings=owned.settings;
    // Public firm research is a partner-only directory. Seed JSON/Markdown supplies details, never membership.
-   const partnerNames=new Set(owned.partners.filter(p=>p.group==='prop').flatMap(p=>[p.name,...(p.aliases||[])]).map(v=>String(v||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,'').replace(/(futures|perps|perpetuals?|cryptospot|spot)$/,'').trim()).filter(Boolean));
-   const isPartnerFirm=x=>partnerNames.has(String(x.firm||x.name||x.company||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,'').replace(/(futures|perps|perpetuals?|cryptospot|spot)$/,'').trim());
+   const partnerNames=new Set(owned.partners.filter(p=>p.group==='prop').flatMap(p=>[p.name,...(p.aliases||[])]).map(v=>String(v||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,'').replace(/(futures|perps|perpetuals?|cryptospot|spot)$/,'').trim()).filter(Boolean));
+   const isPartnerFirm=x=>partnerNames.has(String(x.firm||x.name||x.company||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,'').replace(/(futures|perps|perpetuals?|cryptospot|spot)$/,'').trim());
    data.firms=data.firms.filter(isPartnerFirm);
    for(const key of ['rules','payouts','redFlags','blocked'])data[key]=data[key].filter(isPartnerFirm);
    data.challenges=owned.partnerChallenges;
