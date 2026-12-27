@@ -2,7 +2,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const S={stats:null,licenses:[],members:[],registeredMembers:[],requests:[],settings:null,logs:[]};
-const titles={overview:'Overview',licenses:'License Keys',activations:'Members & Activations',requests:'License Requests',plans:'Plans',features:'Feature Access',landing:'Landing & Notice',partners:'Partners & Promo',research:'Firm Research',portal:'Portal Appearance',logs:'Audit Logs'};
+const titles={overview:'Overview',licenses:'License Keys',activations:'Members & Activations',requests:'License Requests',plans:'Plans',features:'Feature Access',landing:'Landing & Notice',partners:'Partners & Promo',research:'Firm Research',content:'Portal Content',portal:'Portal Appearance',logs:'Audit Logs'};
 let busy=false,createdKeys='';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=v=>{if(!v)return '—';const d=new Date(v);return isNaN(d)?'—':d.toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'});};
