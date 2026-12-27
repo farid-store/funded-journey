@@ -21,8 +21,8 @@ const firms=[...new Set(records.map(x=>x.firm))].map(name=>({name,firm:name,mark
 for(let i=0;i<firms.length;i+=400)await api('admin:bulk',{type:'firms',items:firms.slice(i,i+400)});
 $('fjType').value='challenges';await load();msg('fjImportStatus','Selesai: '+total+' challenge dan '+firms.length+' profil firm dasar berhasil diimpor. Lengkapi detail firm sebelum mengklaim terverifikasi.');
 }else{
-const firms=[];const nameMatch=source.match(/## 2\\. Daftar 26 prop firm\\s*\\n\\n([^\\n]+)/);if(nameMatch)nameMatch[1].split(',').map(x=>x.trim()).filter(Boolean).forEach(name=>firms.push({name,firm:name,description:'Profil dasar dari daftar ArenaFunded; lengkapi detail dan verifikasi sebelum publikasi.',source:'rekap_arenafunded.md',published:true}));
-const promos=[];const re=/^\\*\\*(.+?)\\*\\* \\((?:kode )?([A-Z0-9]{4,24}),\\s*(\\d+(?:\\.\\d+)?%),\\s*maks ([^)]*)\\)/gim;let m;while((m=re.exec(source))!==null)promos.push({firm:m[1],name:m[1],code:m[2],discount:m[3],description:'Maksimum alokasi '+m[4],source:'rekap_arenafunded.md',checkedAt:'2026-12-27',published:true});
+const firms=[];const nameMatch=source.match(/## 2\. Daftar 26 prop firm\s*\n\n([^\n]+)/);if(nameMatch)nameMatch[1].split(',').map(x=>x.trim()).filter(Boolean).forEach(name=>firms.push({name,firm:name,description:'Profil dasar dari daftar ArenaFunded; lengkapi detail dan verifikasi sebelum publikasi.',source:'rekap_arenafunded.md',published:true}));
+const promos=[];const re=/^\*\*(.+?)\*\* \((?:kode )?([A-Z0-9]{4,24}),\s*(\d+(?:\.\d+)?%),\s*maks ([^)]*)\)/gim;let m;while((m=re.exec(source))!==null)promos.push({firm:m[1],name:m[1],code:m[2],discount:m[3],description:'Maksimum alokasi '+m[4],source:'rekap_arenafunded.md',checkedAt:'2026-12-27',published:true});
 if(firms.length)await api('admin:bulk',{type:'firms',items:firms});
 if(promos.length)await api('admin:bulk',{type:'promos',items:promos});
 $('fjType').value=promos.length?'promos':'firms';await load();msg('fjImportStatus','Selesai: '+firms.length+' profil firm dan '+promos.length+' kode promo diimpor. Periksa tanggal, URL afiliasi, dan masa berlaku kode.');
