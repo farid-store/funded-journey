@@ -26,11 +26,9 @@ for(let i=0;i<firms.length;i+=400)await api('admin:bulk',{type:'firms',items:fir
 $('fjType').value='challenges';await load();msg('fjImportStatus','Selesai: '+total+' challenge, '+firms.length+' profil firm, '+parsedRules.rules.length+' aturan firm, dan '+parsedRules.red.length+' catatan keamanan diimpor. Lengkapi sumber dan validasi sebelum mengklaim terverifikasi.');
 }else{
 const firms=[];const nameMatch=source.match(/## 2\. Daftar 26 prop firm\s*\n\n([^\n]+)/);if(nameMatch)nameMatch[1].split(',').map(x=>x.trim()).filter(Boolean).forEach(name=>firms.push({name,firm:name,description:'Profil dasar dari daftar ArenaFunded; lengkapi detail dan verifikasi sebelum publikasi.',source:'rekap_arenafunded.md',published:true}));
-const promos=[];const re=/^\*\*(.+?)\*\* \((?:kode )?([A-Z0-9]{4,24}),\s*(\d+(?:\.\d+)?%),\s*maks ([^)]*)\)/gim;let m;while((m=re.exec(source))!==null)promos.push({firm:m[1],name:m[1],code:m[2],discount:m[3],description:'Maksimum alokasi '+m[4],source:'rekap_arenafunded.md',checkedAt:'2026-12-27',published:true});
 if(firms.length)await api('admin:bulk',{type:'firms',items:firms});
-if(promos.length)await api('admin:bulk',{type:'promos',items:promos});
-$('fjType').value=promos.length?'promos':'firms';await load();msg('fjImportStatus','Selesai: '+firms.length+' profil firm dan '+promos.length+' kode promo diimpor. Periksa tanggal, URL afiliasi, dan masa berlaku kode.');
-if(!firms.length&&!promos.length)throw Error('Tidak menemukan tabel challenge atau format daftar firm/promo yang dikenali.');}}catch(e){msg('fjImportStatus',e.message,true)}finally{b.disabled=false;}});
+$('fjType').value='firms';await load();msg('fjImportStatus','Selesai: '+firms.length+' profil firm riset diimpor. Kode partner resmi tidak diambil dari file ini; kelola melalui Firestore config/partners.');
+if(!firms.length)throw Error('Tidak menemukan daftar firm yang dikenali.');}}catch(e){msg('fjImportStatus',e.message,true)}finally{b.disabled=false;}});
 $('fjExportJson').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(items,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='funded-journey-'+type()+'.json';a.click();URL.revokeObjectURL(a.href);});
 document.querySelector('#adminNav')?.addEventListener('click',e=>{const b=e.target.closest('[data-tab="prop-intel"]');if(b){load();loadPartnerSettings();loadPartnerSlots();}});
 load();loadPartnerSettings();loadPartnerSlots();
