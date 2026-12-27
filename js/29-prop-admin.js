@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);if(!$('fjType'))return;
-let items=[],editingId='',partnerSlots=[],contentItems=[],contentEditingId='';
+let items=[],editingId='',partnerSlots=[],contentItems=[],contentEditingId='',bsItems=[],bsChallenges=[],bsPartners=[],bsEditingId='';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function api(action,payload={}){const r=await fetch('/api/prop-intel',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({action,...payload})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw Error(d.error||'Request gagal');return d;}
 function type(){return $('fjType').value}
@@ -68,6 +68,94 @@ async function savePartnerManager(){
  finally{b.disabled=false;}
 }
 async function loadPartnerSlots(){try{const d=await api('admin:partners:list');const el=$('fjPartnerId'),current=el.value;el.innerHTML='<option value="">Bukan challenge partner</option>'+(d.items||[]).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' · '+esc(x.id)+'</option>').join('');if((d.items||[]).some(x=>x.id===current))el.value=current;}catch(e){msg('fjPartnerSettingsMessage',e.message,true)}}
+function bsName(x){return x.title||x.program||x.Program||x.firm||x.name||'Untitled item';}
+function bsSourceLabel(x){return x.sourceType==='partner'?'Partner / Promo':x.sourceType==='challenge'?'Challenge / Program':'Custom offer';}
+function bsFindSource(type,id){return type==='challenge'?bsChallenges.find(x=>x.id===id):type==='partner'?bsPartners.find(x=>x.id===id):null;}
+function bsPopulateSources(){
+ const type=$('bsSourceType').value,wrap=$('bsSourceWrap'),select=$('bsSourceId');
+ wrap.hidden=type==='custom';
+ if(type==='custom'){select.innerHTML='<option value="">No linked source</option>';return;}
+ const rows=type==='challenge'?bsChallenges:bsPartners;
+ select.innerHTML='<option value="">Choose '+(type==='challenge'?'challenge':'partner')+'…</option>'+rows.map(x=>{
+  const label=type==='challenge'?[x.firm||x.name,x.market,x.Program||x.program,x.Akun||x.account].filter(Boolean).join(' · '):[x.name,x.group==='broker'?'Broker':'Prop Firm'].join(' · ');
+  return '<option value="'+esc(x.id)+'">'+esc(label)+'</option>';
+ }).join('');
+}
+function bsAutofill(){
+ const type=$('bsSourceType').value,id=$('bsSourceId').value;
+ if(type==='custom')return;
+ const x=bsFindSource(type,id);if(!x)return;
+ if(!$('bsTitle').value.trim())$('bsTitle').value=type==='challenge'?[x.firm||x.name,x.Program||x.program].filter(Boolean).join(' · '):(x.name||'');
+ if(!$('bsLabel').value.trim())$('bsLabel').value=type==='challenge'?(x.market||'CHALLENGE'):(x.group==='broker'?'BROKER PARTNER':'PROP FIRM PARTNER');
+ if(!$('bsDescription').value.trim())$('bsDescription').value=type==='challenge'?[x.Tipe||x.type,x.Akun||x.account,x.Target||x.target,x['Diskon USD']?'Discount '+x['Diskon USD']:null].filter(Boolean).join(' · '):(x.tagline|| (x.code?'Promo code '+x.code:'Official partner offer'));
+ if(type==='partner'&&!$('bsUrl').value.trim())$('bsUrl').value=x.url||'';
+}
+async function loadBestSeller(){
+ try{
+  const [items,challenge,partner]=await Promise.all([api('admin:list',{type:'bestSeller'}),api('admin:list',{type:'challenges'}),api('admin:partners:get')]);
+  bsItems=(items.items||[]).filter(x=>x.deleted!==true);
+  bsChallenges=challenge.items||[];
+  bsPartners=(partner.partners?.slots||[]).filter(x=>x&&x.active!==false&&x.name&&x.url);
+  bsPopulateSources();renderBestSellerAdmin();
+  $('bsMessage').textContent=bsItems.length+' item ditemukan. '+bsItems.filter(x=>x.published!==false).length+' akan tampil di slider.';
+ }catch(e){msg('bsMessage',e.message,true);}
+}
+function renderBestSellerAdmin(){
+ const q=$('bsSearch').value.trim().toLowerCase();
+ const sorted=bsItems.slice().sort((a,b)=>(Number(a.sortOrder)||9999)-(Number(b.sortOrder)||9999)||String(a.title||'').localeCompare(String(b.title||'')));
+ const rows=sorted.filter(x=>!q||JSON.stringify(x).toLowerCase().includes(q));
+ $('bsCount').textContent=bsItems.length+' item · '+bsItems.filter(x=>x.published!==false).length+' published';
+ $('bsRows').innerHTML=rows.map(x=>{
+  const index=sorted.findIndex(v=>v.id===x.id),source=bsSourceLabel(x);
+  const status=x.published===false?'Hidden':'Live';
+  return '<tr><td><span class="ad-mono">'+(index+1)+'</span><div class="ad-actions"><button class="ad-btn secondary" data-bs-move="up" data-bs-id="'+esc(x.id)+'" '+(index===0?'disabled':'')+'>↑</button><button class="ad-btn secondary" data-bs-move="down" data-bs-id="'+esc(x.id)+'" '+(index===sorted.length-1?'disabled':'')+'>↓</button></div></td><td><b>'+esc(x.title||x.name||'Untitled')+'</b><div class="ad-muted">'+esc(x.label||x.sourceName||'')+'</div></td><td>'+esc(source)+'</td><td><span class="ad-pill '+(x.published===false?'paused':'active')+'">'+status+'</span></td><td class="ad-muted">'+esc(x.url||x.sourceId||'—')+'</td><td><div class="ad-actions"><button class="ad-btn secondary" data-bs-edit="'+esc(x.id)+'">EDIT</button><button class="ad-btn secondary" data-bs-toggle="'+esc(x.id)+'">'+(x.published===false?'PUBLISH':'HIDE')+'</button><button class="ad-btn danger" data-bs-archive="'+esc(x.id)+'">ARCHIVE</button></div></td></tr>';
+ }).join('')||'<tr><td colspan="6" class="ad-empty">Belum ada pilihan Best Seller. Tambahkan dari form di atas.</td></tr>';
+}
+function resetBestSeller(){
+ bsEditingId='';$('bsForm').reset();$('bsSourceType').value='challenge';$('bsPublished').checked=true;
+ $('bsOrder').value=bsItems.length+1;$('bsSave').textContent='SAVE BEST SELLER';$('bsEditorSummary').textContent='ADD BEST SELLER ITEM';
+ $('bsEditorDetails').open=false;bsPopulateSources();msg('bsMessage','');
+}
+function editBestSeller(x){
+ bsEditingId=x.id;$('bsSourceType').value=x.sourceType||'custom';bsPopulateSources();
+ $('bsSourceId').value=x.sourceId||'';$('bsTitle').value=x.title||'';
+ $('bsLabel').value=x.label||'';$('bsDescription').value=x.description||'';
+ $('bsUrl').value=x.url||'';$('bsOrder').value=Number(x.sortOrder)||1;$('bsPublished').checked=x.published!==false;
+ $('bsSave').textContent='UPDATE BEST SELLER';$('bsEditorSummary').textContent='EDIT · '+(x.title||x.id);
+ $('bsEditorDetails').open=true;$('bsEditorDetails').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function makeBestSeller(){
+ const type=$('bsSourceType').value,id=$('bsSourceId').value,source=bsFindSource(type,id);
+ if(type!=='custom'&&!source)throw Error('Pilih sumber item terlebih dahulu.');
+ const title=$('bsTitle').value.trim();if(!title)throw Error('Display title wajib diisi.');
+ const url=$('bsUrl').value.trim();if(url&&!/^https?:\/\//i.test(url))throw Error('Destination URL harus diawali https:// atau http://.');
+ const key=bsEditingId||'bs-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+ return {id:key,sourceType:type,sourceId:id||'',sourceName:source?(source.firm||source.name||bsName(source)):'',title,label:$('bsLabel').value.trim(),description:$('bsDescription').value.trim(),url,sortOrder:Math.max(1,Math.min(9999,Number($('bsOrder').value)||1)),published:$('bsPublished').checked};
+}
+$('bsSourceType').addEventListener('change',()=>{bsPopulateSources();$('bsSourceId').value='';$('bsTitle').value='';$('bsLabel').value='';$('bsDescription').value='';$('bsUrl').value='';});
+$('bsSourceId').addEventListener('change',bsAutofill);
+$('bsForm').addEventListener('submit',async e=>{
+ e.preventDefault();const b=$('bsSave'),old=b.textContent;b.disabled=true;b.textContent='SAVING…';
+ try{const item=makeBestSeller();const r=await api('admin:save',{type:'bestSeller',item});msg('bsMessage','Best Seller tersimpan: '+r.id);await loadBestSeller();resetBestSeller();}
+ catch(e){msg('bsMessage',e.message,true);}
+ finally{b.disabled=false;b.textContent=bsEditingId?'UPDATE BEST SELLER':'SAVE BEST SELLER';}
+});
+$('bsReset').addEventListener('click',resetBestSeller);$('bsReload').addEventListener('click',loadBestSeller);$('bsSearch').addEventListener('input',renderBestSellerAdmin);
+$('bsRows').addEventListener('click',async e=>{
+ const edit=e.target.closest('[data-bs-edit]'),toggle=e.target.closest('[data-bs-toggle]'),archive=e.target.closest('[data-bs-archive]'),move=e.target.closest('[data-bs-move]');
+ if(edit){const x=bsItems.find(v=>v.id===edit.dataset.bsEdit);if(x)editBestSeller(x);return;}
+ if(toggle){const x=bsItems.find(v=>v.id===toggle.dataset.bsToggle);if(!x)return;try{await api('admin:save',{type:'bestSeller',item:{...x,published:x.published===false}});await loadBestSeller();}catch(e){msg('bsMessage',e.message,true);}return;}
+ if(archive){const x=bsItems.find(v=>v.id===archive.dataset.bsArchive);if(!x)return;if(!confirm('Arsipkan item ini? Record tetap tersimpan dan dapat dibuat ulang dari pilihan sumber.'))return;try{await api('admin:delete',{type:'bestSeller',id:x.id});await loadBestSeller();msg('bsMessage','Item diarsipkan dari slider.');}catch(e){msg('bsMessage',e.message,true);}return;}
+ if(move){
+  const sorted=bsItems.slice().sort((a,b)=>(Number(a.sortOrder)||9999)-(Number(b.sortOrder)||9999));
+  const index=sorted.findIndex(x=>x.id===move.dataset.bsId),target=index+(move.dataset.bsMove==='up'?-1:1);
+  if(index<0||target<0||target>=sorted.length)return;
+  [sorted[index],sorted[target]]=[sorted[target],sorted[index]];
+  const updated=sorted.map((x,i)=>({...x,sortOrder:i+1}));
+  try{await api('admin:bulk',{type:'bestSeller',items:updated});bsItems=updated;renderBestSellerAdmin();msg('bsMessage','Urutan slider diperbarui.');}
+  catch(e){msg('bsMessage',e.message,true);}
+ }
+});
 function contentType(){return $('cmType').value;}
 async function loadContent(){
  const subscriberView=contentType()==='newsletterSubscribers';
@@ -131,7 +219,7 @@ function parseRules(s){const lines=s.replace(/\r/g,'').split('\n'),rules=[],red=
 $('fjPartnerReload')?.addEventListener('click',loadPartnerManager);$('fjPartnerSave')?.addEventListener('click',savePartnerManager);
 $('fjAddBroker')?.addEventListener('click',()=>addPartner('broker'));$('fjAddProp')?.addEventListener('click',()=>addPartner('prop'));
 document.addEventListener('click',e=>{const b=e.target.closest('[data-partner-remove]');if(!b)return;partnerSlots=partnerSlots.filter(x=>x.id!==b.dataset.partnerRemove);renderPartnerManager();});
-window.addEventListener('gbc-admin-section',e=>{if(e.detail==='partners'){loadPartnerManager();loadPartnerSlots();loadPartnerSettings();}if(e.detail==='research'){load();loadPartnerSettings();loadPartnerSlots();}if(e.detail==='content'){loadContent();}if(e.detail==='portal'){loadPartnerSettings();}});
+window.addEventListener('gbc-admin-section',e=>{if(e.detail==='partners'){loadPartnerManager();loadPartnerSlots();loadPartnerSettings();}if(e.detail==='best-seller'){loadBestSeller();}if(e.detail==='research'){load();loadPartnerSettings();loadPartnerSlots();}if(e.detail==='content'){loadContent();}if(e.detail==='portal'){loadPartnerSettings();}});
 $('fjSavePartnerSettings').addEventListener('click',async()=>{try{const d=await api('admin:settings:save',{settings:{showPartnerOnlyToggle:$('fjShowPartnerFilter').checked}});msg('fjPartnerSettingsMessage',d.settings.showPartnerOnlyToggle?'Opsi Partner Kita Saja ditampilkan di portal.':'Opsi Partner Kita Saja disembunyikan dari portal.');}catch(e){msg('fjPartnerSettingsMessage',e.message,true)}});
 $('fjSavePortalBuilder')?.addEventListener('click',async()=>{try{const settings={showPartnerOnlyToggle:$('fjShowPartnerFilter').checked,brandName:$('fjBrandName').value,heroEyebrow:$('fjHeroEyebrow').value,heroTitle:$('fjHeroTitle').value,heroSubtitle:$('fjHeroSubtitle').value,announcement:$('fjAnnouncement').value,accentColor:$('fjAccentColor').value,showAnnouncement:$('fjShowAnnouncement').checked,showHeroStats:$('fjShowHeroStats').checked,showMarketCoverage:$('fjShowMarketCoverage').checked};await api('admin:settings:save',{settings});msg('fjPortalBuilderMessage','Portal settings berhasil dipublikasikan.');}catch(e){msg('fjPortalBuilderMessage',e.message,true)}});
 $('fjType').addEventListener('change',load);$('fjRefresh').addEventListener('click',load);$('fjSearch').addEventListener('input',render);$('fjReset').addEventListener('click',clear);
