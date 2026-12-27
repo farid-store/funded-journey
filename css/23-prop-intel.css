@@ -86,3 +86,8 @@
 .fj-profile-card .fj-detail-grid{margin-top:auto}
 .fj-profile-card>button,.fj-profile-card>a{align-self:flex-start}
 @media(max-width:640px){#rulesGrid,#payoutGrid,#redflagGrid,#newsGrid,#reviewGrid,#articleGrid,#blockedGrid{grid-template-columns:1fr}.fj-research-card{padding:17px}.fj-research-card h3{font-size:18px}}
+
+/* Keep the custom research menu outside the nav clipping area */
+.fj-nav{overflow:visible}
+@media(max-width:1050px){.fj-nav{overflow:visible!important;flex-wrap:wrap}}
+@media(max-width:640px){.fj-nav{overflow:visible!important;flex-wrap:wrap;gap:3px}.fj-nav>button{padding:9px 7px;font-size:10px}}
