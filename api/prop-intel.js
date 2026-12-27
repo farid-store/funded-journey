@@ -17,12 +17,21 @@ function slug(v){return String(v||'').toLowerCase().normalize('NFKD').replace(/[
 function clean(v,n=5000){return String(v??'').trim().slice(0,n);}
 function safeItem(type,item){const x={...item};delete x.id;delete x.createdAt;x.updatedAt=new Date().toISOString();x.type=type;x.deleted=false;if(x.published===undefined)x.published=true;return x;}
 async function list(db,type,adminMode=false){const base=Array.isArray(SEED[type])?SEED[type]:[];const merged=new Map(base.map(x=>[x.id||slug([x.firm,x.market,x.program,x.account,x.name,x.code].filter(Boolean).join('-')),{...x,id:x.id||slug([x.firm,x.market,x.program,x.account,x.name,x.code].filter(Boolean).join('-'))}]));const snap=await db.collection('fj_'+type).limit(type==='challenges'?1200:2500).get();for(const d of snap.docs){const data=d.data()||{};if(data.deleted===true)merged.delete(d.id);else merged.set(d.id,{id:d.id,...data});}return [...merged.values()].filter(x=>adminMode||x.published!==false);}
-async function partnerSource(db){
+function normalizeFirmName(value){
+ return String(value||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,'').trim();
+}
+async function partnerSource(db,challengeRecords){
  const snap=await db.collection('config').doc('partners').get(),raw=snap.exists?(snap.data()||{}):{},slots=Array.isArray(raw.slots)?raw.slots:[];
- const partners=slots.filter(x=>x&&x.name&&x.url).map(x=>({id:clean(x.id,24),group:x.group==='broker'?'broker':'prop',name:clean(x.name,80),url:clean(x.url,600),tagline:clean(x.tagline,160),code:clean(x.code,40),logo:clean(x.logo,500)}));
- const ids=new Set(partners.map(x=>x.id)),names=new Set(partners.map(x=>x.name.toLowerCase()));
- const snapChallenges=await db.collection('fj_challenges').limit(1200).get();
- const partnerChallenges=snapChallenges.docs.map(d=>({id:d.id,...(d.data()||{})})).filter(x=>x.deleted!==true&&x.published!==false&&x.isPartner===true&&ids.has(String(x.partnerId||''))&&names.has(String(x.firm||x.name||'').trim().toLowerCase()));
+ const partners=slots.filter(x=>x&&x.name&&x.url).map(x=>({id:clean(x.id,24),group:x.group==='broker'?'broker':'prop',name:clean(x.name,80),aliases:Array.isArray(x.aliases)?x.aliases.map(v=>clean(v,80)).filter(Boolean):[],url:clean(x.url,600),tagline:clean(x.tagline,160),code:clean(x.code,40),logo:clean(x.logo,500)}));
+ const partnerChallenges=[];
+ for(const partner of partners.filter(x=>x.group==='prop')){
+  const names=new Set([partner.name,...partner.aliases].map(normalizeFirmName).filter(Boolean));
+  for(const challenge of (Array.isArray(challengeRecords)?challengeRecords:[])){
+   const sourceName=challenge.firm||challenge.name||challenge.company||'';
+   if(!names.has(normalizeFirmName(sourceName)))continue;
+   partnerChallenges.push({...challenge,partnerId:partner.id,partnerName:partner.name,partnerUrl:partner.url,partnerCode:partner.code||''});
+  }
+ }
  const promos=partners.filter(x=>x.code).map(x=>({id:'partner-code-'+x.id,firm:x.name,name:x.name,code:x.code,url:x.url,affiliateUrl:x.url,discount:x.tagline||'',description:x.tagline||'Kode resmi dari partner Golden Break Capital.',partnerId:x.id,source:'Firestore config/partners',published:true}));
  const settingSnap=await db.collection('fj_settings').doc('portal').get(),settings=settingSnap.exists?(settingSnap.data()||{}):{};
  return {partners,partnerChallenges,promos,settings:{showPartnerOnlyToggle:settings.showPartnerOnlyToggle!==false}};
@@ -40,7 +49,7 @@ module.exports=async function(req,res){
   }
   if(action==='public'){
    const types=await Promise.all(TYPES.map(t=>list(db,t,false)));const data={};TYPES.forEach((t,i)=>data[t]=types[i]);
-   const owned=await partnerSource(db);data.partners=owned.partners;data.partnerChallenges=owned.partnerChallenges;data.promos=owned.promos;data.portalSettings=owned.settings;
+   const owned=await partnerSource(db,data.challenges);data.partners=owned.partners;data.partnerChallenges=owned.partnerChallenges;data.promos=owned.promos;data.portalSettings=owned.settings;
    return res.status(200).json({ok:true,data,updatedAt:new Date().toISOString(),counts:{firms:data.firms.length,challenges:data.challenges.length,partnerChallenges:data.partnerChallenges.length,partners:data.partners.length,promos:data.promos.length}});
   }
   owner(req);
