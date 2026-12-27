@@ -91,3 +91,10 @@
 .fj-nav{overflow:visible}
 @media(max-width:1050px){.fj-nav{overflow:visible!important;flex-wrap:wrap}}
 @media(max-width:640px){.fj-nav{overflow:visible!important;flex-wrap:wrap;gap:3px}.fj-nav>button{padding:9px 7px;font-size:10px}}
+
+.fj-point-more{margin-top:7px;padding-top:6px;border-top:1px solid rgba(255,255,255,.055)}
+.fj-point-more summary{list-style:none;cursor:pointer;color:#a99265;font:8px 'JetBrains Mono',monospace;letter-spacing:.1em}
+.fj-point-more summary::-webkit-details-marker{display:none}
+.fj-point-more summary:after{content:' +'}
+.fj-point-more[open] summary:after{content:' −'}
+.fj-point-more p{margin:8px 0 0;color:#c0c7cf;font-size:11px;line-height:1.8}
