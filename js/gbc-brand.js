@@ -9,3 +9,11 @@
  if(c&&Date.now()-c.t<300000)return apply(c.s);
  fetch('/api/prop-intel?action=brand').then(function(r){return r.json()}).then(function(d){if(!d.ok)return;apply(d.settings);try{sessionStorage.setItem('gbc_brand',JSON.stringify({t:Date.now(),s:d.settings}))}catch(e){}}).catch(function(){});
 })();
+(function(){
+ var n=document.querySelector('.fj-nav'),f=n&&n.querySelector('[data-fj-tab="firms"]');
+ if(!f||n.querySelector('a[href*="trading-tools"]'))return;
+ var a=document.createElement('a');a.href='/trading-tools/trading-tools.html';a.textContent='Trading Tools';
+ a.style.cssText='align-self:center;padding:11px 10px;color:var(--fj-muted);text-decoration:none;white-space:nowrap';
+ ['font-size','font-family','font-weight','letter-spacing'].forEach(function(k){a.style.setProperty(k,getComputedStyle(f).getPropertyValue(k),'important')});
+ f.after(a);
+})();
