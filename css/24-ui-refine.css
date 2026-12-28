@@ -1,0 +1,60 @@
+/* 24-ui-refine: lapisan tampilan saja untuk halaman publik. Hapus <link>-nya untuk rollback. */
+body.fj:not(.g-terminal){overflow-x:clip}
+body.fj .fj-shell{width:100%;max-width:1240px;padding-inline:clamp(16px,3vw,32px)}
+
+/* Hero */
+body.fj .fj-hero{grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);align-items:center;gap:clamp(24px,5vw,64px);padding:clamp(32px,6vw,64px) 0 clamp(28px,4vw,48px);border-bottom:1px solid var(--fj-line)}
+body.fj .fj-hero>*{min-width:0}
+body.fj .fj-hero h1{font-size:clamp(36px,5vw,62px);margin:16px 0}
+body.fj .fj-hero p{max-width:58ch;font-size:15px;line-height:1.75}
+body.fj .fj-hero-stats{gap:12px}
+body.fj .fj-stat{padding:22px 20px}
+body.fj .fj-stat b{font-size:34px;line-height:1;font-variant-numeric:tabular-nums}
+body.fj .fj-stat span{font-size:10px}
+
+/* Judul section & ritme vertikal */
+body.fj .fj-section-head:not(.fj-best-head){margin-top:40px}
+body.fj .fj-section-head{flex-wrap:wrap;gap:14px 24px}
+body.fj .fj-section-head>div:first-child{flex:1 1 320px;min-width:0}
+body.fj .fj-section-head h2{font-size:clamp(25px,3vw,32px);line-height:1.2;text-wrap:balance}
+body.fj .fj-section-head p{max-width:68ch}
+body.fj .fj-kicker{font-size:11px}
+body.fj .fj-disclosure{font-size:12px;line-height:1.7}
+
+/* Kartu */
+body.fj .fj-card-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:14px;align-items:stretch}
+body.fj .fj-card-grid>*{min-width:0;overflow-wrap:anywhere}
+body.fj .fj-card-grid>.fj-empty{grid-column:1/-1}
+body.fj .fj-card:not(form){transition:border-color .18s}
+body.fj .fj-card:hover{border-color:rgba(217,182,116,.45)}
+body.fj .fj-market-card{transition:border-color .18s,transform .18s}
+body.fj .fj-market-card:hover{border-color:rgba(217,182,116,.55);transform:translateY(-2px)}
+body.fj .fj-market-card small{font-size:12.5px;line-height:1.65}
+body.fj .fj-market-link{font-size:10px}
+
+/* Best Seller saat kosong: ringkas, tanpa tombol geser */
+body.fj .fj-best-track:has(>.fj-best-empty,>.fj-empty){display:block;min-height:0}
+body.fj .fj-best-track>.fj-best-empty,body.fj .fj-best-track>.fj-empty{min-height:0;padding:32px 20px}
+body.fj .fj-best-carousel:has(.fj-best-empty,.fj-empty)+.fj-best-controls{display:none}
+
+/* Filter, tabel, modal */
+body.fj .fj-toolbar{border-radius:12px;gap:10px}
+body.fj .fj-input,body.fj .fj-select,body.fj .fj-textarea{min-height:42px;border-radius:8px;max-width:100%}
+body.fj .fj-pill{min-height:36px;border-radius:99px}
+body.fj .fj-table-wrap{border-radius:12px;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+body.fj .fj-table tbody tr:hover{background:rgba(217,182,116,.04)}
+body.fj .fj-modal-card{max-height:90dvh;overflow:auto;overscroll-behavior:contain;border-radius:14px}
+
+@media(max-width:860px){
+ body.fj .fj-hero{grid-template-columns:minmax(0,1fr)}
+ body.fj .fj-input,body.fj .fj-select{font-size:16px} /* cegah auto-zoom iOS */
+}
+@media(max-width:560px){
+ body.fj .fj-hero-actions>*{flex:1 1 100%}
+ body.fj .fj-stat{padding:16px}
+ body.fj .fj-stat b{font-size:28px}
+ body.fj .fj-section-head:not(.fj-best-head){margin-top:30px}
+ body.fj .fj-section-head{align-items:flex-start}
+ body.fj .fj-section-head>div:first-child{flex-basis:100%}
+}
+@media(prefers-reduced-motion:reduce){body.fj .fj-market-card{transition:none;transform:none!important}}
