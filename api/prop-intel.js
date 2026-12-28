@@ -5,6 +5,11 @@ const OWNER_KEY = String(process.env.PARTNERS_ADMIN_KEY || '').trim();
 const TYPES = ['firms','challenges','partners','promos','bestSeller','articles','news','reviews','rules','payouts','redFlags','blocked','methodology'];
 const ADMIN_TYPES = TYPES.concat(['newsletterSubscribers']);
 const SEED = require('../data/prop-intel-seed.json');
+const DEFAULT_METHODOLOGY = [
+ {id:'methodology-data-checks',title:'Data & verification',category:'RESEARCH METHOD',sortOrder:1,description:'Setiap record harus menyertakan sumber dan tanggal pemeriksaan. Data yang belum diverifikasi tidak boleh diberi label verified. Harga dan aturan dapat berubah; konfirmasi langsung pada halaman resmi firm sebelum membeli.',published:true,source:'Funded Journey editorial policy'},
+ {id:'methodology-affiliate',title:'Affiliate disclosure',category:'DISCLOSURE',sortOrder:2,description:'Funded Journey dapat menerima komisi dari tautan partner. Status partner tidak boleh memengaruhi angka aturan, penilaian risiko, atau urutan perbandingan. Pengungkapan afiliasi harus ditampilkan dekat tombol terkait.',published:true,source:'Funded Journey editorial policy'},
+ {id:'methodology-risk',title:'Important notice',category:'RISK DISCLOSURE',sortOrder:3,description:'Funded Journey bukan prop firm, broker, maupun penasihat keuangan. Challenge fee berisiko hilang seluruhnya. Informasi yang ditampilkan bersifat riset dan bukan rekomendasi pembelian.',published:true,source:'Funded Journey editorial policy'}
+];
 function fail(message,status=400){const e=new Error(message);e.status=status;throw e;}
 function services(){
  if(!admin.apps.length){const raw=process.env.FIREBASE_SERVICE_ACCOUNT;if(!raw)fail('FIREBASE_SERVICE_ACCOUNT belum dikonfigurasi.',503);let a;try{a=JSON.parse(raw)}catch(_){fail('Service account tidak valid.',503)}admin.initializeApp({credential:admin.credential.cert(a)});}
@@ -16,7 +21,7 @@ function owner(req){if(!OWNER_KEY)fail('PARTNERS_ADMIN_KEY belum dikonfigurasi.'
 function slug(v){return String(v||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,90)||crypto.randomBytes(6).toString('hex');}
 function clean(v,n=5000){return String(v??'').trim().slice(0,n);}
 function safeItem(type,item){const x={...item};delete x.id;delete x.createdAt;x.updatedAt=new Date().toISOString();x.type=type;x.deleted=false;if(x.published===undefined)x.published=true;return x;}
-async function list(db,type,adminMode=false){const base=Array.isArray(SEED[type])?SEED[type]:[];const merged=new Map(base.map(x=>[x.id||slug([x.firm,x.market,x.program,x.account,x.name,x.code].filter(Boolean).join('-')),{...x,id:x.id||slug([x.firm,x.market,x.program,x.account,x.name,x.code].filter(Boolean).join('-'))}]));const snap=await db.collection('fj_'+type).limit(type==='challenges'?1200:2500).get();for(const d of snap.docs){const data=d.data()||{};if(data.deleted===true)merged.delete(d.id);else merged.set(d.id,{id:d.id,...data});}return [...merged.values()].filter(x=>adminMode||x.published!==false);}
+async function list(db,type,adminMode=false){const base=Array.isArray(SEED[type])?SEED[type]:(type==='methodology'?DEFAULT_METHODOLOGY:[]);const merged=new Map(base.map(x=>[x.id||slug([x.firm,x.market,x.program,x.account,x.name,x.code].filter(Boolean).join('-')),{...x,id:x.id||slug([x.firm,x.market,x.program,x.account,x.name,x.code].filter(Boolean).join('-'))}]));const snap=await db.collection('fj_'+type).limit(type==='challenges'?1200:2500).get();for(const d of snap.docs){const data=d.data()||{};if(data.deleted===true)merged.delete(d.id);else merged.set(d.id,{id:d.id,...data});}return [...merged.values()].filter(x=>adminMode||x.published!==false);}
 function normalizeFirmName(value){
  return String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]+/g,'').replace(/(futures|perps|perpetuals?|cryptospot|spot)$/,'').trim();
 }
