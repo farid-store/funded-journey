@@ -222,9 +222,9 @@
 
   // Shared account identity for the landing page, terminal, and every tool page.
   function initAccountHeader(){
-    const header=document.querySelector('.gbc-shell-header');
+    const header=document.querySelector('.g-head-actions')||document.querySelector('.gbc-shell-header');
     if(!header||header.querySelector('.gbc-account-menu'))return;
-    const oldCta=header.querySelector('.gbc-shell-cta');
+    const oldCta=header.querySelector('.g-cta,.gbc-shell-cta');
     if(oldCta)oldCta.classList.add('gbc-shell-cta-replaced');
     const wrap=document.createElement('div');
     wrap.className='gbc-account-menu';
