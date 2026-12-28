@@ -60,6 +60,7 @@
   }
   window.GBCStartTerminalAccess=start;
   window.GBCStopTerminalAccess=function(){const root=document.getElementById(rootId);if(root)root.remove();if(interval)clearInterval(interval);interval=null;document.documentElement.classList.remove('gbc-license-pending');};
-  window.addEventListener('gbc-auth-returned',()=>{if(window.__GBC_ACTIVE_VIEW==='terminal')start();});
-  if(window.__GBC_ACTIVE_VIEW==='terminal'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();}
+  const isTerminalContext=()=>window.__GBC_ACTIVE_VIEW==='terminal'||document.body.classList.contains('g-toolpage');
+  window.addEventListener('gbc-auth-returned',()=>{if(isTerminalContext())start();});
+  if(isTerminalContext()){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();}
 })();
