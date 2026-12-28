@@ -517,3 +517,8 @@ body.tt-home .tt-home-foot{
  color:#8993a1;font:9px/1.8 'JetBrains Mono',monospace;letter-spacing:.07em;
 }
 body.tt-home .tt-home-foot a{color:var(--gbc-accent)}
+
+/* The early license-gate bootstrap also keeps the injected global header visible. */
+html.gbc-license-pending body>*:not(#gbc-terminal-license-root):not(.gbc-shell-header):not(.gbc-site-footer):not(.gbc-mobile-nav).g-head{
+ visibility:visible!important;position:relative;z-index:2147483001;pointer-events:auto!important;
+}
