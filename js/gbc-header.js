@@ -76,7 +76,7 @@
   menu.hidden=false;trigger.setAttribute('aria-expanded','true');
  }
  trigger.addEventListener('click',function(e){e.stopPropagation();if(menu.hidden)openMore();else closeMore();});
- menu.addEventListener('click',function(e){var a=e.target.closest('a[data-k]');if(a){closeMore();handleSection(a);}});
+ menu.addEventListener('click',function(e){if(e.target.closest('a'))closeMore();});
  function handleSection(a){
   if(!isHome)return;
   var button=document.querySelector('[data-fj-tab="'+a.dataset.k+'"]');
