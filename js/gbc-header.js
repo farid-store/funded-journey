@@ -18,3 +18,8 @@
   if(/^#[0-9a-f]{6}$/i.test(s.accentColor||''))document.documentElement.style.setProperty('--gbc-accent',s.accentColor);
  }).catch(function(){});
 })();
+(function(){
+ var s=document.createElement('style');
+ s.textContent='body.tt-home{overflow-x:hidden}body.tt-home>*,.g-head-in,.g-head nav{box-sizing:border-box;min-width:0;max-width:100%}.g-head-in{flex-wrap:wrap;width:100%}.g-head nav{overflow-x:auto}';
+ document.head.appendChild(s);
+})();
