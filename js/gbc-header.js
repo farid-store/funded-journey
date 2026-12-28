@@ -44,7 +44,7 @@
  'body.g-shared .gbc-shell-header{display:none!important}body.g-shared .hud .brand{display:none!important}'+
  'html.gbc-license-pending .g-head,html.gbc-license-pending .g-head *{visibility:visible!important}html.gbc-license-pending .g-head{position:relative;z-index:2147483001;pointer-events:auto!important}'+
  'body.g-focus #accountStrip,body.g-focus #eaStrip,body.g-focus .account-strip,body.g-focus .ea-strip,body.g-focus .hud .ticker,body.g-focus .hud .res,body.g-focus .hud .bars,body.g-focus .layout>:not(.stage){display:none!important}body.g-focus .layout{display:block!important}'+
- '@view-transition{navigation:auto}'+
+ '@view-transition{navigation:none}'+
  '::view-transition-old(root),::view-transition-new(root){animation:none!important}'+
  '::view-transition-old(gbc-header),::view-transition-new(gbc-header),::view-transition-old(gbc-footer),::view-transition-new(gbc-footer){animation:none!important}'+
  '@media(max-width:920px){.g-head{min-height:98px}.g-in{min-height:98px;padding:8px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:42px 38px;gap:5px 10px}.g-brand{grid-column:1;grid-row:1}.g-head-actions{grid-column:2;grid-row:1;margin:0}.g-head nav{grid-column:1/-1;grid-row:2;width:100%;min-height:38px;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;white-space:nowrap}.g-head nav::-webkit-scrollbar{display:none}.g-foot .g-in{grid-template-columns:1fr}.g-foot nav{justify-content:flex-start}.g-foot p{grid-column:1}}'+
@@ -58,11 +58,11 @@
   '<nav aria-label="Navigasi utama">'+main.map(anchor).join('')+
   '<span class="g-more-wrap"><button class="g-more-trigger" type="button" aria-expanded="false" aria-controls="gbcMoreMenu">More</button>'+moreMenu+'</span>'+
   '</nav>'+
-  '<div class="g-head-actions"><a class="g-cta" href="/terminal.html">OPEN TERMINAL ↗</a></div></div>';
+  '<div class="g-head-actions"><a class="g-cta" href="/#terminal">OPEN TERMINAL ↗</a></div></div>';
  var foot=document.createElement('footer');foot.className='g-foot';
  foot.innerHTML='<div class="g-in">'+brand+
   '<nav aria-label="Navigasi footer">'+main.map(anchor).join('')+
-  '<a data-terminal href="/terminal.html">Terminal</a></nav>'+
+  '<a data-terminal href="/#terminal">Terminal</a></nav>'+
   '<p>© 2026 Golden Break Capital · Independent research · Affiliate disclosure · Not financial advice</p></div>';
  document.body.prepend(head);
  function mountFooter(){if(!document.querySelector('.g-foot'))document.body.appendChild(foot);}
@@ -81,6 +81,7 @@
  menu.addEventListener('click',function(e){if(e.target.closest('a'))closeMore();});
  function handleSection(a){
   if(!isHome)return;
+  if(window.__GBC_ACTIVE_VIEW==='terminal'&&window.GBCNavigateToLanding)window.GBCNavigateToLanding();
   var button=document.querySelector('[data-fj-tab="'+a.dataset.k+'"]');
   if(button){history.pushState(null,'','/#'+a.dataset.k);button.click();mark();}
  }

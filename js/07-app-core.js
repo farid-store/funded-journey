@@ -81,7 +81,7 @@
   // ================= FIREBASE INIT =================
   let app, db;
   try {
-    app = firebase.initializeApp(firebaseConfig);
+    app = firebase.apps && firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig);
     db = firebase.firestore();
   } catch(e) {
     $('state').innerHTML = `<h2>Firebase config belum valid</h2><p>Cek <code>firebaseConfig</code> di dalam file ini. Error: ${esc(e.message)}</p>`;

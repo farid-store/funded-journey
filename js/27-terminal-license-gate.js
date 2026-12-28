@@ -43,7 +43,7 @@
     const root=document.getElementById(rootId),state=await window.GBCLicense.session();
     if(!state.valid)throw new Error('Lisensi belum aktif. Masukkan LICENSE KEY.');
     applyFeatures(state.license?.features||[]);window.__GBC_LICENSE_ACTIVE=true;window.__GBC_OWNER_MODE=state.owner===true;
-    document.documentElement.classList.remove('gbc-license-pending');if(root)root.remove();if(interval)clearInterval(interval);
+    document.documentElement.classList.remove('gbc-license-pending');if(root)root.remove();if(interval)clearInterval(interval);window.dispatchEvent(new CustomEvent('gbc-terminal-unlocked'));
     interval=setInterval(async()=>{if(checking)return;checking=true;try{const latest=await window.GBCLicense.session();if(!latest.valid){window.__GBC_LICENSE_ACTIVE=false;window.__GBC_OWNER_MODE=false;show('gbcLicenseView');if(interval)clearInterval(interval);interval=null;}else{window.__GBC_OWNER_MODE=latest.owner===true;applyFeatures(latest.license?.features||[]);}}catch(e){if(!e||(e.status!==401&&e.status!==403))return;window.__GBC_LICENSE_ACTIVE=false;window.__GBC_OWNER_MODE=false;show('gbcAuthView');if(interval)clearInterval(interval);interval=null;}finally{checking=false;}},90000);
     return true;
   }
@@ -58,6 +58,8 @@
     if(user.emailVerified===false){show('gbcVerifyView');return;}
     show('gbcLicenseView');
   }
-  window.addEventListener('gbc-auth-returned',()=>start());
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+  window.GBCStartTerminalAccess=start;
+  window.GBCStopTerminalAccess=function(){const root=document.getElementById(rootId);if(root)root.remove();if(interval)clearInterval(interval);interval=null;document.documentElement.classList.remove('gbc-license-pending');};
+  window.addEventListener('gbc-auth-returned',()=>{if(window.__GBC_ACTIVE_VIEW==='terminal')start();});
+  if(window.__GBC_ACTIVE_VIEW==='terminal'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();}
 })();

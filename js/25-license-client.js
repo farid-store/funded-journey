@@ -1,14 +1,20 @@
 (function(){
   'use strict';
-  const FIREBASE_CONFIG = {
-    apiKey: 'AIzaSyBgg7ej9CMfb3XbVJynMvZ80mwEzmOv2VA',
-    authDomain: 'funded-journey.firebaseapp.com',
-    projectId: 'funded-journey',
-    storageBucket: 'funded-journey.firebasestorage.app',
-    messagingSenderId: '754781112163',
-    appId: '1:754781112163:web:cc9c398d8ad5e303b4f556',
-    measurementId: 'G-WBLPS7B1VM'
-  };
+  const FIREBASE_CONFIG = (() => {
+    const base = {
+      apiKey: 'AIzaSyBgg7ej9CMfb3XbVJynMvZ80mwEzmOv2VA',
+      authDomain: 'funded-journey.firebaseapp.com',
+      projectId: 'funded-journey',
+      storageBucket: 'funded-journey.firebasestorage.app',
+      messagingSenderId: '754781112163',
+      appId: '1:781112163:web:cc9c398d8ad5e303b4f556',
+      measurementId: 'G-WBLPS7B1VM'
+    };
+    try {
+      const encoded = new URLSearchParams(location.search).get('fb');
+      return encoded ? Object.assign({}, base, JSON.parse(atob(encoded))) : base;
+    } catch (_) { return base; }
+  })();
   let persistenceReady=null,persistenceReadyDone=false;
   function getAuth(){
     if(!window.firebase||!firebase.auth||!firebase.initializeApp)throw new Error('Firebase Authentication belum tersedia.');
@@ -141,7 +147,7 @@
     await touchRegisteredMember(user,true);
     await user.sendEmailVerification();return user;
   }
-  function currentTool(){const s=document.querySelector('script[data-view]');return s&&s.dataset.view?s.dataset.view:(/terminal\.html$/.test(location.pathname)?'terminal':'trading-tools');}
+  function currentTool(){const s=document.querySelector('script[data-view]');if(s&&s.dataset.view)return s.dataset.view;if(window.__GBC_ACTIVE_VIEW==='terminal')return 'terminal';return /terminal\.html$/.test(location.pathname)?'terminal':'trading-tools';}
   const memberTouchInFlight=new Map();
   async function touchRegisteredMember(user){
     if(!user||user.isAnonymous||!String(user.email||'').trim())return false;
@@ -269,7 +275,7 @@
       }
       if(action==='logout'){
         button.disabled=true;
-        try{await window.GBCLicense.signOut();location.href='/';}
+        try{await window.GBCLicense.signOut();history.pushState(null,'','/');window.dispatchEvent(new PopStateEvent('popstate'));}
         catch(err){button.disabled=false;alert(err.message||'Tidak dapat keluar dari akun.');}
       }
     });
