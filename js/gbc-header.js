@@ -58,7 +58,7 @@
   '<nav aria-label="Navigasi utama">'+main.map(anchor).join('')+
   '<span class="g-more-wrap"><button class="g-more-trigger" type="button" aria-expanded="false" aria-controls="gbcMoreMenu">More</button>'+moreMenu+'</span>'+
   '</nav>'+
-  '<div class="g-head-actions"><a class="g-cta" href="/#terminal">OPEN TERMINAL ↗</a></div></div>';
+  '<div class="g-head-actions"><a class="g-cta" id="gbcTradingToolsCta" href="#trading-tools" aria-haspopup="dialog" aria-controls="gbcToolsAccess">TRADING TOOLS ↗</a></div></div>';
  var foot=document.createElement('footer');foot.className='g-foot';
  foot.innerHTML='<div class="g-in">'+brand+
   '<nav aria-label="Navigasi footer">'+main.map(anchor).join('')+
