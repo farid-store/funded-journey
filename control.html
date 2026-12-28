@@ -64,8 +64,11 @@
   .hint{font-size:12px;color:var(--sub);margin-top:4px;}
   .confirm-pending{outline:2px solid var(--amber);}
 </style>
+<link rel="preload" as="script" href="/js/gbc-header.js">
+<link rel="stylesheet" href="/css/gbc-ds.css">
 </head>
 <body class="g-tool">
+<script src="/js/gbc-header.js"></script>
 
 <header>
   <h1>FaridFX <span>Control Panel</span></h1>
@@ -357,5 +360,5 @@ $('manualSellBtn').onclick = () => sendCommand('open_order', ['sell', $('manualL
 if(CFG.apiKey) initFirebase();
 </script>
 
-<link rel="stylesheet" href="/css/gbc-ds.css">
-<script src="/js/gbc-header.js" defer></script></body></html>
+
+</body></html>
