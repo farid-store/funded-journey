@@ -63,6 +63,10 @@ const configs={
   fields:[
    ['title','Section heading','text',true],['category','Section / group','text'],['sortOrder','Display order','number'],['source','Reference / policy source','text'],['url','Reference URL','url'],['description','Published content','textarea',true]
   ],columns:['sortOrder','title','category','updatedAt']
+ },
+ 'manage-newsletter':{
+  mount:'moreManageNewsletter',type:'newsletterSubscribers',title:'Newsletter Subscribers',description:'Lihat pelanggan newsletter, kelola status langganan, ekspor daftar, dan hapus data subscriber bila diminta. Pengiriman kampanye email belum diaktifkan dari dashboard ini.',
+  readOnly:true,columns:['email','status','consent','createdAt','updatedAt']
  }
 };
 const state={};
@@ -78,6 +82,13 @@ function createMount(key,cfg){
  host.dataset.ready='1';
  const prefix='mm-'+key,columns=cfg.columns;
  const editor=cfg.fields.map(f=>fieldMarkup(prefix,f)).join('');
+ const editorCard=cfg.readOnly?'':'<details class="ad-editor-details" open><summary id="'+prefix+'-summary">ADD / EDIT RECORD</summary><form class="ad-form" id="'+prefix+'-form">'+editor+
+ '<label class="ad-field"><span><input type="checkbox" id="'+prefix+'-published" checked> Published on public portal</span></label>'+
+ '<div class="ad-field full"><div class="ad-actions"><button class="ad-btn" type="submit">SAVE / PUBLISH</button><button class="ad-btn secondary" type="button" data-mm-clear>CLEAR FORM</button></div><div class="ad-message" id="'+prefix+'-message"></div></div></form></details>';
+ const exportLabel=cfg.type==='newsletterSubscribers'?'EXPORT CSV':'EXPORT JSON';
+ host.innerHTML=
+ '<div class="ad-card"><div class="ad-card-heading"><div><h2>'+esc(cfg.title)+'</h2><p class="ad-muted">'+esc(cfg.description)+'</p></div><div class="ad-actions"><button class="ad-btn secondary" type="button" data-mm-refresh>REFRESH</button><button class="ad-btn secondary" type="button" data-mm-export>'+exportLabel+'</button></div></div>'+editorCard+'</div>'+
+ '<div class="ad-card"><div class="ad-toolbar"><div><h2 style="margin:0">Records</h2><span class="ad-muted" id="'+prefix+'-count">—</span></div><input id="'+prefix+'-search" placeholder="Search records…"></div><div class="ad-table-wrap"><table><thead><tr>'+columns.map(k=>'<th>'+esc(k.replace(/[A-Z]/g,'  const editor=cfg.fields.map(f=>fieldMarkup(prefix,f)).join('');
  host.innerHTML=
  '<div class="ad-card"><div class="ad-card-heading"><div><h2>'+esc(cfg.title)+'</h2><p class="ad-muted">'+esc(cfg.description)+'</p></div><div class="ad-actions"><button class="ad-btn secondary" type="button" data-mm-refresh>REFRESH</button><button class="ad-btn secondary" type="button" data-mm-export>EXPORT JSON</button></div></div>'+
  '<details class="ad-editor-details" open><summary id="'+prefix+'-summary">ADD / EDIT RECORD</summary><form class="ad-form" id="'+prefix+'-form">'+editor+
@@ -88,6 +99,15 @@ function createMount(key,cfg){
  const form=$(prefix+'-form');
  form.addEventListener('submit',e=>save(key,e));
  host.querySelector('[data-mm-clear]').addEventListener('click',()=>clear(key));
+ host.querySelector('[data-mm-refresh]').addEventListener('click',()=>load(key));
+ host.querySelector('[data-mm-export]').addEventListener('click',()=>exportRecords(key));
+ $(prefix+'-search').addEventListener('input',()=>render(key));
+ $(prefix+'-rows').addEventListener('click',e=>rowAction(key,e));').toUpperCase())+'</th>').join('')+'<th>STATUS</th><th>UPDATED</th><th>ACTIONS</th></tr></thead><tbody id="'+prefix+'-rows"><tr><td class="ad-empty" colspan="'+(columns.length+3)+'">Memuat…</td></tr></tbody></table></div></div>';
+ state[key]={prefix,items:[],editingId:null,loaded:false};
+ if(!cfg.readOnly){
+  const form=$(prefix+'-form');form.addEventListener('submit',e=>save(key,e));
+  host.querySelector('[data-mm-clear]').addEventListener('click',()=>clear(key));
+ }
  host.querySelector('[data-mm-refresh]').addEventListener('click',()=>load(key));
  host.querySelector('[data-mm-export]').addEventListener('click',()=>exportRecords(key));
  $(prefix+'-search').addEventListener('input',()=>render(key));
@@ -130,8 +150,9 @@ function render(key){
  $(s.prefix+'-count').textContent=items.length+' records · '+s.items.filter(x=>x.published!==false).length+' published';
  $(s.prefix+'-rows').innerHTML=items.map(item=>{
   const cells=cfg.columns.map(col=>'<td>'+esc(item[col]&&typeof item[col]==='object'?JSON.stringify(item[col]):item[col]??'—')+'</td>').join('');
-  const label=item.title||item.name||item.firm||item.email||item.id;
-  return '<tr>'+cells+'<td><span class="ad-pill '+(item.published===false?'paused':'active')+'">'+(item.published===false?'DRAFT':'PUBLISHED')+'</span></td><td>'+esc(item.updatedAt||item.createdAt||'—')+'</td><td><div class="ad-actions"><button class="ad-btn secondary" data-mm-edit="'+esc(item.id)+'">EDIT</button>'+(cfg.type==='newsletterSubscribers'?'<button class="ad-btn secondary" data-mm-status="'+esc(item.id)+'">'+(item.status==='active'?'UNSUBSCRIBE':'REACTIVATE')+'</button>':'<button class="ad-btn secondary" data-mm-toggle="'+esc(item.id)+'">'+(item.published===false?'PUBLISH':'HIDE')+'</button>')+'<button class="ad-btn danger" data-mm-delete="'+esc(item.id)+'">DELETE</button></div></td></tr>';
+  const status=cfg.type==='newsletterSubscribers'?(item.status||'unknown'):(item.published===false?'DRAFT':'PUBLISHED');
+  const statusClass=cfg.type==='newsletterSubscribers'?(item.status==='active'?'active':'paused'):(item.published===false?'paused':'active');
+  return '<tr>'+cells+'<td><span class="ad-pill '+statusClass+'">'+esc(status)+'</span></td><td>'+esc(item.updatedAt||item.createdAt||'—')+'</td><td><div class="ad-actions">'+(cfg.readOnly?'':'<button class="ad-btn secondary" data-mm-edit="'+esc(item.id)+'">EDIT</button>')+(cfg.type==='newsletterSubscribers'?'<button class="ad-btn secondary" data-mm-status="'+esc(item.id)+'">'+(item.status==='active'?'UNSUBSCRIBE':'REACTIVATE')+'</button>':'<button class="ad-btn secondary" data-mm-toggle="'+esc(item.id)+'">'+(item.published===false?'PUBLISH':'HIDE')+'</button>')+'<button class="ad-btn danger" data-mm-delete="'+esc(item.id)+'">DELETE</button></div></td></tr>';
  }).join('')||'<tr><td colspan="'+(cfg.columns.length+3)+'" class="ad-empty">Belum ada record.</td></tr>';
 }
 async function load(key){
@@ -184,8 +205,11 @@ async function rowAction(key,e){
 }
 function exportRecords(key){
  const cfg=configs[key],items=state[key].items;
- const blob=new Blob([JSON.stringify(items,null,2)],{type:'application/json'});
- const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='funded-journey-'+cfg.type+'.json';a.click();URL.revokeObjectURL(url);
+ const csvCell=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
+ const csv=cfg.type==='newsletterSubscribers';
+ const body=csv?['email,status,consent,createdAt,updatedAt',...items.map(x=>[x.email,x.status,x.consent,x.createdAt,x.updatedAt].map(csvCell).join(','))].join('\r\n'):JSON.stringify(items,null,2);
+ const blob=new Blob([body],{type:csv?'text/csv;charset=utf-8':'application/json'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='funded-journey-'+cfg.type+(csv?'.csv':'.json');a.click();URL.revokeObjectURL(url);
 }
 function boot(){
  Object.entries(configs).forEach(([key,cfg])=>createMount(key,cfg));
