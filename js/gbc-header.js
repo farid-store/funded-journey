@@ -65,7 +65,7 @@
  if(!isHome)document.body.classList.add('g-shared');
  if(tool&&tool[1]!=='account-dashboard'&&tool[1]!=='terminal')document.body.classList.add('g-focus');
  function mark(){
-  var k=isWorkspace?'tools':(location.hash.slice(1)||'overview');
+  var k=isHome?(location.hash.slice(1)||'overview'):'tools';
   head.querySelectorAll('a[data-k]').forEach(function(a){if(a.dataset.k===k)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   foot.querySelectorAll('a[data-k]').forEach(function(a){if(a.dataset.k===k)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  }
