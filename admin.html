@@ -40,8 +40,17 @@
         <button data-tab="landing">Landing & Notice</button>
         <button data-tab="partners">Partners & Promo</button>
         <button data-tab="best-seller">Best Seller</button>
-        <button data-tab="research">Firm Research</button>
-        <button data-tab="content">Portal Content</button>
+        <button data-tab="manage-verify">Firm Verification</button>
+        <button data-tab="manage-rules">Rules & Restrictions</button>
+        <button data-tab="manage-payouts">Payout Intelligence</button>
+        <button data-tab="manage-risk">Risk Monitor</button>
+        <button data-tab="manage-indonesia">Indonesia Access Status</button>
+        <button data-tab="manage-news">News</button>
+        <button data-tab="manage-reviews">Trader Reviews</button>
+        <button data-tab="manage-knowledge">Knowledge Center</button>
+        <button data-tab="manage-newsletter">Newsletter</button>
+        <button data-tab="manage-methodology">Methodology & Disclosure</button>
+        <button data-tab="research">Bulk Dataset Import</button>
         <button data-tab="portal">Portal Appearance</button>
       </div>
       <div class="ad-nav-group"><small>SYSTEM</small>
@@ -156,7 +165,7 @@
         <p class="ad-muted">Kelola profil firm, challenge, aturan, payout, dan catatan risiko. Perubahan dipublikasikan ke portal Funded Journey.</p>
         <div class="ad-toolbar"><select id="fjType">
             <optgroup label="Firm Research">
-              <option value="firms">Prop Firms</option><option value="challenges">Challenges</option><option value="rules">Rules</option><option value="payouts">Payouts</option><option value="redFlags">Red Flags</option><option value="blocked">Indonesia Access Status</option>
+              <option value="firms">Prop Firms</option><option value="challenges">Challenges</option>
             </optgroup>
           </select><button class="ad-btn secondary" id="fjRefresh">REFRESH</button></div>
         <details class="ad-editor-details" id="fjEditorDetails"><summary>ADD / EDIT RESEARCH RECORD</summary><form class="ad-form" id="fjItemForm">
@@ -235,6 +244,18 @@
       </div>
       
     </section>
+    
+    <section class="ad-section" data-section="manage-verify"><div id="moreManageVerify"></div></section>
+    <section class="ad-section" data-section="manage-rules"><div id="moreManageRules"></div></section>
+    <section class="ad-section" data-section="manage-payouts"><div id="moreManagePayouts"></div></section>
+    <section class="ad-section" data-section="manage-risk"><div id="moreManageRisk"></div></section>
+    <section class="ad-section" data-section="manage-indonesia"><div id="moreManageIndonesia"></div></section>
+    <section class="ad-section" data-section="manage-news"><div id="moreManageNews"></div></section>
+    <section class="ad-section" data-section="manage-reviews"><div id="moreManageReviews"></div></section>
+    <section class="ad-section" data-section="manage-knowledge"><div id="moreManageKnowledge"></div></section>
+    <section class="ad-section" data-section="manage-newsletter"><div id="moreManageNewsletter"></div></section>
+    <section class="ad-section" data-section="manage-methodology"><div id="moreManageMethodology"></div></section>
+
     <div class="ad-message" id="globalMessage"></div>
   </main>
 </div>
@@ -253,4 +274,5 @@
 </div></div>
 <script src="/js/28-admin-dashboard.js"></script>
 <script src="/js/29-prop-admin.js"></script>
+<script src="/js/32-more-managers.js"></script>
 </body></html>
