@@ -58,3 +58,16 @@ body.fj .fj-modal-card{max-height:90dvh;overflow:auto;overscroll-behavior:contai
  body.fj .fj-section-head>div:first-child{flex-basis:100%}
 }
 @media(prefers-reduced-motion:reduce){body.fj .fj-market-card{transition:none;transform:none!important}}
+
+/* Terminal (desktop/tablet): sejajarkan dengan header & toolbar tidak terpotong */
+@media(min-width:861px){
+ html body.g-terminal .app{max-width:1440px!important;width:100%;box-sizing:border-box;padding-inline:clamp(16px,2.4vw,34px)!important}
+ html body.g-terminal .hud .top-actions{display:flex;flex-wrap:wrap!important;overflow:visible!important;row-gap:10px;min-width:0}
+ html body.g-terminal .hud .top-actions>.spacer{display:none}
+ html body.g-terminal #ttDirectory{width:100%;padding-inline:0;box-sizing:border-box}
+}
+/* Kartu saldo satu baris penuh agar angka besar tidak terpotong */
+@media(min-width:861px){
+ html body.g-terminal .app .hud{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-areas:"brand ticker" "res res" "act act"!important}
+ html body.g-terminal .hud .res{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+}
