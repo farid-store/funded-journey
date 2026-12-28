@@ -360,3 +360,160 @@ body.tt-home .tt-home-foot a{color:var(--gbc-accent);text-decoration:none}
 @media(prefers-reduced-motion:reduce){
   .g-head *,body.fj *,body.g-terminal #ttDirectory *,body.tt-home *{transition:none!important;animation:none!important;scroll-behavior:auto!important}
 }
+
+
+/* =========================================================
+   UNIFIED HOMEPAGE SHELL — TERMINAL & EVERY TOOL
+   Shared navigation, full-width workspace, balanced HUD,
+   and editorial footer. Layout-only; existing tool logic
+   and mobile 7-item dock remain intact.
+   ========================================================= */
+.g-head-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:0 0 auto;min-width:0}
+.g-head-actions>.g-cta.gbc-shell-cta-replaced{display:none!important}
+.g-head .gbc-account-menu{margin-left:auto}
+.g-head .gbc-account-trigger{min-height:40px;max-width:min(320px,30vw);border-radius:8px}
+.g-head .gbc-account-dropdown{z-index:10050;border-radius:10px}
+@media(max-width:860px){.g-head-actions{grid-area:action}.g-head .gbc-account-trigger{max-width:46vw}}
+@media(max-width:560px){.g-head .gbc-account-trigger{width:40px;max-width:40px;min-height:40px}.g-head .gbc-account-copy,.g-head .gbc-account-chevron{display:none}}
+
+/* One global header only: the legacy local shell becomes redundant. */
+body.g-terminal>.gbc-shell-header,
+body.g-toolpage>.gbc-shell-header,
+body.g-toolpage .gbc-shell-header{display:none!important}
+body.g-terminal .gbc-shell-header,
+body.g-toolpage .gbc-shell-header{display:none!important}
+
+/* Use the available desktop width instead of preserving an empty HUD column. */
+body.g-terminal .app,
+body.g-toolpage .app{
+  width:min(100%,1680px)!important;
+  max-width:1680px!important;
+  margin:0 auto!important;
+  padding:16px clamp(16px,2.4vw,36px) 58px!important;
+  box-sizing:border-box!important;
+}
+body.g-toolpage .hud{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)!important;
+  grid-template-areas:"ticker res" "act act"!important;
+  align-items:stretch!important;
+  gap:12px!important;
+  width:100%!important;
+  margin:0 0 14px!important;
+}
+body.g-toolpage .hud .brand{display:none!important}
+body.g-toolpage .hud .ticker{grid-area:ticker!important;width:100%;min-width:0;min-height:112px}
+body.g-toolpage .hud .res{
+  grid-area:res!important;width:100%;min-width:0;
+  display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  align-items:stretch;gap:8px!important;
+}
+body.g-toolpage .hud .res .rchip{min-width:0!important}
+body.g-toolpage .hud .top-actions{
+  grid-area:act!important;width:100%!important;min-width:0;
+  display:flex!important;flex-wrap:wrap!important;align-items:center;
+  gap:8px!important;margin:0!important;
+}
+body.g-toolpage .layout{
+  display:block!important;width:100%!important;max-width:none!important;
+  min-width:0!important;margin:14px 0 0!important;
+}
+body.g-toolpage .layout>.nav{display:none!important}
+body.g-toolpage .layout>.stage,
+body.g-toolpage .stage,
+body.g-toolpage #content{
+  display:block;width:100%!important;max-width:none!important;min-width:0!important;
+}
+body.g-toolpage #state{max-width:none;width:100%}
+body.g-toolpage .ea-strip,
+body.g-toolpage #eaStrip,
+body.g-toolpage .account-strip,
+body.g-toolpage #accountStrip,
+body.g-toolpage #diagBanner,
+body.g-toolpage #alertsBox{width:100%;max-width:none;min-width:0}
+body.g-toolpage .tt-bar{
+  width:100%;display:flex!important;align-items:center;gap:8px;flex-wrap:wrap;
+  margin:14px 0 12px!important;padding:10px 0 13px!important;
+  border-bottom:1px solid rgba(217,182,116,.16)!important;
+}
+body.g-toolpage .tt-bar>a,
+body.g-toolpage .tt-menu>summary{
+  min-height:36px!important;padding:0 12px!important;border-radius:8px!important;
+  border:1px solid var(--g-line)!important;background:rgba(255,255,255,.018)!important;
+  color:var(--g-muted)!important;font:600 10px Inter,Arial,sans-serif!important;
+  letter-spacing:.04em!important;text-transform:none!important;
+}
+body.g-toolpage .tt-bar>.tt-dashboard{
+  color:var(--gbc-accent)!important;border-color:rgba(217,182,116,.35)!important;
+  background:rgba(217,182,116,.07)!important;
+}
+body.g-toolpage .tt-menu>nav{border-radius:10px!important}
+body.g-toolpage .section-head{width:100%;max-width:none}
+body.g-toolpage .grid,
+body.g-toolpage .grid2,
+body.g-toolpage .kpis,
+body.g-toolpage .metrics{min-width:0}
+body.g-toolpage .card,
+body.g-toolpage .gpanel,
+body.g-toolpage .panel{min-width:0;max-width:100%}
+body.g-toolpage .chart,
+body.g-toolpage canvas,
+body.g-toolpage .table-scroll,
+body.g-toolpage .table-wrap{max-width:100%}
+body.g-toolpage .proof-page{width:min(100%,1400px);max-width:none;margin-left:auto;margin-right:auto}
+
+/* Terminal directory and overview share the same content rail. */
+body.g-terminal #ttDirectory{
+  width:100%!important;max-width:1440px!important;margin:0 auto!important;
+}
+body.g-terminal .hud{width:100%;max-width:none}
+body.g-terminal .layout{width:100%;max-width:none}
+body.g-terminal .stage{width:100%;max-width:none;min-width:0}
+
+/* Match the homepage's restrained footer hierarchy. */
+body.g-terminal .gbc-site-footer,
+body.g-toolpage .gbc-site-footer{
+  width:100%;max-width:1440px;margin:26px auto 0;padding:22px 0 30px;
+  border-top:1px solid rgba(217,182,116,.16);
+  display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;
+  color:#8993a1;font:9px/1.8 'JetBrains Mono',monospace;letter-spacing:.07em;
+}
+body.g-terminal .gbc-site-footer a,
+body.g-toolpage .gbc-site-footer a{color:var(--gbc-accent);text-decoration:none}
+body.g-terminal .footer,
+body.g-toolpage .footer{
+  margin:24px 0 0;padding:15px 0 0;border-top:1px solid rgba(255,255,255,.055);
+  background:transparent;color:#778291;font:10px/1.7 Inter,Arial,sans-serif;
+  text-align:left;letter-spacing:0;
+}
+body.g-terminal .gbc-mobile-nav,
+body.g-toolpage .gbc-mobile-nav{display:none!important}
+
+@media(max-width:900px){
+ body.g-terminal .app,body.g-toolpage .app{padding:14px 16px 118px!important}
+ body.g-toolpage .hud{
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-areas:"ticker" "res" "act"!important;
+ }
+ body.g-toolpage .hud .res{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ body.g-terminal .gbc-mobile-nav,
+ body.g-toolpage .gbc-mobile-nav{display:grid!important}
+ body.g-terminal .gbc-site-footer,
+ body.g-toolpage .gbc-site-footer{padding-bottom:104px}
+}
+@media(max-width:640px){
+ body.g-terminal .app,body.g-toolpage .app{padding:12px 12px 116px!important}
+ body.g-toolpage .hud{gap:9px!important}
+ body.g-toolpage .hud .ticker{min-height:96px}
+ body.g-toolpage .hud .top-actions{overflow:visible}
+ body.g-terminal .gbc-site-footer,
+ body.g-toolpage .gbc-site-footer{display:grid;grid-template-columns:1fr;gap:7px}
+ body.g-terminal .footer,body.g-toolpage .footer{font-size:9px}
+}
+
+/* Trading tools directory footer and controls follow the homepage design. */
+body.tt-home .tt-home-foot{
+ margin-top:30px;padding:20px 0 28px;border-top:1px solid rgba(217,182,116,.16);
+ color:#8993a1;font:9px/1.8 'JetBrains Mono',monospace;letter-spacing:.07em;
+}
+body.tt-home .tt-home-foot a{color:var(--gbc-accent)}
