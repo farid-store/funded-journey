@@ -38,6 +38,52 @@
 @media(max-width:900px){.tt-directory-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){#ttDirectory{padding:18px 14px}.tt-directory-heading{align-items:flex-start}.tt-directory-count{font-size:9px;padding:7px 9px}.tt-directory-grid{grid-template-columns:1fr}.tt-directory-card{min-height:130px}}
 </style>
 <style id="gbc-spa-visibility">#gbcTerminalView[hidden]{display:none!important}body.g-terminal .fj-shell,body.g-terminal .fj-modal,body.g-terminal .fj-header,body.g-terminal .fj-footer{display:none!important}body.g-terminal #gbcTerminalView{display:block!important}body.g-terminal{overflow-x:hidden}</style>
+
+<style id="gbc-trading-tools-style">
+.gbc-account-avatar.gbc-brand-mark{border-radius:10px;background:linear-gradient(145deg,#e5c77e,#9d7436);color:#1a160d;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 4px 14px rgba(0,0,0,.22)}
+.gbc-account-avatar.gbc-brand-mark svg{width:23px;height:23px;display:block}
+.g-head .g-head-actions{gap:8px}
+#gbcToolsAccess[hidden]{display:none!important}
+#gbcToolsAccess{position:fixed;inset:0;z-index:2147483600;display:grid;place-items:center;padding:18px;background:rgba(3,6,10,.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);font-family:Inter,Arial,sans-serif;color:#eef1f5}
+#gbcToolsAccess *{box-sizing:border-box}
+#gbcToolsAccess .gtt-dialog{position:relative;width:min(510px,100%);max-height:min(92dvh,780px);overflow:auto;border:1px solid rgba(217,182,116,.32);background:linear-gradient(155deg,#151c25,#0b1016 72%);box-shadow:0 30px 100px rgba(0,0,0,.72);padding:clamp(19px,4vw,30px)}
+#gbcToolsAccess .gtt-head{display:flex;align-items:center;gap:12px;padding-bottom:18px;margin-bottom:22px;border-bottom:1px solid rgba(217,182,116,.16)}
+#gbcToolsAccess .gtt-mark{width:43px;height:43px;flex:0 0 43px;display:grid;place-items:center;border:1px solid rgba(217,182,116,.6);border-radius:11px;background:linear-gradient(145deg,#e6c77e,#a27b3b);color:#18140d}
+#gbcToolsAccess .gtt-mark svg{width:28px;height:28px}
+#gbcToolsAccess .gtt-brand-copy{min-width:0;display:grid;gap:4px}
+#gbcToolsAccess .gtt-brand-copy small{font:700 8px 'JetBrains Mono',monospace;letter-spacing:.17em;color:#d9b674}
+#gbcToolsAccess .gtt-brand-copy strong{font:700 12px Inter,Arial,sans-serif;letter-spacing:.1em;color:#f0eadc}
+#gbcToolsAccess .gtt-close{margin-left:auto;width:34px;height:34px;flex:0 0 34px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.035);color:#aab4c1;font-size:20px;cursor:pointer}
+#gbcToolsAccess .gtt-kicker{margin:0 0 7px;color:#d9b674;font:700 9px 'JetBrains Mono',monospace;letter-spacing:.16em}
+#gbcToolsAccess h2{margin:0 0 8px;color:#f1eadb;font:600 clamp(23px,4vw,29px)/1.2 'Playfair Display',Georgia,serif}
+#gbcToolsAccess .gtt-lead{margin:0 0 18px;color:#929eac;font-size:11px;line-height:1.75}
+#gbcToolsAccess .gtt-google{width:100%;min-height:43px;margin:0 0 15px;display:flex;align-items:center;justify-content:center;gap:10px;border:1px solid rgba(217,182,116,.42);background:rgba(217,182,116,.08);color:#f1e3c4;font:700 10px Inter,Arial,sans-serif;letter-spacing:.08em;cursor:pointer}
+#gbcToolsAccess .gtt-google-mark{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#fff;color:#4285f4;font:800 13px Arial,sans-serif}
+#gbcToolsAccess .gtt-separator{display:flex;align-items:center;gap:10px;margin:2px 0 14px;color:#687585;font:8px 'JetBrains Mono',monospace;letter-spacing:.13em}
+#gbcToolsAccess .gtt-separator:before,#gbcToolsAccess .gtt-separator:after{content:"";height:1px;flex:1;background:rgba(255,255,255,.09)}
+#gbcToolsAccess .gtt-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:15px;padding:4px;border:1px solid rgba(255,255,255,.07);background:rgba(0,0,0,.15)}
+#gbcToolsAccess .gtt-tabs button{min-height:34px;border:1px solid transparent;background:transparent;color:#8793a1;font:700 9px Inter,Arial,sans-serif;letter-spacing:.1em;cursor:pointer}
+#gbcToolsAccess .gtt-tabs button.is-active{border-color:rgba(217,182,116,.32);background:rgba(217,182,116,.1);color:#e9d5a8}
+#gbcToolsAccess .gtt-field{display:grid;gap:6px;margin:11px 0;color:#aab4c0;font:800 8px 'JetBrains Mono',monospace;letter-spacing:.12em}
+#gbcToolsAccess .gtt-field input{width:100%;height:43px;padding:0 12px;border:1px solid rgba(255,255,255,.11);border-radius:2px;background:#080d13;color:#f0eee8;font:12px Inter,Arial,sans-serif;letter-spacing:0;outline:none}
+#gbcToolsAccess .gtt-field input:focus{border-color:rgba(217,182,116,.72);box-shadow:0 0 0 3px rgba(217,182,116,.08)}
+#gbcToolsAccess .gtt-primary,#gbcToolsAccess .gtt-secondary{width:100%;min-height:43px;margin-top:9px;padding:0 14px;border:1px solid rgba(217,182,116,.6);background:linear-gradient(135deg,#e6c77e,#b18a45);color:#18140d;font:800 9px Inter,Arial,sans-serif;letter-spacing:.12em;cursor:pointer}
+#gbcToolsAccess .gtt-secondary{border-color:rgba(217,182,116,.25);background:rgba(255,255,255,.035);color:#d8c9a8}
+#gbcToolsAccess button:disabled{opacity:.55;cursor:wait}
+#gbcToolsAccess .gtt-link{display:block;width:100%;margin:12px 0 0;border:0;background:transparent;color:#9cabb9;text-align:center;font:9px Inter,Arial,sans-serif;cursor:pointer}
+#gbcToolsAccess .gtt-status{min-height:20px;margin:13px 0 0;color:#93a2af;font-size:10px;line-height:1.65;overflow-wrap:anywhere}
+#gbcToolsAccess .gtt-status.is-error{color:#e49a8e}
+#gbcToolsAccess .gtt-status.is-ok{color:#8bd1a5}
+#gbcToolsAccess .gtt-account-strip{display:grid;gap:4px;padding:12px 13px;margin:14px 0;border:1px solid rgba(217,182,116,.2);background:rgba(217,182,116,.045)}
+#gbcToolsAccess .gtt-account-strip strong{color:#f0eadc;font:700 11px Inter,Arial,sans-serif;overflow-wrap:anywhere}
+#gbcToolsAccess .gtt-account-strip small{color:#8d9aaa;font:9px 'JetBrains Mono',monospace;overflow-wrap:anywhere}
+#gbcToolsAccess .gtt-note{padding:11px 12px;margin:12px 0;border-left:2px solid rgba(217,182,116,.56);background:rgba(255,255,255,.025);color:#98a4b1;font-size:10px;line-height:1.7}
+#gbcToolsAccess [hidden]{display:none!important}
+body.gtt-modal-open{overflow:hidden}
+@media(max-width:560px){#gbcToolsAccess{padding:10px;align-items:end}#gbcToolsAccess .gtt-dialog{max-height:94dvh;padding:19px 17px;border-radius:12px 12px 5px 5px}#gbcToolsAccess .gtt-head{margin-bottom:18px}#gbcToolsAccess h2{font-size:24px}}
+@media(prefers-reduced-motion:reduce){#gbcToolsAccess *{scroll-behavior:auto!important;transition:none!important}}
+</style>
+
 </head>
 <body class="fj">
 <script>(function(){try{var t=localStorage.getItem("ffx_theme")||"graphite";if(["soft","graphite","emerald"].includes(t)){document.documentElement.dataset.theme=t;document.documentElement.dataset.pro="1"}var f=localStorage.getItem("fx_low"),m=(window.matchMedia&&matchMedia("(pointer:coarse)").matches)||Math.min(screen.width||9999,window.innerWidth||9999)<=820;window.__MOBILE=!!m;if(f==="1"||(f===null&&m)){document.documentElement.classList.add("mlite");window.__MLITE=true}}catch(e){}})();</script><script>window.__GBC_ACTIVE_VIEW="landing";</script><script src="/js/gbc-header.js"></script><header class="fj-header"><div class="fj-shell fj-header-inner"><a class="fj-brand" href="/#overview" style="text-decoration:none">GOLDEN BREAK CAPITAL<small>PROP FIRM INTELLIGENCE</small></a><nav class="fj-nav" aria-label="Main navigation"><button data-fj-tab="overview">Overview</button><button data-fj-tab="challenges">Challenges</button><button data-fj-tab="promos">Partners</button><button data-fj-tab="firms">Firm Research</button><div class="fj-more-wrap"><button id="fjMoreTrigger" class="fj-more-trigger" type="button" aria-haspopup="true" aria-expanded="false"><span id="fjMoreLabel">MORE RESEARCH</span><span class="fj-more-chevron" aria-hidden="true">⌄</span></button><div id="fjMoreMenu" class="fj-more-menu" role="menu" hidden>
@@ -1492,6 +1538,62 @@
 
 
 </div>
+
+<div id="gbcToolsAccess" hidden aria-hidden="true">
+  <div class="gtt-backdrop" data-gtt-close></div>
+  <section class="gtt-dialog" role="dialog" aria-modal="true" aria-labelledby="gttDialogTitle">
+    <div class="gtt-head">
+      <span class="gtt-mark" aria-hidden="true"><svg viewBox="0 0 36 36"><path d="M18 2.8 31 8v9.2c0 8.2-5.3 13.5-13 16C10.3 30.7 5 25.4 5 17.2V8z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M23.8 12.1a8.5 8.5 0 1 0 .7 10.7M18.5 18h6.3v5.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span>
+      <div class="gtt-brand-copy"><small>GOLDEN BREAK CAPITAL</small><strong id="gttDialogTitle">TRADING TOOLS ACCESS</strong></div>
+      <button class="gtt-close" type="button" data-gtt-close aria-label="Tutup">×</button>
+    </div>
+    <section id="gttAuthPanel">
+      <p class="gtt-kicker">MEMBER ACCESS</p>
+      <h2>Masuk ke workspace trading.</h2>
+      <p class="gtt-lead">Gunakan satu akun Golden Break Capital untuk Trading Tools, Backtest Lab, dan pengajuan license.</p>
+      <button id="gttGoogle" class="gtt-google" type="button"><span class="gtt-google-mark">G</span> CONTINUE WITH GOOGLE</button>
+      <div class="gtt-separator">OR USE EMAIL</div>
+      <div class="gtt-tabs"><button id="gttLoginMode" class="is-active" type="button" data-gtt-mode="login">SIGN IN</button><button id="gttRegisterMode" type="button" data-gtt-mode="register">CREATE ACCOUNT</button></div>
+      <form id="gttAuthForm">
+        <label id="gttNameField" class="gtt-field" hidden>FULL NAME<input id="gttName" type="text" maxlength="100" autocomplete="name" placeholder="Nama lengkap"></label>
+        <label class="gtt-field">EMAIL<input id="gttEmail" type="email" required maxlength="180" autocomplete="username" placeholder="nama@email.com"></label>
+        <label class="gtt-field">PASSWORD<input id="gttPassword" type="password" required minlength="6" autocomplete="current-password" placeholder="Minimal 6 karakter"></label>
+        <button id="gttAuthSubmit" class="gtt-primary" type="submit">SIGN IN</button>
+      </form>
+      <button id="gttForgot" class="gtt-link" type="button">LUPA PASSWORD?</button>
+      <p id="gttAuthStatus" class="gtt-status" role="status" aria-live="polite"></p>
+    </section>
+    <section id="gttVerifyPanel" hidden>
+      <p class="gtt-kicker">EMAIL VERIFICATION</p>
+      <h2>Verifikasi alamat email.</h2>
+      <p class="gtt-lead">Selesaikan verifikasi email terlebih dahulu sebelum mengirim request license. Akun yang baru didaftarkan sudah tercatat di Registered Members.</p>
+      <div class="gtt-account-strip"><strong>EMAIL</strong><small id="gttVerifyEmail">—</small></div>
+      <button id="gttCheckVerification" class="gtt-primary" type="button">SAYA SUDAH VERIFIKASI</button>
+      <button id="gttResendVerification" class="gtt-secondary" type="button">KIRIM ULANG EMAIL</button>
+      <button id="gttVerifySignOut" class="gtt-link" type="button">GANTI AKUN</button>
+      <p id="gttVerifyStatus" class="gtt-status" role="status" aria-live="polite"></p>
+    </section>
+    <section id="gttAccountPanel" hidden>
+      <p class="gtt-kicker">ACCOUNT CONNECTED</p>
+      <h2>Siapkan akses Trading Tools.</h2>
+      <div class="gtt-account-strip"><strong id="gttAccountName">Member</strong><small id="gttAccountEmail">—</small></div>
+      <form id="gttLicenseRequestForm">
+        <label class="gtt-field">ACCOUNT EMAIL<input id="gttRequestEmail" type="email" readonly></label>
+        <label class="gtt-field">FULL NAME<input id="gttFullName" type="text" maxlength="100" autocomplete="name" required placeholder="Nama lengkap"></label>
+        <label class="gtt-field">BROKER / PROP FIRM<input id="gttBroker" type="text" maxlength="100" required placeholder="Nama broker atau prop firm"></label>
+        <label class="gtt-field">ACCOUNT ID <span style="font:8px Inter,Arial,sans-serif;letter-spacing:0;color:#718092">(OPTIONAL)</span><input id="gttAccountId" type="text" maxlength="80" placeholder="Account ID (opsional)"></label>
+        <label class="gtt-field">WHATSAPP NUMBER<input id="gttWhatsapp" type="tel" maxlength="24" autocomplete="tel" required placeholder="08xxxxxxxxxx"></label>
+        <div class="gtt-note">Setelah dikirim, request masuk ke Admin Dashboard → License Requests untuk ditinjau admin. Pengajuan tidak otomatis mengaktifkan akses.</div>
+        <button class="gtt-primary" type="submit">SUBMIT LICENSE REQUEST</button>
+      </form>
+      <button id="gttOpenTerminal" class="gtt-primary" type="button" hidden>OPEN TRADING TOOLS ↗</button>
+      <p id="gttAccountStatus" class="gtt-status" role="status" aria-live="polite"></p>
+      <button id="gttAccountLogout" class="gtt-link" type="button">SIGN OUT</button>
+    </section>
+    <p class="gtt-note">Akses Terminal tetap memerlukan license yang disetujui/aktif. Pendaftaran akun tidak otomatis membuka fitur berlisensi.</p>
+  </section>
+</div>
+
 <div class="fj-modal" id="detailModal"><div class="fj-modal-card" id="detailContent"></div></div><script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
