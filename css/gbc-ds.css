@@ -522,3 +522,36 @@ body.tt-home .tt-home-foot a{color:var(--gbc-accent)}
 html.gbc-license-pending body>*:not(#gbc-terminal-license-root):not(.gbc-shell-header):not(.gbc-site-footer):not(.gbc-mobile-nav).g-head{
  visibility:visible!important;position:relative;z-index:2147483001;pointer-events:auto!important;
 }
+
+
+/* Landing header account control: these rules must stay active outside terminal mode. */
+.g-head .g-head-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:0 1 auto;min-width:0;max-width:100%;margin-left:auto;white-space:nowrap}
+.g-head .gbc-account-menu{position:relative;z-index:10020;flex:0 1 auto;min-width:0;max-width:min(300px,28vw);margin:0}
+.g-head .gbc-account-trigger{display:flex!important;align-items:center;gap:9px;width:100%;min-width:0;max-width:100%;height:40px;min-height:40px;padding:4px 9px 4px 5px;border:1px solid rgba(217,182,111,.38);border-radius:8px;background:rgba(255,255,255,.025);color:#eee8db;cursor:pointer;text-align:left;overflow:hidden}
+.g-head .gbc-account-trigger:hover,.g-head .gbc-account-menu.is-open .gbc-account-trigger{border-color:rgba(217,182,111,.78);background:rgba(217,182,111,.07)}
+.g-head .gbc-account-avatar{display:grid!important;place-items:center;width:30px!important;height:30px!important;min-width:30px;min-height:30px;flex:0 0 30px;overflow:hidden;border:1px solid rgba(217,182,111,.62);border-radius:8px;background:linear-gradient(145deg,#e7c982,#b38a42);color:#17140d;font:800 11px Inter,Arial,sans-serif;letter-spacing:0}
+.g-head .gbc-account-avatar img{display:block;width:100%!important;height:100%!important;max-width:100%;max-height:100%;object-fit:cover}
+.g-head .gbc-account-copy{display:flex!important;flex:1 1 auto;flex-direction:column;gap:2px;min-width:0;max-width:205px;overflow:hidden}
+.g-head .gbc-account-copy strong,.g-head .gbc-account-copy small{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.g-head .gbc-account-copy strong{color:#eee8db;font:700 10px/1.3 Inter,Arial,sans-serif;letter-spacing:.02em}
+.g-head .gbc-account-copy small{color:#8994a2;font:9px/1.3 'JetBrains Mono',monospace}
+.g-head .gbc-account-chevron{flex:0 0 auto;margin-left:1px;color:var(--gbc-accent,#d9b674);font-size:15px;line-height:1}
+.g-head .gbc-account-dropdown{position:absolute;top:calc(100% + 8px);right:0;width:min(270px,calc(100vw - 24px));padding:8px;border:1px solid rgba(217,182,111,.42);border-radius:10px;background:rgba(13,18,25,.98);box-shadow:0 18px 48px rgba(0,0,0,.55);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.g-head .gbc-account-dropdown[hidden]{display:none!important}
+.g-head .gbc-account-state{padding:8px 9px 10px;color:#8f9aa8;font:600 8px/1.5 'JetBrains Mono',monospace;letter-spacing:.12em;border-bottom:1px solid rgba(217,182,111,.15);margin-bottom:6px}
+.g-head .gbc-account-dropdown button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:39px;padding:0 10px;border:1px solid transparent;background:transparent;color:#e8d5ae;text-align:left;font:700 9px 'JetBrains Mono',monospace;letter-spacing:.08em;cursor:pointer}
+.g-head .gbc-account-dropdown button:hover{border-color:rgba(217,182,111,.3);background:rgba(217,182,111,.07)}
+.g-head .gbc-account-dropdown .gbc-account-logout{margin-top:4px;border-top:1px solid rgba(217,182,111,.14);color:#aab3bf}
+#gbcToolsAccess .gtt-checking{min-height:250px;display:flex;flex-direction:column;justify-content:center}
+#gbcToolsAccess .gtt-checking[hidden]{display:none!important}
+#gbcToolsAccess .gtt-checking-track{display:block;width:100%;height:3px;margin-top:14px;overflow:hidden;background:rgba(255,255,255,.08)}
+#gbcToolsAccess .gtt-checking-track i{display:block;width:36%;height:100%;background:linear-gradient(90deg,#a27b3b,#e6c77e);animation:gttAccessScan 1.35s ease-in-out infinite alternate}
+@keyframes gttAccessScan{from{transform:translateX(0)}to{transform:translateX(175%)}}
+@media(max-width:920px){.g-head .gbc-account-menu{max-width:min(240px,28vw)}}
+@media(max-width:560px){
+ .g-head .g-head-actions{gap:6px}
+ .g-head .gbc-account-menu,.g-head .gbc-account-trigger{width:40px;max-width:40px;min-width:40px}
+ .g-head .gbc-account-trigger{justify-content:center;padding:4px}
+ .g-head .gbc-account-copy,.g-head .gbc-account-chevron{display:none!important}
+}
+@media(prefers-reduced-motion:reduce){#gbcToolsAccess .gtt-checking-track i{animation:none;width:100%}}
