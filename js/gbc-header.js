@@ -57,7 +57,7 @@
  head.innerHTML='<div class="g-in">'+brand+
   '<nav aria-label="Navigasi utama">'+main.map(anchor).join('')+
   '<span class="g-more-wrap"><button class="g-more-trigger" type="button" aria-expanded="false" aria-controls="gbcMoreMenu">More</button>'+moreMenu+'</span>'+
-  '<a data-terminal href="/terminal.html">Terminal</a></nav>'+
+  '</nav>'+
   '<div class="g-head-actions"><a class="g-cta" href="/terminal.html">OPEN TERMINAL ↗</a></div></div>';
  var foot=document.createElement('footer');foot.className='g-foot';
  foot.innerHTML='<div class="g-in">'+brand+
@@ -86,7 +86,7 @@
   var k=isHome?(location.hash.slice(1)||'overview'):(isTerminal||isToolsPage?'terminal':'');
   head.querySelectorAll('a[data-k]').forEach(function(a){if(a.dataset.k===k)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   foot.querySelectorAll('a[data-k]').forEach(function(a){if(a.dataset.k===k)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
-  head.querySelectorAll('[data-terminal]').forEach(function(a){if(k==='terminal')a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+  head.querySelectorAll('.g-cta').forEach(function(a){if(k==='terminal')a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   foot.querySelectorAll('[data-terminal]').forEach(function(a){if(k==='terminal')a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
  }
  function activateHash(){
