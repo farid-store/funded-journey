@@ -136,13 +136,15 @@
     }else user=(await auth.signInWithEmailAndPassword(email,password)).user;
     await finishBacktestTransition(transition);await touchRegisteredMember(user);return user;
   }
-  async function registerEmail(email,password){
+  async function registerEmail(email,password,displayName){
     const auth=await ensureLocalPersistence(),old=auth.currentUser,transition=await prepareBacktestTransition();
     let user;
     if(old&&old.isAnonymous){
       try{const cred=firebase.auth.EmailAuthProvider.credential(email,password);user=(await old.linkWithCredential(cred)).user;}
       catch(e){if(e.code!=='auth/email-already-in-use'&&e.code!=='auth/credential-already-in-use')throw e;user=(await auth.createUserWithEmailAndPassword(email,password)).user;}
     }else user=(await auth.createUserWithEmailAndPassword(email,password)).user;
+    const cleanDisplayName=String(displayName||'').trim().slice(0,100);
+    if(cleanDisplayName&&user.updateProfile){try{await user.updateProfile({displayName:cleanDisplayName});}catch(error){console.warn('Firebase display name update failed',error);}}
     await finishBacktestTransition(transition);
     await touchRegisteredMember(user,true);
     await user.sendEmailVerification();return user;
@@ -211,10 +213,11 @@
     verify:key=>request('verify',{key},true),
     requestLicense:payload=>request('license:request',payload,true),
     resetPassword:email=>ensureLocalPersistence().then(auth=>{const value=String(email||'').trim();if(!value)throw new Error('Email wajib diisi.');return auth.sendPasswordResetEmail(value);}),
-    session:async()=>{
-      try{const owner=await request('session',{tool:currentTool()},false);if(owner&&owner.valid&&owner.owner)return owner;}
+    session:async(tool)=>{
+      const selectedTool=String(tool||currentTool());
+      try{const owner=await request('session',{tool:selectedTool},false);if(owner&&owner.valid&&owner.owner)return owner;}
       catch(error){if(error.status!==401)throw error;}
-      return request('session',{tool:currentTool()},true);
+      return request('session',{tool:selectedTool},true);
     },
     release:()=>request('release',{},true),
     publicSettings:async()=>{
@@ -226,12 +229,159 @@
     admin:(action,payload)=>request(action,payload,false)
   };
 
+
+  // Trading Tools entry point: authentication and license requests stay inside index.html.
+  function initTradingToolsEntry(){
+    const cta=document.getElementById('gbcTradingToolsCta');
+    const modal=document.getElementById('gbcToolsAccess');
+    if(!cta||!modal||cta.dataset.gbcBound==='1')return;
+    cta.dataset.gbcBound='1';
+    const $=id=>modal.querySelector('#'+id);
+    let mode='login',busy=false,currentMember=null;
+    const views=['gttAuthPanel','gttVerifyPanel','gttAccountPanel'];
+    const show=id=>{views.forEach(key=>{const el=$(key);if(el)el.hidden=key!==id;});};
+    const message=(id,value,error)=>{const el=$(id);if(!el)return;el.textContent=value||'';el.classList.toggle('is-error',!!error);el.classList.toggle('is-ok',!!value&&!error);};
+    const setBusy=value=>{busy=!!value;modal.querySelectorAll('button,input').forEach(el=>{if(el.dataset.keepEnabled!=='1')el.disabled=busy;});};
+    function setMode(value){
+      mode=value==='register'?'register':'login';
+      $('gttNameField').hidden=mode!=='register';
+      $('gttName').required=mode==='register';
+      $('gttAuthSubmit').textContent=mode==='register'?'CREATE ACCOUNT':'SIGN IN';
+      $('gttLoginMode').classList.toggle('is-active',mode==='login');
+      $('gttRegisterMode').classList.toggle('is-active',mode==='register');
+      message('gttAuthStatus','');
+    }
+    function open(){
+      modal.hidden=false;modal.setAttribute('aria-hidden','false');document.body.classList.add('gtt-modal-open');
+      setMode('login');message('gttAuthStatus','');message('gttAccountStatus','');
+      refresh().catch(error=>message('gttAuthStatus',error.message,true));
+      setTimeout(()=>{const field=$('gttEmail');if(field&&!field.value)field.focus();},80);
+    }
+    function close(){
+      modal.hidden=true;modal.setAttribute('aria-hidden','true');document.body.classList.remove('gtt-modal-open');
+    }
+    async function showVerification(user){
+      currentMember=user||null;show('gttVerifyPanel');
+      $('gttVerifyEmail').textContent=(user&&user.email)||'Email akun';
+      message('gttVerifyStatus','Kami mengirim tautan verifikasi ke alamat email tersebut.');
+    }
+    async function showAccount(user){
+      currentMember=user;show('gttAccountPanel');
+      $('gttAccountName').textContent=user.displayName||String(user.email||'').split('@')[0]||'Member';
+      $('gttAccountEmail').textContent=user.email||'';
+      $('gttRequestEmail').value=user.email||'';
+      $('gttFullName').value=user.displayName||$('gttFullName').value||'';
+      message('gttAccountStatus','Akun berhasil masuk. Data akun tercatat pada Registered Members.');
+      const launch=$('gttOpenTerminal'),form=$('gttLicenseRequestForm');
+      launch.hidden=true;form.hidden=false;
+      try{
+        const state=await window.GBCLicense.session('terminal');
+        if(state&&state.valid){
+          launch.hidden=false;form.hidden=true;
+          message('gttAccountStatus',state.owner?'Owner access aktif. Terminal siap dibuka.':'License aktif. Terminal siap dibuka.');
+        }
+      }catch(error){console.warn('Trading Tools license status',error);}
+    }
+    async function routeUser(user){
+      if(!user||user.isAnonymous){currentMember=null;show('gttAuthPanel');setMode(mode);return;}
+      currentMember=user;
+      await touchRegisteredMember(user);
+      if(user.emailVerified===false){await showVerification(user);return;}
+      await showAccount(user);
+    }
+    async function refresh(){
+      const user=await currentUser().catch(()=>null);
+      await routeUser(user);
+    }
+    async function authenticate(task){
+      if(busy)return;
+      setBusy(true);message('gttAuthStatus','Memproses autentikasi…');
+      try{
+        const user=await task();
+        if(user)await routeUser(user);
+        else{
+          const active=await currentUser().catch(()=>null);
+          if(active)await routeUser(active);
+        }
+      }catch(error){message('gttAuthStatus',error.message||'Autentikasi gagal.',true);}
+      finally{setBusy(false);}
+    }
+    cta.addEventListener('click',event=>{event.preventDefault();open();});
+    modal.addEventListener('click',event=>{
+      if(event.target.closest('[data-gtt-close]'))close();
+      const tab=event.target.closest('[data-gtt-mode]');
+      if(tab)setMode(tab.dataset.gttMode);
+    });
+    document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!modal.hidden)close();});
+    $('gttGoogle').addEventListener('click',()=>authenticate(()=>window.GBCLicense.signInGoogle()));
+    $('gttAuthForm').addEventListener('submit',event=>{
+      event.preventDefault();
+      const email=$('gttEmail').value.trim(),password=$('gttPassword').value;
+      if(mode==='register'){
+        const name=$('gttName').value.trim();
+        if(!name)return message('gttAuthStatus','Nama lengkap wajib diisi.',true);
+        if(password.length<6)return message('gttAuthStatus','Password minimal 6 karakter.',true);
+        authenticate(()=>window.GBCLicense.registerEmail(email,password,name));
+      }else{
+        if(password.length<6)return message('gttAuthStatus','Password minimal 6 karakter.',true);
+        authenticate(()=>window.GBCLicense.signInEmail(email,password));
+      }
+    });
+    $('gttForgot').addEventListener('click',async()=>{
+      const email=$('gttEmail').value.trim();
+      if(!email)return message('gttAuthStatus','Isi email terlebih dahulu.',true);
+      try{await window.GBCLicense.resetPassword(email);message('gttAuthStatus','Jika email terdaftar, tautan reset password sudah dikirim.');}
+      catch(error){message('gttAuthStatus',error.message,true);}
+    });
+    $('gttResendVerification').addEventListener('click',async()=>{
+      try{const user=await currentUser();if(!user)throw new Error('Sesi login tidak ditemukan.');await user.sendEmailVerification();message('gttVerifyStatus','Email verifikasi berhasil dikirim ulang.');}
+      catch(error){message('gttVerifyStatus',error.message,true);}
+    });
+    $('gttCheckVerification').addEventListener('click',async()=>{
+      try{let user=await currentUser();if(!user)throw new Error('Sesi login tidak ditemukan.');await user.reload();user=await currentUser();if(!user.emailVerified)throw new Error('Email belum terverifikasi. Periksa inbox dan folder spam.');await routeUser(user);}
+      catch(error){message('gttVerifyStatus',error.message,true);}
+    });
+    $('gttVerifySignOut').addEventListener('click',async()=>{
+      try{await window.GBCLicense.signOut();currentMember=null;show('gttAuthPanel');setMode('login');message('gttAuthStatus','Anda sudah keluar dari akun.');}
+      catch(error){message('gttVerifyStatus',error.message,true);}
+    });
+    $('gttLicenseRequestForm').addEventListener('submit',async event=>{
+      event.preventDefault();if(busy)return;
+      const payload={fullName:$('gttFullName').value.trim(),broker:$('gttBroker').value.trim(),accountId:$('gttAccountId').value.trim(),whatsappNumber:$('gttWhatsapp').value.trim()};
+      if(!payload.fullName||!payload.broker||!payload.whatsappNumber)return message('gttAccountStatus','Nama, broker/prop firm, dan WhatsApp wajib diisi.',true);
+      setBusy(true);message('gttAccountStatus','Mengirim request license ke admin…');
+      try{
+        const result=await window.GBCLicense.requestLicense(payload);
+        $('gttLicenseRequestForm').hidden=true;
+        message('gttAccountStatus','Request license berhasil tercatat. Admin dapat meninjaunya pada Admin Dashboard → License Requests. ID: '+(result.requestId||'tersimpan'));
+      }catch(error){
+        message('gttAccountStatus',error.message||'Request license gagal.',true);
+        if(error.status===403||/verifik/i.test(error.message||'')){const user=await currentUser().catch(()=>null);if(user)await showVerification(user);}
+      }finally{setBusy(false);}
+    });
+    $('gttOpenTerminal').addEventListener('click',()=>{
+      close();
+      if(typeof window.GBCNavigateToTerminal==='function')window.GBCNavigateToTerminal();
+      else location.href='/#terminal';
+    });
+    $('gttAccountLogout').addEventListener('click',async()=>{
+      if(busy)return;
+      setBusy(true);
+      try{await window.GBCLicense.signOut();currentMember=null;show('gttAuthPanel');setMode('login');message('gttAuthStatus','Anda sudah keluar dari akun.');}
+      catch(error){message('gttAccountStatus',error.message,true);}
+      finally{setBusy(false);}
+    });
+    window.addEventListener('gbc-auth-returned',()=>{if(!modal.hidden)refresh().catch(error=>message('gttAuthStatus',error.message,true));});
+    window.addEventListener('gbc-member-synced',()=>{if(!modal.hidden)refresh().catch(()=>{});});
+    modal.__gbcOpen=open;modal.__gbcClose=close;
+  }
+
   // Shared account identity for the landing page, terminal, and every tool page.
   function initAccountHeader(){
     const header=document.querySelector('.g-head-actions')||document.querySelector('.gbc-shell-header');
-    if(!header||header.querySelector('.gbc-account-menu'))return;
-    const oldCta=header.querySelector('.g-cta,.gbc-shell-cta');
-    if(oldCta)oldCta.classList.add('gbc-shell-cta-replaced');
+    if(!header)return;
+    initTradingToolsEntry();
+    if(header.querySelector('.gbc-account-menu'))return;
     const wrap=document.createElement('div');
     wrap.className='gbc-account-menu';
     wrap.innerHTML='<button class="gbc-account-trigger" id="gbcAccountTrigger" type="button" aria-haspopup="true" aria-expanded="false"><span class="gbc-account-avatar" id="gbcAccountAvatar">G</span><span class="gbc-account-copy"><strong id="gbcAccountName">LOGIN</strong><small id="gbcAccountEmail">Masuk ke akun Golden Break</small></span><span class="gbc-account-chevron" aria-hidden="true">⌄</span></button><div class="gbc-account-dropdown" id="gbcAccountDropdown" hidden><div class="gbc-account-state" id="gbcAccountState">ACCOUNT</div><button type="button" data-gbc-account-action="license">MASUKKAN LICENSE <span>↗</span></button><button type="button" class="gbc-account-logout" data-gbc-account-action="logout">KELUAR</button></div></div>';
@@ -243,14 +393,14 @@
     function render(user){
       activeUid=user&& !user.isAnonymous ? user.uid : null;
       const avatar=wrap.querySelector('#gbcAccountAvatar'),name=wrap.querySelector('#gbcAccountName'),email=wrap.querySelector('#gbcAccountEmail'),state=wrap.querySelector('#gbcAccountState');
-      avatar.replaceChildren();
+      avatar.replaceChildren();avatar.classList.remove('gbc-brand-mark');
       if(activeUid){
         const label=user.displayName||String(user.email||'').split('@')[0]||'Account';
         name.textContent=label;email.textContent=user.email||'Email tidak tersedia';
         if(user.photoURL){const img=document.createElement('img');img.alt='';img.referrerPolicy='no-referrer';img.src=user.photoURL;img.onerror=()=>{img.remove();avatar.textContent=initials(user);};avatar.appendChild(img);}else avatar.textContent=initials(user);
         state.textContent='MEMERIKSA AKSES LISENSI…';
       }else{
-        name.textContent='LOGIN';email.textContent='Masuk ke akun Golden Break';avatar.textContent='G';state.textContent='BELUM LOGIN';
+        name.textContent='LOGIN';email.textContent='Masuk ke akun Golden Break';avatar.classList.add('gbc-brand-mark');avatar.innerHTML='<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 2.8 31 8v9.2c0 8.2-5.3 13.5-13 16C10.3 30.7 5 25.4 5 17.2V8z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M23.8 12.1a8.5 8.5 0 1 0 .7 10.7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M18.5 18h6.3v5.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';state.textContent='BELUM LOGIN';
       }
       close();
       if(!activeUid)return;
