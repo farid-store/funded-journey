@@ -2,7 +2,7 @@
 const crypto = require('crypto');
 const admin = require('firebase-admin');
 const OWNER_KEY = String(process.env.PARTNERS_ADMIN_KEY || '').trim();
-const TYPES = ['firms','challenges','partners','promos','bestSeller','articles','news','reviews','rules','payouts','redFlags','blocked'];
+const TYPES = ['firms','challenges','partners','promos','bestSeller','articles','news','reviews','rules','payouts','redFlags','blocked','methodology'];
 const ADMIN_TYPES = TYPES.concat(['newsletterSubscribers']);
 const SEED = require('../data/prop-intel-seed.json');
 function fail(message,status=400){const e=new Error(message);e.status=status;throw e;}
@@ -113,6 +113,14 @@ module.exports=async function(req,res){
    };
    await ref.set(settings,{merge:true});
    return res.status(200).json({ok:true,settings});
+  }
+  if(action==='admin:newsletter-update'){
+   const id=String(body.id||''),status=String(body.status||'');
+   if(!/^[a-f0-9]{64}$/.test(id)||!['active','unsubscribed'].includes(status))fail('Subscriber atau status tidak valid.');
+   const ref=db.collection('fj_newsletterSubscribers').doc(id),snap=await ref.get();
+   if(!snap.exists)fail('Subscriber tidak ditemukan.',404);
+   await ref.set({status,updatedAt:new Date().toISOString(),updatedBy:'owner'},{merge:true});
+   return res.status(200).json({ok:true,id,status});
   }
   if(action==='admin:list'){
    const type=String(body.type||'');if(!ADMIN_TYPES.includes(type))fail('Tipe data tidak valid.');
