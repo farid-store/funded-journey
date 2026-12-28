@@ -2,7 +2,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const S={stats:null,licenses:[],members:[],registeredMembers:[],requests:[],settings:null,logs:[]};
-const titles={overview:'Overview',licenses:'License Keys',activations:'Members & Activations',requests:'License Requests',plans:'Plans',features:'Feature Access',landing:'Landing & Notice',partners:'Partners & Promo', 'best-seller':'Best Seller', research:'Firm Research',content:'Portal Content',portal:'Portal Appearance',logs:'Audit Logs'};
+const titles={overview:'Overview',licenses:'License Keys',activations:'Members & Activations',requests:'License Requests',plans:'Plans',features:'Feature Access',landing:'Landing & Notice',partners:'Partners & Promo', 'best-seller':'Best Seller','manage-verify':'Firm Verification','manage-rules':'Rules & Restrictions','manage-payouts':'Payout Intelligence','manage-risk':'Risk Monitor','manage-indonesia':'Indonesia Access Status','manage-news':'News','manage-reviews':'Trader Reviews','manage-knowledge':'Knowledge Center','manage-newsletter':'Newsletter','manage-methodology':'Methodology & Disclosure',research:'Bulk Dataset Import',content:'Portal Content',portal:'Portal Appearance',logs:'Audit Logs'};
 let busy=false,createdKeys='';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=v=>{if(!v)return '—';const d=new Date(v);return isNaN(d)?'—':d.toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'});};
