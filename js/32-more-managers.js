@@ -83,26 +83,13 @@ function createMount(key,cfg){
  const prefix='mm-'+key,columns=cfg.columns;
  const editor=cfg.fields.map(f=>fieldMarkup(prefix,f)).join('');
  const editorCard=cfg.readOnly?'':'<details class="ad-editor-details" open><summary id="'+prefix+'-summary">ADD / EDIT RECORD</summary><form class="ad-form" id="'+prefix+'-form">'+editor+
- '<label class="ad-field"><span><input type="checkbox" id="'+prefix+'-published" checked> Published on public portal</span></label>'+
- '<div class="ad-field full"><div class="ad-actions"><button class="ad-btn" type="submit">SAVE / PUBLISH</button><button class="ad-btn secondary" type="button" data-mm-clear>CLEAR FORM</button></div><div class="ad-message" id="'+prefix+'-message"></div></div></form></details>';
+  '<label class="ad-field"><span><input type="checkbox" id="'+prefix+'-published" checked> Published on public portal</span></label>'+
+  '<div class="ad-field full"><div class="ad-actions"><button class="ad-btn" type="submit">SAVE / PUBLISH</button><button class="ad-btn secondary" type="button" data-mm-clear>CLEAR FORM</button></div></div></form></details>';
  const exportLabel=cfg.type==='newsletterSubscribers'?'EXPORT CSV':'EXPORT JSON';
  host.innerHTML=
- '<div class="ad-card"><div class="ad-card-heading"><div><h2>'+esc(cfg.title)+'</h2><p class="ad-muted">'+esc(cfg.description)+'</p></div><div class="ad-actions"><button class="ad-btn secondary" type="button" data-mm-refresh>REFRESH</button><button class="ad-btn secondary" type="button" data-mm-export>'+exportLabel+'</button></div></div>'+editorCard+'</div>'+
- '<div class="ad-card"><div class="ad-toolbar"><div><h2 style="margin:0">Records</h2><span class="ad-muted" id="'+prefix+'-count">—</span></div><input id="'+prefix+'-search" placeholder="Search records…"></div><div class="ad-table-wrap"><table><thead><tr>'+columns.map(k=>'<th>'+esc(k.replace(/[A-Z]/g,'  const editor=cfg.fields.map(f=>fieldMarkup(prefix,f)).join('');
- host.innerHTML=
- '<div class="ad-card"><div class="ad-card-heading"><div><h2>'+esc(cfg.title)+'</h2><p class="ad-muted">'+esc(cfg.description)+'</p></div><div class="ad-actions"><button class="ad-btn secondary" type="button" data-mm-refresh>REFRESH</button><button class="ad-btn secondary" type="button" data-mm-export>EXPORT JSON</button></div></div>'+
- '<details class="ad-editor-details" open><summary id="'+prefix+'-summary">ADD / EDIT RECORD</summary><form class="ad-form" id="'+prefix+'-form">'+editor+
- '<label class="ad-field"><span><input type="checkbox" id="'+prefix+'-published" checked> Published on public portal</span></label>'+
- '<div class="ad-field full"><div class="ad-actions"><button class="ad-btn" type="submit">SAVE / PUBLISH</button><button class="ad-btn secondary" type="button" data-mm-clear>CLEAR FORM</button></div><div class="ad-message" id="'+prefix+'-message"></div></div></form></details></div>'+
- '<div class="ad-card"><div class="ad-toolbar"><div><h2 style="margin:0">Records</h2><span class="ad-muted" id="'+prefix+'-count">—</span></div><input id="'+prefix+'-search" placeholder="Search records…"></div><div class="ad-table-wrap"><table><thead><tr>'+columns.map(k=>'<th>'+esc(k.replace(/[A-Z]/g,' $&').toUpperCase())+'</th>').join('')+'<th>STATUS</th><th>UPDATED</th><th>ACTIONS</th></tr></thead><tbody id="'+prefix+'-rows"><tr><td class="ad-empty" colspan="'+(columns.length+3)+'">Memuat…</td></tr></tbody></table></div></div>';
- state[key]={prefix,items:[],editingId:null,loaded:false};
- const form=$(prefix+'-form');
- form.addEventListener('submit',e=>save(key,e));
- host.querySelector('[data-mm-clear]').addEventListener('click',()=>clear(key));
- host.querySelector('[data-mm-refresh]').addEventListener('click',()=>load(key));
- host.querySelector('[data-mm-export]').addEventListener('click',()=>exportRecords(key));
- $(prefix+'-search').addEventListener('input',()=>render(key));
- $(prefix+'-rows').addEventListener('click',e=>rowAction(key,e));').toUpperCase())+'</th>').join('')+'<th>STATUS</th><th>UPDATED</th><th>ACTIONS</th></tr></thead><tbody id="'+prefix+'-rows"><tr><td class="ad-empty" colspan="'+(columns.length+3)+'">Memuat…</td></tr></tbody></table></div></div>';
+  '<div class="ad-card"><div class="ad-card-heading"><div><h2>'+esc(cfg.title)+'</h2><p class="ad-muted">'+esc(cfg.description)+'</p></div><div class="ad-actions"><button class="ad-btn secondary" type="button" data-mm-refresh>REFRESH</button><button class="ad-btn secondary" type="button" data-mm-export>'+exportLabel+'</button></div></div>'+
+  editorCard+'<div class="ad-message" id="'+prefix+'-message" role="status" aria-live="polite"></div></div>'+
+  '<div class="ad-card"><div class="ad-toolbar"><div><h2 style="margin:0">Records</h2><span class="ad-muted" id="'+prefix+'-count">—</span></div><input id="'+prefix+'-search" placeholder="Search records…"></div><div class="ad-table-wrap"><table><thead><tr>'+columns.map(k=>'<th>'+esc(k.replace(/[A-Z]/g,' $&').toUpperCase())+'</th>').join('')+'<th>STATUS</th><th>UPDATED</th><th>ACTIONS</th></tr></thead><tbody id="'+prefix+'-rows"><tr><td class="ad-empty" colspan="'+(columns.length+3)+'">Memuat…</td></tr></tbody></table></div></div>';
  state[key]={prefix,items:[],editingId:null,loaded:false};
  if(!cfg.readOnly){
   const form=$(prefix+'-form');form.addEventListener('submit',e=>save(key,e));
