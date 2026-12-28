@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const $=id=>document.getElementById(id), state={data:{firms:[],challenges:[],partnerChallenges:[],partners:[],promos:[],bestSeller:[],articles:[],news:[],reviews:[],rules:[],payouts:[],redFlags:[],blocked:[],portalSettings:{showPartnerOnlyToggle:true}},tab:'overview',market:'all',selected:new Set(),query:'',sort:'price',partnerOnly:false,activePartnerId:'',bestSellerIndex:0,bestSellerPaused:false};
+const $=id=>document.getElementById(id), state={data:{firms:[],challenges:[],partnerChallenges:[],partners:[],promos:[],bestSeller:[],articles:[],news:[],reviews:[],rules:[],payouts:[],redFlags:[],blocked:[],portalSettings:{showPartnerOnlyToggle:true}},tab:'overview',market:'all',selected:new Set(),query:'',sort:'price',partnerOnly:false,activePartnerId:'',bestSellerCarousels:{}};
 const esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const val=(x,...keys)=>{for(const k of keys)if(x&&x[k]!==undefined&&x[k]!==''&&x[k]!==null)return x[k];return '—'};
 const money=v=>{const n=Number(String(v||'').replace(/[^0-9.]/g,''));return Number.isFinite(n)&&n?('$'+n.toLocaleString('en-US')):v||'—'};
@@ -68,10 +68,102 @@ function renderGeneric(key,id){const a=(state.data[key]||[]).filter(x=>x.publish
 function renderOverview(){const d=state.data,props=(d.partners||[]).filter(x=>x.group==='prop');renderBestSellerCarousels();$('statFirms').textContent=(d.firms||[]).length;$('statChallenges').textContent=(d.challenges||[]).length;$('statPromos').textContent=(d.partners||[]).filter(x=>x.code).length;$('statMarkets').textContent='4';$('featuredPromos').innerHTML=props.map(x=>{const count=(d.partnerChallenges||[]).filter(c=>c.partnerId===x.id).length;return '<article class="fj-card"><div class="fj-card-top"><span class="fj-tag">Prop Firm Partner</span><span class="fj-tag">'+count+' challenge</span></div><h3>'+esc(x.name)+'</h3><p>'+esc(x.tagline||'Official partner of Golden Break Capital.')+'</p>'+(x.code?'<div class="fj-code"><span>'+esc(x.code)+'</span><button data-copy="'+esc(x.code)+'">COPY</button></div>':'<p class="fj-sub">Kode promo belum tersedia.</p>')+'<button class="fj-btn primary" data-partner-view="'+esc(x.id)+'">LIHAT CHALLENGE ↗</button></article>';}).join('')||'<div class="fj-empty">Belum ada prop firm partner yang tersimpan di Firestore config/partners.</div>';}
 function bestSellerEntries(){return (state.data.bestSeller||[]).filter(x=>x&&x.published!==false&&x.deleted!==true).slice().sort((a,b)=>(Number(a.sortOrder)||9999)-(Number(b.sortOrder)||9999)||String(a.title||'').localeCompare(String(b.title||'')));}
 function bestSellerLinked(x){const type=x.sourceType||'custom',id=x.sourceId||'';if(type==='challenge')return (state.data.challenges||[]).find(v=>v.id===id)|| (state.data.partnerChallenges||[]).find(v=>v.id===id)||x.sourceSnapshot||null;if(type==='partner')return (state.data.partners||[]).find(v=>v.id===id)||x.sourceSnapshot||null;return x.sourceSnapshot||null;}
-function bestSellerCard(x,offset,index,total){const type=x.sourceType||'custom',source=bestSellerLinked(x),title=x.title||(source&&(source.firm||source.name||source.Program||source.program))||'Featured selection';const label=x.label||(type==='challenge'?source?.market:type==='partner'?(source?.group==='broker'?'BROKER PARTNER':'PROP FIRM PARTNER'):'EDITORIAL PICK');let description=x.description||'';if(!description&&source){description=type==='challenge'?[source.Program||source.program,source.Akun||source.account,source.Tipe||source.type].filter(Boolean).join(' · '):(source.tagline||'Official partner offer');}if(!description&&x.sourceName)description=x.sourceName;const position=Math.abs(offset)===2?'edge':Math.abs(offset)===1?'near':'focus';let action='';if(type==='challenge'&&source&&source.id)action='<button class="fj-best-cta" type="button" data-bs-challenge="'+esc(source.id)+'">VIEW CHALLENGE ↗</button>';else if((type==='partner'||type==='challenge')&&(x.url||source?.url))action='<a class="fj-best-cta" href="'+esc(x.url||source.url)+'" target="_blank" rel="noopener sponsored nofollow">VISIT OFFER ↗</a>';else if(type==='partner'&&source?.url)action='<a class="fj-best-cta" href="'+esc(source.url)+'" target="_blank" rel="noopener sponsored nofollow">VISIT PARTNER ↗</a>';else if(x.url)action='<a class="fj-best-cta" href="'+esc(x.url)+'" target="_blank" rel="noopener">EXPLORE OFFER ↗</a>';return '<article class="fj-best-card '+position+'"><div class="fj-best-card-meta"><span>'+esc(label)+'</span><span>'+String(index+1).padStart(2,'0')+' / '+total+'</span></div><div class="fj-best-card-rule"></div><h3>'+esc(title)+'</h3><p>'+esc(description||'Selected by the Funded Journey editorial team.')+'</p>'+(type==='partner'&&source?.code?'<div class="fj-best-code"><span>'+esc(source.code)+'</span><button type="button" data-copy="'+esc(source.code)+'">COPY</button></div>':'')+'<div class="fj-best-card-foot">'+action+'</div></article>';}
-function renderBestSellerMount(trackId,countId){const host=$(trackId),count=$(countId);if(!host)return;const entries=bestSellerEntries();if(!entries.length){host.innerHTML='<div class="fj-best-empty">Belum ada Best Seller yang dipublikasikan. Admin dapat memilih challenge, partner, atau custom offer dari dashboard.</div>';if(count)count.textContent='NO ACTIVE PICKS';return;}state.bestSellerIndex=((state.bestSellerIndex%entries.length)+entries.length)%entries.length;const offsets=[-2,-1,0,1,2];host.innerHTML=offsets.map(offset=>{const idx=(state.bestSellerIndex+offset+entries.length)%entries.length;return bestSellerCard(entries[idx],offset,idx,entries.length);}).join('');if(count)count.textContent='SELECTION '+String(state.bestSellerIndex+1).padStart(2,'0')+' / '+String(entries.length).padStart(2,'0');}
-function renderBestSellerCarousels(){renderBestSellerMount('homeBestSellerTrack','homeBestSellerCount');renderBestSellerMount('pageBestSellerTrack','pageBestSellerCount');}
-function stepBestSeller(direction){const entries=bestSellerEntries();if(entries.length<2)return;state.bestSellerIndex=(state.bestSellerIndex+direction+entries.length)%entries.length;renderBestSellerCarousels();}
+function bestSellerCard(x,index,total){
+ const type=x.sourceType||'custom',source=bestSellerLinked(x),title=x.title||(source&&(source.firm||source.name||source.Program||source.program))||'Featured selection';
+ const label=x.label||(type==='challenge'?source?.market:type==='partner'?(source?.group==='broker'?'BROKER PARTNER':'PROP FIRM PARTNER'):'EDITORIAL PICK');
+ let description=x.description||'';
+ if(!description&&source)description=type==='challenge'?[source.Program||source.program,source.Akun||source.account,source.Tipe||source.type].filter(Boolean).join(' · '):(source.tagline||'Official partner offer');
+ if(!description&&x.sourceName)description=x.sourceName;
+ let action='';
+ if(type==='challenge'&&source&&source.id)action='<button class="fj-best-cta" type="button" data-bs-challenge="'+esc(source.id)+'">VIEW CHALLENGE ↗</button>';
+ else if((type==='partner'||type==='challenge')&&(x.url||source?.url))action='<a class="fj-best-cta" href="'+esc(x.url||source.url)+'" target="_blank" rel="noopener sponsored nofollow">VISIT OFFER ↗</a>';
+ else if(type==='partner'&&source?.url)action='<a class="fj-best-cta" href="'+esc(source.url)+'" target="_blank" rel="noopener sponsored nofollow">VISIT PARTNER ↗</a>';
+ else if(x.url)action='<a class="fj-best-cta" href="'+esc(x.url)+'" target="_blank" rel="noopener">EXPLORE OFFER ↗</a>';
+ return '<article class="fj-best-card"><div class="fj-best-card-meta"><span>'+esc(label)+'</span><span>'+String(index+1).padStart(2,'0')+' / '+total+'</span></div><div class="fj-best-card-rule"></div><h3>'+esc(title)+'</h3><p>'+esc(description||'Selected by the Funded Journey editorial team.')+'</p>'+(type==='partner'&&source?.code?'<div class="fj-best-code"><span>'+esc(source.code)+'</span><button type="button" data-copy="'+esc(source.code)+'">COPY</button></div>':'')+'<div class="fj-best-card-foot">'+action+'</div></article>';
+}
+function updateBestSellerCounter(carousel){
+ if(!carousel)return;
+ const total=carousel.entries.length;
+ const current=total>1?((carousel.position-1+total)%total):0;
+ if(carousel.count)carousel.count.textContent='SELECTION '+String(current+1).padStart(2,'0')+' / '+String(total).padStart(2,'0');
+ carousel.track.querySelectorAll('.fj-best-slide').forEach((slide,index)=>slide.classList.toggle('is-current',index===carousel.position));
+}
+function setBestSellerPosition(carousel,animate){
+ if(!carousel||!carousel.track)return false;
+ const first=carousel.track.querySelector('.fj-best-slide');
+ if(!first)return false;
+ const width=first.getBoundingClientRect().width;
+ const styles=window.getComputedStyle(carousel.track);
+ const gap=parseFloat(styles.columnGap||styles.gap||'0')||0;
+ const step=width+gap;
+ if(!step)return false;
+ carousel.step=step;
+ carousel.track.style.transition=animate?'':'none';
+ carousel.track.style.transform='translate3d('+(-carousel.position*step)+'px,0,0)';
+ if(!animate)window.requestAnimationFrame(()=>{if(carousel.track)carousel.track.style.transition='';});
+ updateBestSellerCounter(carousel);
+ return true;
+}
+function settleBestSeller(carousel){
+ if(!carousel)return;
+ const total=carousel.entries.length;
+ if(total>1&&carousel.position===0){carousel.position=total;setBestSellerPosition(carousel,false);}
+ else if(total>1&&carousel.position===total+1){carousel.position=1;setBestSellerPosition(carousel,false);}
+ carousel.animating=false;
+ updateBestSellerCounter(carousel);
+}
+function renderBestSellerMount(trackId,countId){
+ const track=$(trackId),count=$(countId);
+ if(!track)return;
+ const entries=bestSellerEntries();
+ if(!entries.length){
+  track.innerHTML='<div class="fj-best-empty">Belum ada Best Seller yang dipublikasikan. Admin dapat memilih challenge, partner, atau custom offer dari dashboard.</div>';
+  if(count)count.textContent='NO ACTIVE PICKS';
+  delete state.bestSellerCarousels[trackId];
+  return;
+ }
+ const signature=entries.map(x=>String(x.id||x.title||x.name||'')).join('|');
+ let carousel=state.bestSellerCarousels[trackId];
+ if(carousel&&carousel.signature===signature&&carousel.track===track&&track.isConnected){
+  carousel.entries=entries;carousel.count=count;carousel.animating=false;
+  setBestSellerPosition(carousel,false);
+  return;
+ }
+ const extended=entries.length>1?[entries[entries.length-1],...entries,entries[0]]:entries;
+ track.innerHTML=extended.map((entry,index)=>{
+  const clone=entries.length>1&&(index===0||index===extended.length-1);
+  const entryIndex=entries.length>1?(index===0?entries.length-1:index===extended.length-1?0:index-1):index;
+  return '<div class="fj-best-slide" role="group" aria-roledescription="slide"'+(clone?' aria-hidden="true" inert data-bs-clone="true"':'')+'>'+bestSellerCard(entry,entryIndex,entries.length)+'</div>';
+ }).join('');
+ carousel={trackId,track,count,entries,signature,position:entries.length>1?1:0,animating:false,paused:false,step:0};
+ state.bestSellerCarousels[trackId]=carousel;
+ track.addEventListener('transitionend',event=>{
+  if(event.propertyName!=='transform')return;
+  settleBestSeller(carousel);
+ });
+ setBestSellerPosition(carousel,false);
+ let pointerX=null;
+ track.addEventListener('pointerdown',event=>{if(event.pointerType==='mouse'&&event.button!==0)return;pointerX=event.clientX;});
+ track.addEventListener('pointerup',event=>{
+  if(pointerX===null)return;
+  const delta=event.clientX-pointerX;pointerX=null;
+  if(Math.abs(delta)>45)stepBestSeller(delta<0?1:-1,trackId);
+ });
+ track.addEventListener('pointercancel',()=>{pointerX=null;});
+}
+function renderBestSellerCarousels(){
+ renderBestSellerMount('homeBestSellerTrack','homeBestSellerCount');
+ renderBestSellerMount('pageBestSellerTrack','pageBestSellerCount');
+}
+function stepBestSeller(direction,trackId){
+ const carousel=state.bestSellerCarousels[trackId];
+ if(!carousel||carousel.entries.length<2||carousel.animating||!carousel.step)return;
+ carousel.position+=direction;
+ carousel.animating=true;
+ const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ setBestSellerPosition(carousel,!reduced);
+ if(reduced)settleBestSeller(carousel);
+}
 function renderTab(){if(state.tab==='challenges')renderChallenges();if(state.tab==='promos')renderPromo();if(state.tab==='bestSeller')renderBestSellerCarousels();if(state.tab==='firms')renderFirms();if(state.tab==='verify')renderVerify();if(state.tab==='rules')renderGeneric('rules','rulesGrid');if(state.tab==='payouts')renderGeneric('payouts','payoutGrid');if(state.tab==='news')renderGeneric('news','newsGrid');if(state.tab==='redflags')renderGeneric('redFlags','redflagGrid');if(state.tab==='reviews')renderGeneric('reviews','reviewGrid');if(state.tab==='knowledge')renderGeneric('articles','articleGrid');if(state.tab==='blocked')renderGeneric('blocked','blockedGrid');}
 function populateFilters(){const a=getChallenges();const set=(key,field)=>{const el=$(key),old=el.value,vals=[...new Set(a.map(x=>String(val(x,field)).trim()).filter(x=>x&&x!=='—'))].sort();el.innerHTML='<option value="">All '+(key==='filterSize'?'account sizes':key==='filterType'?'challenge types':'drawdown types')+'</option>'+vals.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');if(vals.includes(old))el.value=old;};set('filterSize','Akun');set('filterType','Tipe');set('filterDD','Tipe DD');}
 function renderAll(){populateFilters();renderOverview();renderTab();$('dataStatus').textContent=state.data.challenges.length+' challenge database · '+state.data.firms.length+' firm riset · '+state.data.partners.length+' partner resmi · '+state.data.promos.length+' kode partner';}
@@ -82,8 +174,21 @@ $('challengeSearch').addEventListener('input',e=>{state.query=e.target.value;ren
 $('fjMoreTrigger')?.addEventListener('click',e=>{const menu=$('fjMoreMenu'),open=menu.hidden;menu.hidden=!open;$('fjMoreTrigger').setAttribute('aria-expanded',String(open));});
 document.addEventListener('click',e=>{const wrap=e.target.closest('.fj-more-wrap');if(!wrap){const menu=$('fjMoreMenu'),trigger=$('fjMoreTrigger');if(menu&&!menu.hidden)menu.hidden=true;if(trigger)trigger.setAttribute('aria-expanded','false');}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const menu=$('fjMoreMenu'),trigger=$('fjMoreTrigger');if(menu)menu.hidden=true;if(trigger){trigger.setAttribute('aria-expanded','false');trigger.focus();}}});
-['homeBestSellerCarousel','pageBestSellerCarousel'].forEach(id=>{const el=$(id);if(el){el.addEventListener('mouseenter',()=>state.bestSellerPaused=true);el.addEventListener('mouseleave',()=>state.bestSellerPaused=false);el.addEventListener('focusin',()=>state.bestSellerPaused=true);el.addEventListener('focusout',()=>state.bestSellerPaused=false);}});
-setInterval(()=>{if(!state.bestSellerPaused&&!document.hidden&&bestSellerEntries().length>1)stepBestSeller(1);},4800);['filterSize','filterType','filterDD','filterBudget','filterNews','filterEA','filterWeekend','filterCrypto','sortChallenge'].forEach(id=>$(id)?.addEventListener('change',renderChallenges));
+[['homeBestSellerCarousel','homeBestSellerTrack'],['pageBestSellerCarousel','pageBestSellerTrack']].forEach(([hostId,trackId])=>{
+ const el=$(hostId);if(!el)return;
+ const pause=()=>{const c=state.bestSellerCarousels[trackId];if(c)c.paused=true;};
+ const resume=()=>{const c=state.bestSellerCarousels[trackId];if(c)c.paused=false;};
+ el.addEventListener('mouseenter',pause);el.addEventListener('mouseleave',resume);
+ el.addEventListener('focusin',pause);el.addEventListener('focusout',resume);
+});
+window.addEventListener('resize',()=>Object.values(state.bestSellerCarousels).forEach(c=>setBestSellerPosition(c,false)));
+setInterval(()=>{
+ if(document.hidden)return;
+ Object.entries(state.bestSellerCarousels).forEach(([trackId,c])=>{
+  if(!c||c.paused||c.entries.length<2||c.animating||!c.track.getClientRects().length)return;
+  stepBestSeller(1,trackId);
+ });
+},5200);['filterSize','filterType','filterDD','filterBudget','filterNews','filterEA','filterWeekend','filterCrypto','sortChallenge'].forEach(id=>$(id)?.addEventListener('change',renderChallenges));
 document.querySelectorAll('[data-market]').forEach(b=>b.addEventListener('click',()=>{state.market=b.dataset.market;document.querySelectorAll('[data-market]').forEach(x=>x.classList.toggle('active',x===b));renderChallenges()}));
 $('newsletterForm').addEventListener('submit',async e=>{e.preventDefault();const status=$('newsletterStatus');try{const r=await fetch('/api/prop-intel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'newsletter:subscribe',email:$('newsletterEmail').value,consent:$('newsletterConsent').checked})});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Subscription gagal');status.textContent='Berhasil berlangganan.';$('newsletterForm').reset();}catch(x){status.textContent=x.message;}});$('refreshData').addEventListener('click',load);$('compareOpen').addEventListener('click',()=>{});window.addEventListener('popstate',()=>go(location.hash.slice(1)||'overview',false));go(location.hash.slice(1)||'overview',false);load();
 })();
