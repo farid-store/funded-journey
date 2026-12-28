@@ -64,7 +64,9 @@
   '<nav aria-label="Navigasi footer">'+main.map(anchor).join('')+
   '<a data-terminal href="/terminal.html">Terminal</a></nav>'+
   '<p>© 2026 Golden Break Capital · Independent research · Affiliate disclosure · Not financial advice</p></div>';
- document.body.prepend(head);document.body.appendChild(foot);
+ document.body.prepend(head);
+ function mountFooter(){if(!document.querySelector('.g-foot'))document.body.appendChild(foot);}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountFooter,{once:true});else mountFooter();
  if(!isHome)document.body.classList.add('g-shared');
  if(isToolsPage)document.body.classList.add('g-focus');
  var trigger=head.querySelector('.g-more-trigger'),menu=head.querySelector('.g-more-menu');
