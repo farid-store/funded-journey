@@ -237,8 +237,8 @@
     if(!cta||!modal||cta.dataset.gbcBound==='1')return;
     cta.dataset.gbcBound='1';
     const $=id=>modal.querySelector('#'+id);
-    let mode='login',busy=false,currentMember=null;
-    const views=['gttAuthPanel','gttVerifyPanel','gttAccountPanel'];
+    let mode='login',busy=false,currentMember=null,flowToken=0;
+    const views=['gttCheckingPanel','gttAuthPanel','gttVerifyPanel','gttAccountPanel'];
     const show=id=>{views.forEach(key=>{const el=$(key);if(el)el.hidden=key!==id;});};
     const message=(id,value,error)=>{const el=$(id);if(!el)return;el.textContent=value||'';el.classList.toggle('is-error',!!error);el.classList.toggle('is-ok',!!value&&!error);};
     const setBusy=value=>{busy=!!value;modal.querySelectorAll('button,input').forEach(el=>{if(el.dataset.keepEnabled!=='1')el.disabled=busy;});};
@@ -252,12 +252,21 @@
       message('gttAuthStatus','');
     }
     function open(){
+      const flow=++flowToken;
       modal.hidden=false;modal.setAttribute('aria-hidden','false');document.body.classList.add('gtt-modal-open');
-      setMode('login');message('gttAuthStatus','');message('gttAccountStatus','');
-      refresh().catch(error=>message('gttAuthStatus',error.message,true));
-      setTimeout(()=>{const field=$('gttEmail');if(field&&!field.value)field.focus();},80);
+      setMode('login');
+      show('gttCheckingPanel');
+      message('gttCheckingStatus','Memeriksa sesi akun dan status license…');
+      message('gttAccountStatus','');
+      refresh(flow).catch(error=>{
+        if(flow!==flowToken)return;
+        show('gttAuthPanel');
+        message('gttAuthStatus',error.message||'Tidak dapat memeriksa sesi akun.',true);
+      });
+      setTimeout(()=>{const field=$('gttEmail');if(!modal.hidden&&$('gttAuthPanel')&&!$('gttAuthPanel').hidden&&field&&!field.value)field.focus();},80);
     }
     function close(){
+      flowToken++;
       modal.hidden=true;modal.setAttribute('aria-hidden','true');document.body.classList.remove('gtt-modal-open');
     }
     async function showVerification(user){
@@ -265,45 +274,56 @@
       $('gttVerifyEmail').textContent=(user&&user.email)||'Email akun';
       message('gttVerifyStatus','Kami mengirim tautan verifikasi ke alamat email tersebut.');
     }
-    async function showAccount(user){
-      currentMember=user;show('gttAccountPanel');
+    function showAccount(user,state){
+      currentMember=user;
       $('gttAccountName').textContent=user.displayName||String(user.email||'').split('@')[0]||'Member';
       $('gttAccountEmail').textContent=user.email||'';
       $('gttRequestEmail').value=user.email||'';
       $('gttFullName').value=user.displayName||$('gttFullName').value||'';
-      message('gttAccountStatus','Akun berhasil masuk. Data akun tercatat pada Registered Members.');
+      const hasAccess=!!(state&&state.valid);
       const launch=$('gttOpenTerminal'),form=$('gttLicenseRequestForm');
-      launch.hidden=true;form.hidden=false;
-      try{
-        const state=await window.GBCLicense.session('terminal');
-        if(state&&state.valid){
-          launch.hidden=false;form.hidden=true;
-          message('gttAccountStatus',state.owner?'Owner access aktif. Terminal siap dibuka.':'License aktif. Terminal siap dibuka.');
-        }
-      }catch(error){console.warn('Trading Tools license status',error);}
+      launch.hidden=!hasAccess;
+      form.hidden=hasAccess;
+      show('gttAccountPanel');
+      if(hasAccess){
+        message('gttAccountStatus',state.owner?'Owner access aktif. Terminal siap dibuka.':'License aktif. Terminal siap dibuka.');
+      }else{
+        message('gttAccountStatus','Akun berhasil masuk. Lengkapi data untuk mengajukan akses Trading Tools.');
+      }
     }
-    async function routeUser(user){
+    async function routeUser(user,flow=flowToken){
+      if(flow!==flowToken||modal.hidden)return;
       if(!user||user.isAnonymous){currentMember=null;show('gttAuthPanel');setMode(mode);return;}
       currentMember=user;
+      show('gttCheckingPanel');
+      message('gttCheckingStatus','Memverifikasi akun dan license…');
       await touchRegisteredMember(user);
+      if(flow!==flowToken||modal.hidden||!currentMember||currentMember.uid!==user.uid)return;
       if(user.emailVerified===false){await showVerification(user);return;}
-      await showAccount(user);
+      let state=null;
+      try{state=await window.GBCLicense.session('terminal');}
+      catch(error){console.warn('Trading Tools license status',error);}
+      if(flow!==flowToken||modal.hidden||!currentMember||currentMember.uid!==user.uid)return;
+      showAccount(user,state);
     }
-    async function refresh(){
+    async function refresh(flow=flowToken){
       const user=await currentUser().catch(()=>null);
-      await routeUser(user);
+      if(flow!==flowToken||modal.hidden)return;
+      await routeUser(user,flow);
     }
     async function authenticate(task){
       if(busy)return;
+      const flow=flowToken;
       setBusy(true);message('gttAuthStatus','Memproses autentikasi…');
       try{
         const user=await task();
-        if(user)await routeUser(user);
+        if(flow!==flowToken||modal.hidden)return;
+        if(user)await routeUser(user,flow);
         else{
           const active=await currentUser().catch(()=>null);
-          if(active)await routeUser(active);
+          if(flow===flowToken&&!modal.hidden&&active)await routeUser(active,flow);
         }
-      }catch(error){message('gttAuthStatus',error.message||'Autentikasi gagal.',true);}
+      }catch(error){if(flow===flowToken)message('gttAuthStatus',error.message||'Autentikasi gagal.',true);}
       finally{setBusy(false);}
     }
     cta.addEventListener('click',event=>{event.preventDefault();open();});
@@ -371,8 +391,6 @@
       catch(error){message('gttAccountStatus',error.message,true);}
       finally{setBusy(false);}
     });
-    window.addEventListener('gbc-auth-returned',()=>{if(!modal.hidden)refresh().catch(error=>message('gttAuthStatus',error.message,true));});
-    window.addEventListener('gbc-member-synced',()=>{if(!modal.hidden)refresh().catch(()=>{});});
     modal.__gbcOpen=open;modal.__gbcClose=close;
   }
 
