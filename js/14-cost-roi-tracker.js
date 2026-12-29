@@ -187,7 +187,15 @@ function mountOwnerLock(){
   if (!button.__croOwnerLockBound) {
     button.__croOwnerLockBound = true;
     button.addEventListener('click', () => {
-      if (ownerOK()) return;
+      if (ownerOK()) {
+        try {
+          sessionStorage.removeItem(OWNER_KEY);
+          localStorage.removeItem(OWNER_HINT);
+        } catch (e) {}
+        setSync('Sesi pemilik terkunci', 'warn');
+        render();
+        return;
+      }
       const modal = ensureOwnerUnlock();
       modal.classList.add('is-open'); modal.setAttribute('aria-hidden','false');
       $('croOwnerUnlockStatus').textContent = '';
@@ -207,9 +215,10 @@ function syncOwnerControls(ok){
   }
   if (lock) {
     lock.textContent = ok ? '🔓' : '🔒';
-    lock.disabled = ok;
-    lock.title = ok ? 'Akses pemilik aktif' : 'Masuk dengan kunci pemilik';
+    lock.disabled = false;
+    lock.title = ok ? 'Kunci sesi pemilik' : 'Buka akses dengan kunci pemilik';
     lock.setAttribute('aria-label', lock.title);
+    lock.setAttribute('aria-pressed', String(ok));
   }
   const message = $('croLock')?.querySelector('p');
   if (message) message.textContent = 'Tracker terkunci. Klik ikon gembok di samping kurs USD→IDR, lalu masukkan kunci pemilik untuk mengaktifkan fitur.';
