@@ -1,4 +1,3 @@
-
 (function(){
   const $ = id => document.getElementById(id);
   const mQ = sel => $('trpDayModal')?.querySelector(sel) || null;
@@ -8,7 +7,7 @@
 
   // ===== KONFIGURASI AUTO-SCAN FOLDER /theme (theme1.png, theme2.jpg, dst.) =====
   const THEME_CFG = {
-    folder: './trading-tools/theme',
+    folder: '/trading-tools/theme',
     prefix: 'theme',
     exts: ['png', 'jpg', 'jpeg', 'webp'],
     maxScan: 100,
