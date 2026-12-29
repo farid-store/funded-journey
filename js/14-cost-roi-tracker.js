@@ -603,7 +603,7 @@ async function renderRoiPng(W,H){
     ['Total modal',usd(T.cost),C.gold,'Biaya akun & paket'],['Total withdrawal',usd(T.wd),C.blue,'Payout diterima'],
     ['Total profit',usd(T.profit,true),C.green,'Profit tercatat'],['Total loss',usd(T.loss),C.red,'Loss tercatat'],
     ['Net trading P/L',usd(T.net,true),sc(T.net),'Profit − loss'],['Net cash',usd(T.cash,true),sc(T.cash),'Withdrawal − modal'],
-    ['Jumlah akun',String((D.rows||[]).length),C.text,'Akun tercatat'],['Akun dengan WD',String(wdFirms),C.blue,'Akun yang punya payout']
+    ['Jumlah unit akun',String(T.units),C.text,'Total unit dari akun tercatat'],['Akun dengan WD',String(wdFirms),C.blue,'Akun yang punya payout']
   ];
   const cols=wide?2:4,rowsN=Math.ceil(metrics.length/cols),cw=(leftW-gap*(cols-1))/cols;
   const gridBottom=wide?footTop-gap:null;
