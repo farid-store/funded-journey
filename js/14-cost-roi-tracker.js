@@ -1,4 +1,3 @@
-
 /* FaridFX Trading Cost & ROI Tracker — modal, profit/loss, net P/L, withdrawal, ROI & ROE (Command Intel · modul 08) */
 (() => {
 'use strict';
@@ -512,6 +511,86 @@ function closeRoiPreview(){const el=document.getElementById('croPngPreview');if(
 function downloadRoiPreview(){if(!roiPreviewBlob)return;const a=document.createElement('a');a.href=URL.createObjectURL(roiPreviewBlob);a.download=`golden-break-roi-${roiCurrentSize}-${new Date().toISOString().slice(0,10)}.png`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
 async function shareRoiPreview(){if(!roiPreviewBlob)return;const file=new File([roiPreviewBlob],`golden-break-roi-${roiCurrentSize}-${new Date().toISOString().slice(0,10)}.png`,{type:'image/png'});try{if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Golden Break Terminal — ROI Portfolio',text:'Portfolio snapshot Trading Cost & ROI Tracker'});return;}}catch(e){if(e?.name==='AbortError')return;}downloadRoiPreview();}
 
+/* ---------- kartu PNG portrait: desain soft ---------- */
+function drawRoiSoft(ctx,W,H,d){
+  const {T,firms,wds,money,fx,mode}=d;
+  const C={card:'#171B21',head:'#1D2229',line:'rgba(236,232,223,.08)',gold:'#C9AE78',gold2:'#E4D3A8',text:'#ECE8DF',mut:'#A2A7B0',faint:'#737984',green:'#72C6A1',red:'#E08580'};
+  const SERIF='"Playfair Display",Georgia,serif',SANS='"DM Sans",Inter,system-ui,sans-serif';
+  const k=Math.min(W/1080,H/1920);
+  const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#14171D');bg.addColorStop(1,'#0C0E12');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  const gl=ctx.createRadialGradient(W*.85,0,0,W*.85,0,W*.8);gl.addColorStop(0,'rgba(201,174,120,.13)');gl.addColorStop(1,'rgba(201,174,120,0)');ctx.fillStyle=gl;ctx.fillRect(0,0,W,H);
+  ctx.save();ctx.translate((W-1080*k)/2,(H-1920*k)/2);ctx.scale(k,k);
+  const box=(x,y,w,h,r,fill,stroke)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1.5;ctx.stroke();}};
+  const tx=(t,x,y,size,color,o={})=>{const {w='500',a='left',max=2000,font=SANS}=o;let z=size;t=String(t);ctx.font=`${w} ${z}px ${font}`;while(z>10&&ctx.measureText(t).width>max){z-=.5;ctx.font=`${w} ${z}px ${font}`;}ctx.fillStyle=color;ctx.textAlign=a;ctx.textBaseline='alphabetic';ctx.fillText(t,x,y,max);};
+  const rule=(x1,y,x2)=>{ctx.fillStyle=C.line;ctx.fillRect(x1,y,x2-x1,1.5);};
+  const tone=v=>v==null||!v?C.mut:v>0?C.green:C.red;
+  const L=48,R=1032,CW=R-L;
+
+  // header
+  box(L,52,100,100,24,'rgba(201,174,120,.12)','rgba(201,174,120,.45)');tx('GB',L+50,118,46,C.gold2,{w:'700',a:'center',font:SERIF});
+  tx('Trading Cost & ROI',172,100,44,C.text,{w:'700',font:SERIF,max:560});tx('GOLDEN BREAK CAPITAL',172,138,19,C.gold,{w:'600'});
+  tx(new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}),R,100,22,C.text,{a:'right'});tx('Portfolio Report',R,134,18,C.faint,{a:'right'});
+  rule(L,184,R);
+
+  // performa
+  box(L,212,CW,286,26,C.card,C.line);
+  tx('PERFORMA PORTOFOLIO',84,260,17,C.gold,{w:'700'});
+  [['ROI Realisasi',T.roi,'Net cash ÷ modal',84],['ROE Trading',T.roe,'Net P/L ÷ total funding',576]].forEach(([n,v,sub,x])=>{tx(n,x,306,21,C.mut);tx(pct(v,true),x,380,70,tone(v),{w:'700',max:420});tx(sub,x,414,18,C.faint);});
+  ctx.fillStyle=C.line;ctx.fillRect(540,290,1.5,124);
+  tx('Payback',84,450,18,C.mut);tx(`Withdrawal setara ${pct(T.payback)} dari modal`,996,450,18,C.text,{a:'right'});
+  box(84,464,912,10,5,'rgba(236,232,223,.09)');const pw=912*Math.max(0,Math.min(100,T.payback||0))/100;if(pw>0)box(84,464,Math.max(10,pw),10,5,C.gold);
+
+  // ringkasan 4 x 2
+  const wdAcc=new Set(wds.map(w=>w.firm)).size;
+  [['Total Modal',money(T.cost),C.gold2],['Total Withdrawal',money(T.wd),C.text],['Total Profit',money(T.profit),T.profit?C.green:C.mut],['Total Loss',money(T.loss),T.loss?C.red:C.mut],
+   ['Net Trading P/L',money(T.net,true),tone(T.net)],['Net Cash',money(T.cash,true),tone(T.cash)],['Unit Akun',T.units,C.text],['Akun dengan WD',wdAcc,C.text]]
+  .forEach(([n,v,c],i)=>{const w=(CW-42)/4,x=L+(i%4)*(w+14),y=518+Math.floor(i/4)*120;box(x,y,w,106,18,C.card,C.line);tx(n,x+20,y+40,17,C.mut,{max:w-36});tx(v,x+20,y+80,27,c,{w:'700',max:w-36});});
+
+  // judul kartu tabel
+  const panel=(y,h,title,info)=>{box(L,y,CW,h,26,C.card,C.line);box(84,y+28,4,24,2,C.gold);tx(title,102,y+48,24,C.text,{w:'700'});tx(info,996,y+47,18,C.faint,{a:'right'});};
+
+  // prop firm
+  const n=Math.min(7,firms.length),more=firms.length-n,fy=766,fh=120+Math.max(1,n)*64+(more?42:8);
+  panel(fy,fh,'Prop Firm Portfolio',`${firms.length} firm tercatat`);
+  box(64,fy+72,952,40,10,C.head);
+  const col=[430,556,678,810];
+  tx('Prop Firm',100,fy+98,16,C.gold,{w:'600'});['Modal','Profit','Loss','Net P/L'].forEach((h,i)=>tx(h,col[i],fy+98,16,C.gold,{w:'600',a:'right'}));tx('ROI',920,fy+98,16,C.gold,{w:'600',a:'center'});
+  if(!n)tx('Belum ada data akun.',100,fy+154,19,C.mut);
+  firms.slice(0,n).forEach((f,i)=>{const y=fy+120+i*64;box(84,y+15,5,34,3,f.color||C.gold);
+    tx(f.name,102,y+40,21,C.text,{w:'700',max:178});
+    tx(money(f.cost),col[0],y+39,18,C.text,{a:'right',max:142});tx(money(f.profit),col[1],y+39,18,f.profit?C.green:C.faint,{a:'right',max:116});
+    tx(money(f.loss),col[2],y+39,18,f.loss?C.red:C.faint,{a:'right',max:112});tx(money(f.net,true),col[3],y+39,18,tone(f.net),{w:'600',a:'right',max:122});
+    const c=tone(f.roi);box(848,y+15,144,34,17,c+'18',c+'55');tx(pct(f.roi,true),920,y+39,18,c,{w:'700',a:'center',max:128});
+    if(i<n-1)rule(84,y+63,996);});
+  if(more)tx(`+ ${more} firm lainnya tidak ditampilkan pada format ini`,84,fy+fh-18,17,C.faint);
+
+  // withdrawal
+  const wy=fy+fh+22,fit=Math.max(1,Math.floor((1782-wy-120-42)/58)),m=Math.min(wds.length,fit),rest=wds.length-m,wh=120+Math.max(1,m)*58+(rest?42:8);
+  panel(wy,wh,'Withdrawal History',`${wds.length} transaksi · ${wdAcc} akun terkait`);
+  box(64,wy+72,952,40,10,C.head);
+  [['Tanggal',100],['Prop Firm',290],['Keterangan',560]].forEach(([h,x])=>tx(h,x,wy+98,16,C.gold,{w:'600'}));tx('Nominal',996,wy+98,16,C.gold,{w:'600',a:'right'});
+  if(!m)tx('Belum ada withdrawal yang dicatat.',100,wy+154,19,C.mut);
+  wds.slice(0,m).forEach((w,i)=>{const y=wy+120+i*58;tx(fmtDate(w.date),100,y+37,19,C.mut,{max:170});tx(w.firm||'—',290,y+37,20,C.text,{w:'600',max:250});tx(w.note||'Withdrawal',560,y+37,19,C.mut,{max:200});
+    tx(money(w.amount),996,y+37,23,C.gold2,{w:'700',a:'right',max:210});if(i<m-1)rule(84,y+57,996);});
+  if(rest)tx(`+ ${rest} transaksi lainnya ada di tracker`,84,wy+wh-18,17,C.faint);
+
+  // footer
+  rule(L,1806,R);tx('GOLDEN BREAK CAPITAL',L,1848,19,C.gold,{w:'700'});
+  tx('Data bersumber dari tracker, bukan laporan resmi prop firm.',L,1880,17,C.faint,{max:720});
+  if(mode!=='usd'){tx('Kurs USD/IDR',R,1848,16,C.faint,{a:'right'});tx('Rp '+Math.round(fx).toLocaleString('id-ID'),R,1880,20,C.text,{w:'600',a:'right'});}
+  ctx.restore();
+}
+function roiFinish(canvas,seq,W,H){
+  return new Promise(resolve=>canvas.toBlob(blob=>{
+    if(seq!==roiRenderSeq){resolve(false);return;}
+    if(!blob){alert('Gagal membuat PNG. Coba browser terbaru.');resolve(false);return;}
+    roiPreviewBlob=blob;
+    if(roiPreviewUrl)URL.revokeObjectURL(roiPreviewUrl);
+    roiPreviewUrl=URL.createObjectURL(blob);
+    const img=$('croPngImage');img.src=roiPreviewUrl;img.style.aspectRatio=`${W}/${H}`;
+    resolve(true);
+  },'image/png'));
+}
 async function renderRoiPng(W,H){
   roiCurrentW=W;roiCurrentH=H;
   const seq=++roiRenderSeq;
@@ -535,6 +614,8 @@ async function renderRoiPng(W,H){
   const sc=v=>v==null?C.mut:v>=0?C.green:C.red;
   const roiIdr=(v,signed=false)=>{const value=num(v)*num(S.fx);return (value<0?'−':signed&&value>0?'+':'')+'Rp '+Math.round(Math.abs(value)).toLocaleString('id-ID');};
   const roiMoney=(v,signed=false)=>roiCurrencyMode==='idr'?roiIdr(v,signed):roiCurrencyMode==='both'?`${usd(v,signed)} · ${roiIdr(v,signed)}`:usd(v,signed);
+  if(H/W>=1.5){drawRoiSoft(ctx,W,H,{T,firms,wds,money:roiMoney,fx:num(S.fx),mode:roiCurrencyMode});return roiFinish(canvas,seq,W,H);}
+
   const rr=(x,y,w,h,r,fill,stroke,lw)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||Math.max(1,s);ctx.stroke();}};
   const tx=(t,x,y,size,color,weight='500',align='left',maxW=Infinity,family=UI)=>{ctx.save();ctx.font=`${weight} ${Math.max(9,Math.round(size))}px ${family}`;ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='alphabetic';let str=String(t??'—');if(maxW<Infinity){while(str.length>1&&ctx.measureText(str).width>maxW)str=str.slice(0,-2).trimEnd()+'…';}ctx.fillText(str,x,y);ctx.restore();};
   const mw=(t,size,weight='500',family=UI)=>{ctx.save();ctx.font=`${weight} ${Math.round(size)}px ${family}`;const w=ctx.measureText(String(t)).width;ctx.restore();return w;};
@@ -673,19 +754,11 @@ async function renderRoiPng(W,H){
   txFit(footerNote,pad,fy-Math.round(2*s),12*s,C.faint,'500','left',(W-pad*2)*.76,MN,8*s);
   tx(`${W} × ${H} px`,W-pad,fy-Math.round(2*s),12*s,C.faint,'600','right',(W-pad*2)*.2,MN);
 
-  return new Promise(resolve=>canvas.toBlob(blob=>{
-    if(seq!==roiRenderSeq){resolve(false);return;}
-    if(!blob){alert('Gagal membuat PNG. Coba browser terbaru.');resolve(false);return;}
-    roiPreviewBlob=blob;
-    if(roiPreviewUrl)URL.revokeObjectURL(roiPreviewUrl);
-    roiPreviewUrl=URL.createObjectURL(blob);
-    const img=$('croPngImage');img.src=roiPreviewUrl;img.style.aspectRatio=`${W}/${H}`;
-    resolve(true);
-  },'image/png'));
+  return roiFinish(canvas,seq,W,H);
 }
 async function sharePng(){
-  ensureRoiPreview();roiCurrentSize='portrait';$('croPngSize').value='portrait';$('croPngCustom').classList.remove('show');
-  const z=ROI_SIZES.portrait;await renderRoiPng(z.w,z.h);$('croPngPreview').hidden=false;document.documentElement.style.overflow='hidden';
+  ensureRoiPreview();roiCurrentSize='story';$('croPngSize').value='story';$('croPngCustom').classList.remove('show');
+  const z=ROI_SIZES.story;await renderRoiPng(z.w,z.h);$('croPngPreview').hidden=false;document.documentElement.style.overflow='hidden';
 }
    
 document.addEventListener('click', e => {
