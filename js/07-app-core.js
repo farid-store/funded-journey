@@ -624,7 +624,7 @@
     renderTrendBadge(a);
     renderGuardMini(a);
 
-    $('overviewPos').innerHTML = positionTable(p.slice(0,8), false, false);
+    if ($('overviewPos')) $('overviewPos').innerHTML = positionTable(p.slice(0,8), false, false);
     if ($('overviewOrders')) $('overviewOrders').innerHTML = orderTable(o.slice(0,8));
     const recentHistory = [...historyCache].sort((x,y)=>Number(y.closeTime||0)-Number(x.closeTime||0));
     const overviewHistoryRows = overviewHistoryExpanded ? recentHistory : recentHistory.slice(0,10);
