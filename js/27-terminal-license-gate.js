@@ -39,8 +39,8 @@
   function show(id){const root=makeRoot();['gbcLoadingView','gbcAuthView','gbcVerifyView','gbcLicenseView'].forEach(x=>root.querySelector('#'+x).classList.toggle('gbc-hidden',x!==id));document.documentElement.classList.add('gbc-license-pending');}
   async function withAuth(fn){if(authBusy)return;authBusy=true;const root=makeRoot(),status=root.querySelector('#gbcAuthStatus');status.className='gbc-license-status';status.textContent='Memproses autentikasi…';root.querySelectorAll('button').forEach(b=>b.disabled=true);try{await fn();}catch(e){status.className='gbc-license-status error';status.textContent=e.message||'Login gagal.';}finally{authBusy=false;root.querySelectorAll('button').forEach(b=>b.disabled=false);}}
   function applyFeatures(features){if(!Array.isArray(features))return;const allowed=new Set(features);document.querySelectorAll('.nav .tab[data-view]').forEach(tab=>{const id=tab.dataset.view,visible=allowed.has(id);tab.hidden=!visible;const view=document.getElementById('view-'+id);if(view)view.hidden=!visible;});if(!allowed.has(document.querySelector('.nav .tab.active')?.dataset.view)){const next=document.querySelector('.nav .tab:not([hidden])');if(next)next.click();}}
-  async function unlock(){
-    const root=document.getElementById(rootId),state=await window.GBCLicense.session();
+  async function unlock(preset){
+    const root=document.getElementById(rootId),state=preset||await window.GBCLicense.session();
     if(!state.valid)throw new Error('Lisensi belum aktif. Masukkan LICENSE KEY.');
     applyFeatures(state.license?.features||[]);window.__GBC_LICENSE_ACTIVE=true;window.__GBC_OWNER_MODE=state.owner===true;
     document.documentElement.classList.remove('gbc-license-pending');if(root)root.remove();if(interval)clearInterval(interval);window.dispatchEvent(new CustomEvent('gbc-terminal-unlocked'));
@@ -48,10 +48,13 @@
     return true;
   }
   async function start(){
+    // baru saja diverifikasi (mis. lewat popup Trading Tools): langsung buka, tanpa overlay kedua
+    const last=window.__GBC_LAST_ACCESS;
+    if(last&&Date.now()-last.at<120000){await unlock(last.state);return;}
     makeRoot();show('gbcLoadingView');
     try{
       const state=await window.GBCLicense.session();
-      if(state.valid){await unlock();return;}
+      if(state.valid){await unlock(state);return;}
     }catch(_){}
     const user=await window.GBCLicense.currentUser();
     if(!user||user.isAnonymous){show('gbcAuthView');return;}
