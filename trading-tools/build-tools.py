@@ -44,6 +44,18 @@ PAGES = [
 MENU_PAGES = [row for row in PAGES if row[0] != "overview"]
 
 
+OVERVIEW_EXTRA = """
+      <div class="section-head"><div><h2>Live Positions</h2><p>Posisi market yang sedang terbuka</p></div><button class="btn ghost" data-jump="positions">Lihat semua</button></div>
+      <div class="card table-card"><div class="table-scroll"><table id="overviewPos"></table></div></div>
+
+      <div class="section-head" style="margin-top:18px"><div><h2>Pending Orders</h2><p>Limit / Stop orders yang menunggu eksekusi</p></div><button class="btn ghost" data-jump="orders">Lihat semua</button></div>
+      <div class="card table-card"><div class="table-scroll"><table id="overviewOrders"></table></div></div>
+
+      <div class="section-head" style="margin-top:18px"><div><h2>Trade History</h2><p>Transaksi tertutup tersimpan di Firestore · <b id="overviewHistoryCount">—</b></p></div><div class="toolbar" style="margin:0;gap:8px"><button class="btn ghost" id="overviewHistoryToggle" type="button" aria-expanded="false">Tampilkan semua</button><button class="btn ghost" data-jump="history">Buka History</button></div></div>
+      <div class="card table-card"><div class="table-scroll"><table id="overviewHistory"></table></div></div>
+"""
+
+
 def page(slug):
     return f"tool-{slug}.html"
 
@@ -64,6 +76,24 @@ def remove_section(source, element_id):
             depth += 1
         if depth == 0:
             return source[:start] + source[match.end():]
+    raise ValueError(f"Unclosed section: {element_id}")
+
+
+def insert_into_section(source, element_id, markup):
+    """Insert markup immediately before the closing tag of one section."""
+    start = source.find(f'<section id="{element_id}"')
+    if start < 0:
+        raise ValueError(f"Missing section: {element_id}")
+
+    token_re = re.compile(r"</?section\b[^>]*>", re.IGNORECASE)
+    depth = 0
+    for match in token_re.finditer(source, start):
+        if match.group(0).lower().startswith("</"):
+            depth -= 1
+        else:
+            depth += 1
+        if depth == 0:
+            return source[:match.start()] + markup + source[match.start():]
     raise ValueError(f"Unclosed section: {element_id}")
 
 
@@ -92,6 +122,8 @@ source = remove_section(source, "ttDirectory")
 for view, slug, menu_title, _group, browser_title in PAGES:
     assert f'data-view="{view}"' in source and f'id="view-{view}"' in source, view
     content = source
+    if view == "overview":
+        content = insert_into_section(content, "view-overview", OVERVIEW_EXTRA)
 
     brand = "Golden Break Capital" if view == "overview" else "Golden Break Terminal"
     content = re.sub(
