@@ -523,177 +523,155 @@ async function renderRoiPng(W,H){
   const eng=window.GBC_CERT_ENGINE;
   const theme=eng&&typeof eng.getTheme==='function'?eng.getTheme('ROI'):{
     brand:{monogram:'GB',name:'GOLDEN BREAK CAPITAL'},
-    palette:{textMain:'#E8E6E0'}
+    plateText:'ROI AUDIT',
+    palette:{bgTop:'#161A1E',bgMid:'#101214',bgBottom:'#0C0E10',surface:'#1C2024',surfaceAlt:'#14171B',border:'rgba(197,164,109,0.26)',borderSoft:'rgba(242,239,232,0.10)',goldLight:'#EFE2BC',goldMid:'#C5A46D',goldDark:'#8C6B32',textMain:'#F2EFE8',textMuted:'#A5A7A8',textFaint:'#74787D',positive:'#34D399',negative:'#EF6270',glowColor:'rgba(197,164,109,0.10)'},
+    fonts:{headline:'"Playfair Display",Georgia,serif',body:'"DM Sans","Inter",system-ui,sans-serif',display:'"DM Sans","Inter",sans-serif',mono:'"JetBrains Mono",ui-monospace,monospace'}
   };
-  const BRD=theme.brand||{monogram:'GB',name:'GOLDEN BREAK CAPITAL'};
-  const HD='"Playfair Display",Georgia,serif',UI='"DM Sans","Inter",system-ui,sans-serif',MN='"JetBrains Mono",ui-monospace,monospace';
-  // Matte institutional palette: softer contrast, restrained antique gold and muted status colors.
-  const C={bg:'#121416',panel:'#191C1F',panelAlt:'#16191C',line:'#303438',lineSoft:'#272B2F',text:'#E7E5DF',muted:'#A4A6A5',faint:'#777D80',gold:'#B6A078',goldSoft:'#C7B58F',green:'#68B79B',red:'#D47B82',blue:'#86A7C9'};
-  const wide=W/H>1.28,square=H/W<1.18;
-  const s=wide?Math.min(W/1500,H/900):square?Math.min(W/1080,H/1080):Math.min(W/1080,H/1920);
-  const pad=Math.max(18,Math.round((wide?46:52)*s)),gap=Math.max(8,Math.round(12*s)),innerW=W-pad*2;
-  const roiIdr=(v,signed=false)=>{const n=num(v)*num(S.fx);return (n<0?'−':signed&&n>0?'+':'')+'Rp '+Math.round(Math.abs(n)).toLocaleString('id-ID');};
-  const roiMoney=(v,signed=false)=>roiCurrencyMode==='idr'?roiIdr(v,signed):roiCurrencyMode==='both'?usd(v,signed)+'  /  '+roiIdr(v,signed):usd(v,signed);
-  const sc=v=>v==null?C.muted:v>0?C.green:v<0?C.red:C.muted;
-  const rr=(x,y,w,h,r,fill,stroke=C.line,lw=Math.max(1,s))=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke();}};
-  const text=(value,x,y,size,color=C.text,weight='500',align='left',maxW=Infinity,font=UI)=>{
-    ctx.save();let fs=Math.max(8,Math.round(size)),str=String(value??'—');ctx.textAlign=align;ctx.textBaseline='alphabetic';
-    ctx.font=weight+' '+fs+'px '+font;
-    if(maxW<Infinity){while(fs>8&&ctx.measureText(str).width>maxW){fs--;ctx.font=weight+' '+fs+'px '+font;}if(ctx.measureText(str).width>maxW){while(str.length>1&&ctx.measureText(str+'…').width>maxW)str=str.slice(0,-1);str+='…';}}
-    ctx.fillStyle=color;ctx.fillText(str,x,y);ctx.restore();
-  };
-  const line=(x1,x2,y,color=C.line)=>{ctx.save();ctx.strokeStyle=color;ctx.lineWidth=Math.max(1,s);ctx.beginPath();ctx.moveTo(x1,y+.5);ctx.lineTo(x2,y+.5);ctx.stroke();ctx.restore();};
+  const PAL=theme.palette,FNT=theme.fonts,BRD=theme.brand||{monogram:'GB',name:'GOLDEN BREAK CAPITAL'};
+  const HD=FNT.headline,UI=FNT.body,MN=FNT.mono;
+  const C={bg:PAL.bgMid,bgTop:PAL.bgTop,bgBot:PAL.bgBottom,card:PAL.surface,card2:PAL.surfaceAlt,line:PAL.borderSoft,border:PAL.border,text:PAL.textMain,mut:PAL.textMuted,faint:PAL.textFaint,gold:PAL.goldMid,goldLight:PAL.goldLight,goldDark:PAL.goldDark,green:PAL.positive,red:PAL.negative,blue:'#78A4E8'};
+
+  const wide=W/H>1.3,squareish=!wide&&H/W<1.12,s=wide?Math.min(W/1400,H/800):W/1080,pad=Math.round((wide?48:56)*s),gap=Math.round(12*s);
+  const sc=v=>v==null?C.mut:v>=0?C.green:C.red;
+  const roiIdr=(v,signed=false)=>{const value=num(v)*num(S.fx);return (value<0?'−':signed&&value>0?'+':'')+'Rp '+Math.round(Math.abs(value)).toLocaleString('id-ID');};
+  const roiMoney=(v,signed=false)=>roiCurrencyMode==='idr'?roiIdr(v,signed):roiCurrencyMode==='both'?`${usd(v,signed)} · ${roiIdr(v,signed)}`:usd(v,signed);
+  const rr=(x,y,w,h,r,fill,stroke,lw)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||Math.max(1,s);ctx.stroke();}};
+  const tx=(t,x,y,size,color,weight='500',align='left',maxW=Infinity,family=UI)=>{ctx.save();ctx.font=`${weight} ${Math.max(9,Math.round(size))}px ${family}`;ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='alphabetic';let str=String(t??'—');if(maxW<Infinity){while(str.length>1&&ctx.measureText(str).width>maxW)str=str.slice(0,-2).trimEnd()+'…';}ctx.fillText(str,x,y);ctx.restore();};
+  const mw=(t,size,weight='500',family=UI)=>{ctx.save();ctx.font=`${weight} ${Math.round(size)}px ${family}`;const w=ctx.measureText(String(t)).width;ctx.restore();return w;};
+  const txFit=(t,x,y,size,color,weight='500',align='left',maxW=Infinity,family=UI,minSize=8)=>{let fit=Math.max(Math.round(minSize),Math.round(size));ctx.save();while(fit>Math.round(minSize)){ctx.font=`${weight} ${fit}px ${family}`;if(ctx.measureText(String(t??'—')).width<=maxW)break;fit--;}ctx.restore();tx(t,x,y,fit,color,weight,align,maxW,family);};
+  const hline=(x1,x2,y,col)=>{ctx.save();ctx.strokeStyle=col||C.line;ctx.lineWidth=Math.max(1,s);ctx.beginPath();ctx.moveTo(x1,y+.5);ctx.lineTo(x2,y+.5);ctx.stroke();ctx.restore();};
+  const drawMoneyCell=(value,x,y,rowH,size,color,weight,width,signed=false)=>{if(roiCurrencyMode==='both'){txFit(usd(value,signed),x,y+rowH*.42,size*.78,color,weight,'right',width,MN,8*s);txFit(roiIdr(value,signed),x,y+rowH*.82,size*.78,color,weight,'right',width,MN,8*s);}else{txFit(roiMoney(value,signed),x,y+rowH*.64,size,color,weight,'right',width,MN,8*s);}};
   const dateText=new Date().toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});
   const wdFirms=(D.rows||[]).filter(r=>(D.wds||[]).some(w=>String(w.firm||'').trim().toLowerCase()===String(r.firm||'').trim().toLowerCase())).length;
-  const moneySize=Math.max(10,Math.min(22*s,innerW*.052));
-  ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);
-  // A quiet outer keyline, no glow, bevel, decorative chart or ornamental frame.
-  rr(Math.round(10*s),Math.round(10*s),W-Math.round(20*s),H-Math.round(20*s),Math.round(12*s),null,C.lineSoft,Math.max(1,s));
 
-  let y=pad;
-  const logo=Math.round((wide?54:58)*s);
-  rr(pad,y,logo,logo,Math.round(10*s),'#292923','#514936',Math.max(1,s));
-  text(BRD.monogram||'GB',pad+logo/2,y+logo*.66,logo*.39,C.goldSoft,'700','center',logo-8*s,HD);
-  const titleX=pad+logo+Math.round(16*s);
-  const titleSize=Math.min((wide?31:34)*s,innerW*.052);
-  text('Trading Cost & ROI',titleX,y+logo*.48,titleSize,C.text,'700','left',innerW*.58,HD);
-  text(BRD.name||'GOLDEN BREAK CAPITAL',titleX,y+logo*.78,Math.max(10,13*s),C.muted,'600','left',innerW*.58,UI);
-  if(wide){
-    text(dateText,W-pad,y+logo*.48,14*s,C.muted,'500','right',innerW*.28,UI);
-    text('PORTFOLIO REPORT',W-pad,y+logo*.78,10.5*s,C.faint,'600','right',innerW*.28,MN);
-  }else{
-    text(dateText,W-pad,y+logo*.48,Math.max(9,12*s),C.muted,'500','right',innerW*.34,UI);
-  }
-  y+=logo+Math.round(22*s);
-
-  // Performance summary — clean two-column report panel.
-  const heroH=Math.round((wide?164:square?184:218)*s);
-  rr(pad,y,innerW,heroH,Math.round(13*s),C.panel,C.line);
-  const inset=Math.round(24*s),split=pad+innerW*.52;
-  text('REALIZED ROI',pad+inset,y+Math.round(30*s),11.5*s,C.gold,'700','left',innerW*.4,MN);
-  text(pct(T.roi,true),pad+inset,y+Math.round((wide?91:square?101:116)*s),Math.min((wide?48:square?52:62)*s,innerW*.085),sc(T.roi),'700','left',innerW*.48,MN);
-  text('Net cash ÷ modal',pad+inset,y+Math.round((wide?113:square?126:145)*s),12*s,C.faint,'500');
-  ctx.save();ctx.strokeStyle=C.line;ctx.lineWidth=Math.max(1,s);ctx.beginPath();ctx.moveTo(split,y+Math.round(22*s));ctx.lineTo(split,y+heroH-Math.round(47*s));ctx.stroke();ctx.restore();
-  text('TRADING ROE',split+inset,y+Math.round(30*s),11.5*s,C.gold,'700','left',innerW*.4,MN);
-  text(pct(T.roe,true),split+inset,y+Math.round((wide?91:square?101:116)*s),Math.min((wide?40:square?44:52)*s,innerW*.075),sc(T.roe),'700','left',innerW*.43,MN);
-  text('Net P/L ÷ funding',split+inset,y+Math.round((wide?113:square?126:145)*s),12*s,C.faint,'500');
-  const barY=y+heroH-Math.round(27*s),barX=pad+inset,barW=innerW-inset*2,barH=Math.max(4,5*s),pay=Math.max(0,Math.min(100,Number(T.payback)||0));
-  text('PAYBACK',barX,barY-Math.round(9*s),10.5*s,C.muted,'600','left',barW*.25,MN);
-  text('Withdrawal setara '+pct(T.payback)+' dari modal',barX+barW,barY-Math.round(9*s),10.5*s,C.muted,'500','right',barW*.72,UI);
-  rr(barX,barY,barW,barH,barH/2,'#34383B',null);
-  if(pay>0)rr(barX,barY,Math.max(barH,barW*pay/100),barH,barH/2,C.gold,null);
-  y+=heroH+gap;
-
-  // Eight metrics retain their original values and definitions.
-  const metrics=[
-    ['Total modal',roiMoney(T.cost),'Biaya akun & paket',C.gold],
-    ['Total withdrawal',roiMoney(T.wd),'Payout diterima',C.blue],
-    ['Total profit',roiMoney(T.profit,true),'Profit tercatat',C.green],
-    ['Total loss',roiMoney(T.loss),'Loss tercatat',C.red],
-    ['Net trading P/L',roiMoney(T.net,true),'Profit − loss',sc(T.net)],
-    ['Net cash',roiMoney(T.cash,true),'Withdrawal − modal',sc(T.cash)],
-    ['Jumlah unit akun',String(T.units),'Total unit akun tercatat',C.text],
-    ['Akun dengan WD',String(wdFirms),'Akun yang punya payout',C.blue]
-  ];
-  const metricCols=4,metricRows=2,cardGap=gap,cardW=(innerW-cardGap*(metricCols-1))/metricCols;
-  const metricH=Math.round((wide?72:square?76:82)*s);
-  metrics.forEach((m,i)=>{
-    const x=pad+(i%metricCols)*(cardW+cardGap),cy=y+Math.floor(i/metricCols)*(metricH+cardGap);
-    rr(x,cy,cardW,metricH,Math.round(9*s),C.panel,C.line);
-    text(m[0],x+Math.round(12*s),cy+Math.round(21*s),Math.max(9,11.5*s),C.muted,'600','left',cardW-24*s,UI);
-    text(m[1],x+Math.round(12*s),cy+Math.round(47*s),Math.min(moneySize,cardW*.17),m[3],'700','left',cardW-24*s,MN);
-    if(metricH>74*s)text(m[2],x+Math.round(12*s),cy+metricH-Math.round(9*s),9.5*s,C.faint,'500','left',cardW-24*s,UI);
-  });
-  y+=metricRows*metricH+(metricRows-1)*cardGap+Math.round(18*s);
-
-  const footerH=Math.round(42*s),footerY=H-pad-footerH;
-  const sectionGap=gap*1.5;
-  const sectionTitle=(label,meta,x,w,yy)=>{
-    text(label,x,yy+Math.round(15*s),Math.max(13,16*s),C.text,'700','left',w*.68,HD);
-    text(meta,x+w,yy+Math.round(14*s),10.5*s,C.faint,'500','right',w*.3,MN);
-    line(x,x+w,yy+Math.round(25*s));
-    return yy+Math.round(39*s);
-  };
-  const drawFirmRows=(x,yy,w,maxRows,rowH,compact)=>{
-    const visible=firms.slice(0,Math.max(0,maxRows));
-    visible.forEach((f,i)=>{
-      const rh=rowH;
-      if(compact){
-        if(i>0)line(x,x+w,yy,C.lineSoft);
-        text(f.name,x,yy+rh*.42,12*s,C.text,'600','left',w*.47,UI);
-        text('Modal '+roiMoney(f.cost),x,yy+rh*.78,9.5*s,C.muted,'500','left',w*.47,MN);
-        text('Net '+roiMoney(f.net,true),x+w*.69,yy+rh*.42,10*s,sc(f.net),'600','right',w*.24,MN);
-        text(pct(f.roi,true),x+w,yy+rh*.78,10*s,sc(f.roi),'600','right',w*.28,MN);
-      }else{
-        rr(x,yy+Math.round(2*s),w,rh-Math.round(4*s),Math.round(7*s),i%2?C.panelAlt:C.panel,C.lineSoft,Math.max(1,s*.7));
-        text(f.name,x+Math.round(11*s),yy+rh*.43,12*s,C.text,'600','left',w*.38,UI);
-        text('Modal '+roiMoney(f.cost),x+Math.round(11*s),yy+rh*.73,9.5*s,C.muted,'500','left',w*.38,MN);
-        text('Net '+roiMoney(f.net,true),x+w*.68,yy+rh*.43,10*s,sc(f.net),'600','right',w*.25,MN);
-        text('ROI '+pct(f.roi,true),x+w-Math.round(10*s),yy+rh*.73,9.5*s,sc(f.roi),'600','right',w*.25,MN);
-      }
-      yy+=rh;
-    });
-    const hidden=firms.length-visible.length;
-    if(hidden>0){
-      text('+ '+hidden+' firm lainnya tercatat di tracker',x,yy+Math.round(12*s),9.5*s,C.gold,'500','left',w,UI);
-      yy+=Math.round(20*s);
+  // ---- latar & opsional bgImage dari theme/cert-config.js
+  const bgG=ctx.createLinearGradient(0,0,W,H);bgG.addColorStop(0,C.bgTop);bgG.addColorStop(.52,C.bg);bgG.addColorStop(1,C.bgBot);
+  ctx.fillStyle=bgG;ctx.fillRect(0,0,W,H);
+  if(theme.bgImage&&eng&&typeof eng.loadImage==='function'){
+    const bgImg=await eng.loadImage(theme.bgImage);
+    if(seq!==roiRenderSeq)return false;
+    if(bgImg){
+      const r=Math.max(W/bgImg.naturalWidth,H/bgImg.naturalHeight),dw=bgImg.naturalWidth*r,dh=bgImg.naturalHeight*r;
+      ctx.save();ctx.globalAlpha=Number(theme.bgImageOpacity)||0.16;ctx.drawImage(bgImg,(W-dw)/2,(H-dh)/2,dw,dh);ctx.restore();
     }
-    return yy;
-  };
-  const drawWithdrawals=(x,yy,w,maxRows,rowH,compact)=>{
-    if(!wds.length){text('Belum ada withdrawal yang dicatat.',x,yy+Math.round(14*s),10.5*s,C.muted,'500','left',w,UI);return yy+Math.round(24*s);}
-    const visible=wds.slice(0,Math.max(0,maxRows));
-    visible.forEach((wd,i)=>{
-      if(compact){
-        if(i>0)line(x,x+w,yy,C.lineSoft);
-        text(fmtDate(wd.date)+'  ·  '+(wd.firm||'—'),x,yy+rowH*.42,10.5*s,C.text,'600','left',w*.62,UI);
-        text(roiMoney(wd.amount),x+w,yy+rowH*.42,10.5*s,C.blue,'700','right',w*.36,MN);
-        text(wd.note||'Withdrawal',x,yy+rowH*.78,9*s,C.faint,'500','left',w*.95,UI);
-      }else{
-        rr(x,yy+Math.round(2*s),w,rowH-Math.round(4*s),Math.round(7*s),i%2?C.panelAlt:C.panel,C.lineSoft,Math.max(1,s*.7));
-        text(fmtDate(wd.date),x+Math.round(10*s),yy+rowH*.58,9.5*s,C.muted,'500','left',w*.22,MN);
-        text(wd.firm||'—',x+w*.24,yy+rowH*.58,10*s,C.text,'600','left',w*.3,UI);
-        text(roiMoney(wd.amount),x+w-Math.round(10*s),yy+rowH*.58,10*s,C.blue,'700','right',w*.38,MN);
-      }
-      yy+=rowH;
-    });
-    if(wds.length>visible.length){text('+ '+(wds.length-visible.length)+' transaksi lainnya ada di tracker',x,yy+Math.round(12*s),9.5*s,C.blue,'500','left',w,UI);yy+=Math.round(20*s);}
-    return yy;
-  };
+  }
+  let g=ctx.createRadialGradient(W*.92,-H*.05,0,W*.92,-H*.05,Math.max(W,H)*.75);g.addColorStop(0,PAL.glowColor||'rgba(197,164,109,.12)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  g=ctx.createLinearGradient(0,0,W,0);g.addColorStop(0,'rgba(197,164,109,0)');g.addColorStop(.5,C.gold);g.addColorStop(1,'rgba(197,164,109,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,Math.max(2,3*s));
+  // Bingkai tipis editorial
+  rr(Math.round(16*s),Math.round(16*s),W-Math.round(32*s),H-Math.round(32*s),Math.round(18*s),null,C.border,Math.max(1,1.2*s));
 
-  if(wide){
-    const colGap=Math.round(28*s),colW=(innerW-colGap)/2,leftX=pad,rightX=pad+colW+colGap;
-    const sectionTop=y+Math.round(4*s),available=footerY-sectionTop-Math.round(12*s);
-    const fTitleH=Math.round(39*s),wTitleH=Math.round(39*s);
-    const fRow=Math.round(43*s),wRow=Math.round(42*s);
-    const fMax=Math.max(1,Math.min(firms.length,Math.floor((available-fTitleH-24*s)/fRow)));
-    const wdMax=Math.max(1,Math.min(wds.length||1,Math.floor((available-wTitleH-12*s)/wRow)));
-    let fy=sectionTitle('Prop firm portfolio',firms.length+' firm tercatat',leftX,colW,sectionTop);
-    drawFirmRows(leftX,fy,colW,fMax,fRow,true);
-    let wy=sectionTitle('Withdrawal history',wds.length+' transaksi · '+wdFirms+' akun',rightX,colW,sectionTop);
-    drawWithdrawals(rightX,wy,colW,wdMax,wRow,true);
-  }else{
-    const sectionTop=y+Math.round(2*s),available=footerY-sectionTop-Math.round(10*s);
-    const firmTitleH=Math.round(39*s),wdTitleH=Math.round(39*s);
-    const firmRow=Math.round((square?42:48)*s),wdRow=Math.round((square?38:43)*s);
-    const desiredF=Math.min(firms.length,square?6:14),desiredW=Math.min(wds.length,square?4:6);
-    const noteF=firms.length>desiredF?Math.round(20*s):0,noteW=wds.length>desiredW?Math.round(20*s):0;
-    const remaining=Math.max(firmTitleH+firmRow+noteF+wdTitleH+wdRow,available);
-    const firmBudget=Math.min(firmTitleH+desiredF*firmRow+noteF,Math.max(firmTitleH+firmRow,remaining*.70));
-    const fMax=Math.max(1,Math.min(desiredF,Math.floor((firmBudget-firmTitleH-noteF)/firmRow)));
-    let fy=sectionTitle('Prop firm portfolio',firms.length+' firm tercatat',pad,innerW,sectionTop);
-    fy=drawFirmRows(pad,fy,innerW,fMax,firmRow,false);
-    const wdTop=Math.min(footerY-wdTitleH-wdRow-noteW,fy+Math.round(10*s));
-    let wy=sectionTitle('Withdrawal history',wds.length+' transaksi · '+wdFirms+' akun',pad,innerW,wdTop);
-    const wAvail=footerY-wy-Math.round(8*s),wMax=Math.max(1,Math.min(desiredW,Math.floor((wAvail-noteW)/wdRow)));
-    drawWithdrawals(pad,wy,innerW,wMax,wdRow,false);
+  // ---- geometri kolom
+  const leftW=wide?Math.round((W-pad*2)*.37):W-pad*2, rx=wide?pad+leftW+Math.round(30*s):pad, rw=wide?W-pad-rx:W-pad*2;
+  const footH=Math.round(46*s), footTop=H-pad*.55-footH;
+
+  // ---- header + Piala Akrilik / PNG dari theme/cert-engine.js
+  let y=pad; const mk=Math.round(50*s);
+  const embW=Math.round((wide?52:60)*s), embH=Math.round((wide?66:76)*s);
+  const hasEngEmblem=!!(eng&&typeof eng.drawEmblem==='function'&&theme.emblemMode!=='none');
+  const titleMaxW=leftW-mk-Math.round(24*s)-(hasEngEmblem?embW+Math.round(14*s):0);
+
+  g=ctx.createLinearGradient(pad,y,pad+mk,y+mk);g.addColorStop(0,C.goldLight);g.addColorStop(1,C.goldDark);rr(pad,y,mk,mk,Math.round(13*s),g);
+  tx(BRD.monogram||'GB',pad+mk/2,y+mk*.65,mk*.40,C.bg,'800','center',Infinity,HD);
+  tx('Trading Cost & ROI',pad+mk+Math.round(16*s),y+mk*.46,(wide?29:33)*s,C.text,'700','left',titleMaxW,HD);
+  tx(`${BRD.name||'GOLDEN BREAK CAPITAL'}  ·  ${dateText}`,pad+mk+Math.round(16*s),y+mk*.46+Math.round(24*s),13.5*s,C.mut,'500','left',titleMaxW,MN);
+
+  if(hasEngEmblem){
+    await eng.drawEmblem(ctx,{
+      cx:pad+leftW-embW/2,
+      cy:y+mk*.50,
+      w:embW,
+      h:embH,
+      type:'ROI',
+      plateText:theme.plateText||'ROI AUDIT'
+    });
+    if(seq!==roiRenderSeq)return false;
   }
 
-  // Footer is anchored to the canvas, with a calm separator and no ornamental artwork.
-  line(pad,W-pad,footerY,C.line);
-  const footerNote=(BRD.name||'GOLDEN BREAK CAPITAL')+'  ·  Ringkasan data tracker, bukan laporan resmi prop firm'+(roiCurrencyMode==='usd'?'':'  ·  FX $1 = Rp '+Math.round(num(S.fx)).toLocaleString('id-ID'));
-  text(footerNote,pad,footerY+Math.round(footerH*.68),Math.max(8,9.5*s),C.faint,'500','left',innerW*.82,MN);
-  text(W+' × '+H+' px',W-pad,footerY+Math.round(footerH*.68),Math.max(8,9.5*s),C.faint,'500','right',innerW*.16,MN);
+  y+=mk+Math.round(30*s);
+
+  // ---- hero ROI
+  const heroH=Math.round((wide?262:squareish?236:244)*s),heroW=leftW;
+  g=ctx.createLinearGradient(pad,y,pad+heroW,y+heroH);g.addColorStop(0,'rgba(197,164,109,.14)');g.addColorStop(1,C.card2);rr(pad,y,heroW,heroH,Math.round(18*s),g,C.border,Math.max(1,1.2*s));
+  const hp=Math.round(26*s),roiCol=T.roi==null?C.text:sc(T.roi);
+  tx('ROI REALISASI',pad+hp,y+Math.round(40*s),13.5*s,C.gold,'700','left',Infinity,MN);
+  tx(pct(T.roi,true),pad+hp,y+Math.round((wide?106:118)*s),(wide?58:70)*s,roiCol,'700','left',heroW*(wide?.9:.5)-hp,MN);
+  tx('Net cash ÷ modal',pad+hp,y+Math.round((wide?132:148)*s),13.5*s,C.faint,'500');
+  if(wide){hline(pad+hp,pad+heroW-hp,y+Math.round(152*s),C.line);tx('ROE trading',pad+hp,y+Math.round(180*s),14.5*s,C.mut,'600');tx(pct(T.roe,true),pad+heroW-hp,y+Math.round(180*s),20*s,T.roe==null?C.text:sc(T.roe),'700','right',heroW*.45,MN);}
+  else{const bx=pad+heroW*.55;ctx.save();ctx.strokeStyle=C.line;ctx.lineWidth=Math.max(1,s);ctx.beginPath();ctx.moveTo(bx,y+hp*.9);ctx.lineTo(bx,y+Math.round(160*s));ctx.stroke();ctx.restore();
+    tx('ROE TRADING',bx+hp,y+Math.round(40*s),13.5*s,C.gold,'700','left',Infinity,MN);tx(pct(T.roe,true),bx+hp,y+Math.round(118*s),44*s,T.roe==null?C.text:sc(T.roe),'700','left',heroW*.45-hp*2,MN);tx('Net P/L ÷ funding',bx+hp,y+Math.round(148*s),13.5*s,C.faint,'500');}
+  const pbH=Math.max(5,Math.round(7*s)),pbY=y+heroH-Math.round(30*s),pbW=heroW-hp*2,pb=Math.max(0,Math.min(100,Number(T.payback)||0));
+  tx('Payback',pad+hp,pbY-Math.round(12*s),13.5*s,C.mut,'600');tx(`Withdrawal setara ${pct(T.payback)} dari modal`,pad+heroW-hp,pbY-Math.round(12*s),13.5*s,pb>=100?C.green:C.goldLight,'600','right',pbW*.75);
+  rr(pad+hp,pbY,pbW,pbH,pbH/2,C.line);if(pb>0)rr(pad+hp,pbY,Math.max(pbH,pbW*pb/100),pbH,pbH/2,pb>=100?C.green:C.gold);
+  y+=heroH+gap*1.4;
+
+  // ---- grid metrik
+  const metrics=[
+    ['Total modal',roiMoney(T.cost),C.gold,'Biaya akun & paket'],['Total withdrawal',roiMoney(T.wd),C.blue,'Payout diterima'],
+    ['Total profit',roiMoney(T.profit,true),C.green,'Profit tercatat'],['Total loss',roiMoney(T.loss),C.red,'Loss tercatat'],
+    ['Net trading P/L',roiMoney(T.net,true),sc(T.net),'Profit − loss'],['Net cash',roiMoney(T.cash,true),sc(T.cash),'Withdrawal − modal'],
+    ['Jumlah unit akun',String(T.units),C.text,'Total unit dari akun tercatat'],['Akun dengan WD',String(wdFirms),C.blue,'Akun yang punya payout']
+  ];
+  const cols=wide?2:4,rowsN=Math.ceil(metrics.length/cols),cw=(leftW-gap*(cols-1))/cols;
+  const gridBottom=wide?footTop-gap:null;
+  let ch=wide?Math.max(58*s,Math.min(92*s,((gridBottom-y)-gap*(rowsN-1))/rowsN)):Math.round((squareish?86:98)*s);
+  const vs=Math.min(wide?21*s:23*s,cw*.115);
+  metrics.forEach((m,i)=>{const x=pad+(i%cols)*(cw+gap),cy=y+Math.floor(i/cols)*(ch+gap);rr(x,cy,cw,ch,Math.round(13*s),C.card,C.line);
+    ctx.save();ctx.fillStyle=m[2];ctx.globalAlpha=.9;ctx.beginPath();ctx.roundRect(x+Math.round(14*s),cy+Math.round(14*s),Math.max(3,3*s),Math.round(15*s),2);ctx.fill();ctx.restore();
+    tx(m[0],x+Math.round(26*s),cy+Math.round(27*s),13.5*s,C.mut,'600','left',cw-34*s);
+    const roomy=ch>=84*s;txFit(m[1],x+Math.round(16*s),roomy?cy+ch*.64:cy+ch-Math.round(15*s),vs,m[2]===C.text?C.text:m[2],'700','left',cw-30*s,MN,8*s);
+    if(roomy)tx(m[3],x+Math.round(16*s),cy+ch-Math.round(13*s),11.5*s,C.faint,'500','left',cw-30*s);});
+  if(!wide)y+=rowsN*(ch+gap)+Math.round(14*s);
+
+  // ---- tabel (kolom kanan pada mode wide; kolom penuh pada mode lain)
+  let ty=wide?pad:y;
+  const tableBottom=footTop-Math.round(14*s),availT=tableBottom-ty;
+  const secTitle=(title,sub,x,w,yy)=>{tx(title,x,yy,17*s,C.text,'700','left',w*.6,HD);tx(sub,x+w,yy,12.5*s,C.faint,'500','right',w*.45,MN);hline(x,x+w,yy+Math.round(12*s));return yy+Math.round(32*s);};
+  const noteBar=(msg,x,w,yy,col)=>{const h=Math.round(30*s);rr(x,yy,w,h,Math.round(8*s),col+'18',col+'44');tx(msg,x+Math.round(12*s),yy+h*.66,13*s,col,'600','left',w-24*s);return yy+h+gap;};
+  const titleH=Math.round(32*s),noteH=Math.round(42*s),gapSec=Math.round(26*s);
+  const rowF=wide?Math.round(38*s):Math.round(70*s), rowW=wide?Math.round(34*s):Math.round(46*s);
+  const capF=wide?14:(H/W>1.6?9:6),capW=wide?9:(H/W>1.6?10:7),firmHead=wide?Math.round(26*s):0;
+  const needF=titleH+firmHead+rowF*Math.max(1,Math.min(firms.length,capF))+(firms.length>capF?noteH:0),needW=wds.length?titleH+rowW*Math.max(1,Math.min(wds.length,capW)):0;
+  const minF=titleH+firmHead+rowF*Math.min(2,Math.max(1,firms.length))+noteH,wdMin=wds.length?titleH+rowW*Math.min(Math.min(wds.length,capW),3):0;
+  const firmBudget=(needF+needW+gapSec<=availT)?needF:Math.max(minF,Math.min(needF,availT-gapSec-wdMin));
+  const maxFirmRows=Math.max(1,Math.floor((firmBudget-titleH-firmHead-(firms.length>capF?noteH:Math.round(8*s)))/rowF));
+  const fRows=firms.slice(0,Math.min(firms.length,maxFirmRows,capF)),hidF=firms.length-fRows.length;
+  ty=secTitle('Prop firm breakdown',`${firms.length} firm tercatat`,rx,rw,ty+Math.round(14*s));
+  if(!firms.length){tx('Belum ada akun yang dicatat.',rx,ty+Math.round(10*s),15*s,C.mut,'500');ty+=Math.round(34*s);}
+  else if(wide){
+    const cx=[.345,.475,.605,.735,.88,1].map(f=>rx+rw*f),heads=['Firm / paket','Modal','Profit','Loss','Net P/L','ROI'];
+    heads.forEach((h,i)=>tx(h,i?cx[i]:rx+Math.round(14*s),ty,11.5*s,C.faint,'600',i?'right':'left',Infinity,MN));
+    ty+=Math.round(12*s);
+    fRows.forEach((f,i)=>{const ry=ty,rh=rowF-4*s;rr(rx,ry,rw,rh,Math.round(9*s),i%2?C.card2:C.card);ctx.save();ctx.fillStyle=f.color||C.gold;ctx.beginPath();ctx.roundRect(rx+Math.round(6*s),ry+rh*.22,Math.max(3,3*s),rh*.56,2);ctx.fill();ctx.restore();
+      const by=ry+rh*.64;tx(f.name+(f.plan?' · '+f.plan:''),rx+Math.round(18*s),by,14.5*s,C.text,'600','left',rw*.345-60*s);
+      drawMoneyCell(f.cost,cx[1]-8*s,ry,rh,13.5*s,C.mut,'500',rw*.13);drawMoneyCell(f.profit||0,cx[2]-8*s,ry,rh,13.5*s,C.green,'500',rw*.13,true);drawMoneyCell(f.loss||0,cx[3]-8*s,ry,rh,13.5*s,C.red,'500',rw*.13);
+      drawMoneyCell(f.net,cx[4]-8*s,ry,rh,13.5*s,sc(f.net),'600',rw*.14,true);tx(pct(f.roi,true),cx[5]-12*s,by,13.5*s,sc(f.roi),'700','right',rw*.12,MN);ty+=rowF;});
+  } else {
+    fRows.forEach((f,i)=>{const rh=rowF-8*s;rr(rx,ty,rw,rh,Math.round(12*s),i%2?C.card2:C.card,C.line);ctx.save();ctx.fillStyle=f.color||C.gold;ctx.beginPath();ctx.roundRect(rx+Math.round(10*s),ty+rh*.2,Math.max(3,4*s),rh*.6,2);ctx.fill();ctx.restore();
+      const lx=rx+Math.round(26*s);tx(f.name+(f.plan?' · '+f.plan:''),lx,ty+rh*.42,18*s,C.text,'700','left',rw*.62);
+      txFit(`Modal ${roiMoney(f.cost)}   ·   Net ${roiMoney(f.net,true)}`,lx,ty+rh*.76,14*s,sc(f.net),'500','left',rw*.66,MN,8*s);
+      const roiT=`ROI ${pct(f.roi,true)}`,cwid=mw(roiT,15*s,'700',MN)+Math.round(26*s),chx=rx+rw-cwid-Math.round(14*s),chh=Math.round(30*s),chy=ty+(rh-chh)/2,cc=sc(f.roi);
+      rr(chx,chy,cwid,chh,chh/2,cc+'22',cc+'66');tx(roiT,chx+cwid/2,chy+chh*.67,15*s,cc,'700','center',cwid,MN);ty+=rowF;});
+  }
+  if(hidF>0)ty=noteBar(`+ ${hidF} firm lainnya tidak ditampilkan pada format ini`,rx,rw,ty+Math.round(2*s),C.gold);
+  ty+=gapSec*.55;
+
+  // ---- withdrawal
+  if(tableBottom-ty>titleH+rowW+noteH*.6){
+    ty=secTitle('Withdrawal history',`${wds.length} transaksi  ·  ${wdFirms} akun terkait`,rx,rw,ty+Math.round(6*s));
+    const maxW=Math.max(1,Math.floor((tableBottom-ty-(wds.length>1?noteH*.8:0))/rowW)),list=wds.slice(0,Math.min(wds.length,maxW,capW));
+    if(!list.length)tx('Belum ada withdrawal yang dicatat.',rx,ty+Math.round(10*s),15*s,C.mut,'500');
+    list.forEach((w,i)=>{const rh=rowW-4*s;rr(rx,ty,rw,rh,Math.round(9*s),i%2?C.card2:C.card);const by=ty+rh*.64,fs=14*s;
+      tx(fmtDate(w.date),rx+Math.round(14*s),by,fs,C.mut,'500','left',rw*.2,MN);tx(w.firm||'—',rx+rw*(wide?.2:.22),by,fs,C.text,'600','left',rw*(wide?.3:.3));
+      if(rw>600*s)tx(w.note||'Withdrawal',rx+rw*(wide?.52:.55),by,fs*.95,C.faint,'500','left',rw*.22);
+      txFit(roiMoney(w.amount),rx+rw-Math.round(14*s),by,fs*1.05,C.blue,'700','right',rw*.22,MN,8*s);ty+=rowW;});
+    if(wds.length>list.length)noteBar(`+ ${wds.length-list.length} transaksi lainnya ada di tracker`,rx,rw,ty+Math.round(2*s),C.blue);
+  }
+
+  // ---- footer
+  const fy=H-pad*.55-Math.round(8*s);hline(pad,W-pad,footTop+Math.round(6*s),C.border);
+  const footerNote=`${BRD.name||'GOLDEN BREAK CAPITAL'}  ·  Ringkasan berdasarkan data tracker, bukan laporan resmi prop firm${roiCurrencyMode==='usd'?'':` · FX $1 = Rp ${Math.round(num(S.fx)).toLocaleString('id-ID')}`}`;
+  txFit(footerNote,pad,fy-Math.round(2*s),12*s,C.faint,'500','left',(W-pad*2)*.76,MN,8*s);
+  tx(`${W} × ${H} px`,W-pad,fy-Math.round(2*s),12*s,C.faint,'600','right',(W-pad*2)*.2,MN);
 
   return new Promise(resolve=>canvas.toBlob(blob=>{
     if(seq!==roiRenderSeq){resolve(false);return;}
