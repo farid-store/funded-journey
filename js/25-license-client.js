@@ -209,15 +209,17 @@
     signInGoogle,
     signInEmail,
     registerEmail,
-    signOut:async()=>{const user=await currentUser().catch(()=>null);try{if(user)sessionStorage.removeItem('gbc_member_session_'+user.uid);}catch(_){}return getAuth().signOut();},
+    signOut:async()=>{window.__GBC_LAST_ACCESS=null;const user=await currentUser().catch(()=>null);try{if(user)sessionStorage.removeItem('gbc_member_session_'+user.uid);}catch(_){}return getAuth().signOut();},
     verify:key=>request('verify',{key},true),
     requestLicense:payload=>request('license:request',payload,true),
     resetPassword:email=>ensureLocalPersistence().then(auth=>{const value=String(email||'').trim();if(!value)throw new Error('Email wajib diisi.');return auth.sendPasswordResetEmail(value);}),
     session:async(tool)=>{
+      // ingat hasil sah terakhir agar gate tidak menampilkan verifikasi kedua
+      const remember=r=>{window.__GBC_LAST_ACCESS=r&&r.valid?{at:Date.now(),state:r}:null;return r;};
       const selectedTool=String(tool||currentTool());
-      try{const owner=await request('session',{tool:selectedTool},false);if(owner&&owner.valid&&owner.owner)return owner;}
+      try{const owner=await request('session',{tool:selectedTool},false);if(owner&&owner.valid&&owner.owner)return remember(owner);}
       catch(error){if(error.status!==401)throw error;}
-      return request('session',{tool:selectedTool},true);
+      return remember(await request('session',{tool:selectedTool},true));
     },
     release:()=>request('release',{},true),
     publicSettings:async()=>{
