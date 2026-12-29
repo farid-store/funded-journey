@@ -7,7 +7,8 @@ if (!$('croBody')) return;
 const KEY = 'ffx_cost_roi_v1';
 const API = (new URLSearchParams(location.search).get('api') || 'https://funded-journey-nu.vercel.app').replace(/\/+$/, '');
 const EP = API + '/api/webhook';
-const pk = () => { try { return sessionStorage.getItem('ffx_pt_key') || ''; } catch (e) { return ''; } };
+const OWNER_KEY = 'ffx_pt_key', OWNER_HINT = 'ffx_pt_ownerhint';
+const pk = () => { try { return sessionStorage.getItem(OWNER_KEY) || ''; } catch (e) { return ''; } };
 const MON = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 const ST = {
   funded:{t:'Funded',k:'ok'}, passed:{t:'Lulus Challenge',k:'ok'}, active:{t:'Aktif',k:'ok'},
@@ -97,7 +98,7 @@ const uid = () => 'u' + Date.now().toString(36) + Math.random().toString(36).sli
 const clone = o => JSON.parse(JSON.stringify(o));
 
 
-const ownerOK = () => { try { return new URLSearchParams(location.search).get('owner') === '1' || !!localStorage.getItem('ffx_pt_ownerhint') || !!sessionStorage.getItem('ffx_pt_key'); } catch (e) { return false; } };
+const ownerOK = () => !!pk();
 
 let S = load();
 const U = {q:'', reveal:false};
@@ -109,6 +110,112 @@ function save(){ S.dirty = true; persist(); schedSync(); }
 let syncing = false, again = false, syncT = null;
 const SK = {ok:'ok', warn:'warn', bad:'bad', info:'info'};
 function setSync(txt, k){ const el = $('croSync'); if (el) { el.textContent = txt; el.className = 'intel-status ' + (SK[k] || ''); el.title = txt; } }
+
+/* ---------- akses pemilik langsung dari ROI Tracker ---------- */
+function ensureOwnerUnlock(){
+  let overlay = $('croOwnerUnlock');
+  if (overlay) return overlay;
+  const style = document.createElement('style');
+  style.id = 'cro-owner-unlock-style';
+  style.textContent = `
+    #croOwnerUnlock{position:fixed;inset:0;z-index:100000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(5,8,12,.82);backdrop-filter:blur(8px)}
+    #croOwnerUnlock.is-open{display:flex}
+    #croOwnerUnlock .cro-owner-dialog{width:min(420px,100%);padding:22px;background:var(--panel,var(--bg1,#15191e));color:var(--text,#f2efe8);border:1px solid var(--line2,rgba(197,164,109,.28));border-radius:14px;box-shadow:0 24px 80px rgba(0,0,0,.48)}
+    #croOwnerUnlock h3{margin:0;font:700 17px var(--fh,Georgia,serif);letter-spacing:.02em}
+    #croOwnerUnlock p{margin:7px 0 16px;color:var(--muted,#a5a7a8);font-size:12px;line-height:1.55}
+    #croOwnerUnlock label{display:grid;gap:7px;color:var(--muted,#a5a7a8);font-size:11px}
+    #croOwnerUnlock input{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid var(--line2,rgba(197,164,109,.28));border-radius:8px;background:var(--bg0,#0d1013);color:var(--text,#f2efe8);font:inherit}
+    #croOwnerUnlock .cro-owner-status{min-height:18px;margin-top:10px;color:var(--muted,#a5a7a8);font-size:11px}
+    #croOwnerUnlock .cro-owner-status.bad{color:var(--red,#ef6270)}
+    #croOwnerUnlock .cro-owner-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+  `;
+  document.head.appendChild(style);
+  overlay = document.createElement('div');
+  overlay.id = 'croOwnerUnlock';
+  overlay.innerHTML = `
+    <form class="cro-owner-dialog" role="dialog" aria-modal="true" aria-labelledby="croOwnerUnlockTitle">
+      <h3 id="croOwnerUnlockTitle">🔒 Akses Pemilik ROI Tracker</h3>
+      <p>Masukkan kunci pemilik yang sama dengan akses Partner untuk mengaktifkan pengelolaan akun, withdrawal, sinkronisasi, dan ekspor.</p>
+      <label>Kunci Pemilik
+        <input id="croOwnerUnlockKey" type="password" autocomplete="current-password" required placeholder="Masukkan kunci pemilik">
+      </label>
+      <div id="croOwnerUnlockStatus" class="cro-owner-status" role="status"></div>
+      <div class="cro-owner-actions">
+        <button type="button" class="btn ghost" data-cro-unlock-close>Batal</button>
+        <button type="submit" class="btn primary" id="croOwnerUnlockSubmit">Masuk</button>
+      </div>
+    </form>`;
+  document.body.appendChild(overlay);
+  const close = () => { overlay.classList.remove('is-open'); overlay.setAttribute('aria-hidden','true'); };
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay || e.target.closest('[data-cro-unlock-close]')) close();
+  });
+  overlay.querySelector('form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const input = $('croOwnerUnlockKey'), status = $('croOwnerUnlockStatus'), submit = $('croOwnerUnlockSubmit');
+    const key = String(input.value || '').trim();
+    if (!key) { input.focus(); return; }
+    submit.disabled = true; status.className = 'cro-owner-status'; status.textContent = 'Memeriksa kunci pemilik…';
+    try {
+      const r = await api({action:'partners:auth', key});
+      if (r.st === 200 && r.j && r.j.ok) {
+        try { sessionStorage.setItem(OWNER_KEY, key); localStorage.setItem(OWNER_HINT, '1'); } catch (err) {}
+        input.value = ''; close(); render(); await sync();
+      } else {
+        status.className = 'cro-owner-status bad';
+        status.textContent = r.st === 401 ? 'Kunci pemilik salah.' : r.st === 503 ? 'PARTNERS_ADMIN_KEY belum dikonfigurasi di server.' : 'Gagal login (' + r.st + '). Coba lagi.';
+      }
+    } catch (err) {
+      status.className = 'cro-owner-status bad'; status.textContent = 'Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.';
+    } finally { submit.disabled = false; }
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  return overlay;
+}
+function mountOwnerLock(){
+  const fxLabel = document.querySelector('#croTools .cro-fx');
+  if (!fxLabel) return;
+  let button = $('croOwnerLock');
+  if (!button) {
+    button = document.createElement('button');
+    button.id = 'croOwnerLock'; button.type = 'button'; button.className = 'btn ghost';
+    button.style.cssText = 'min-width:36px;padding:6px 10px;line-height:1';
+    button.setAttribute('aria-label','Login kunci pemilik');
+    button.title = 'Masukkan kunci pemilik';
+    fxLabel.insertAdjacentElement('afterend', button);
+  }
+  if (!button.__croOwnerLockBound) {
+    button.__croOwnerLockBound = true;
+    button.addEventListener('click', () => {
+      if (ownerOK()) return;
+      const modal = ensureOwnerUnlock();
+      modal.classList.add('is-open'); modal.setAttribute('aria-hidden','false');
+      $('croOwnerUnlockStatus').textContent = '';
+      $('croOwnerUnlockKey').focus();
+    });
+  }
+  ensureOwnerUnlock();
+}
+function syncOwnerControls(ok){
+  const tools = $('croTools'), lock = $('croOwnerLock');
+  if (tools) {
+    tools.hidden = false;
+    tools.querySelectorAll('button:not(#croOwnerLock), input').forEach(el => {
+      el.disabled = !ok;
+      if (!ok) el.setAttribute('aria-disabled','true'); else el.removeAttribute('aria-disabled');
+    });
+  }
+  if (lock) {
+    lock.textContent = ok ? '🔓' : '🔒';
+    lock.disabled = ok;
+    lock.title = ok ? 'Akses pemilik aktif' : 'Masuk dengan kunci pemilik';
+    lock.setAttribute('aria-label', lock.title);
+  }
+  const message = $('croLock')?.querySelector('p');
+  if (message) message.textContent = 'Tracker terkunci. Klik ikon gembok di samping kurs USD→IDR, lalu masukkan kunci pemilik untuk mengaktifkan fitur.';
+  const partnerLink = $('croLock')?.querySelector('[data-cro="goto-partner"]');
+  if (partnerLink) partnerLink.hidden = true;
+}
 async function api(body){
   const r = await fetch(EP, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
   let j = {}; try { j = await r.json(); } catch (e) {}
@@ -123,7 +230,11 @@ async function sync(){
   syncing = true; setSync('Menyinkronkan…', 'info');
   const finish = r => {
     if (r.j && r.j.ok) { S.rev = r.j.rev; S.dirty = false; persist(); setSync('✓ Tersinkron ' + new Date().toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'}), 'ok'); return true; }
-    if (r.st === 401) setSync('Kunci pemilik salah / kedaluwarsa', 'bad'); else if (r.st === 503) setSync('Server: PARTNERS_ADMIN_KEY belum diisi', 'bad'); else setSync('Gagal sinkron · tersimpan lokal', 'bad');
+    if (r.st === 401 || r.st === 503) {
+      try { sessionStorage.removeItem(OWNER_KEY); } catch (e) {}
+      setSync(r.st === 401 ? 'Kunci pemilik salah / kedaluwarsa' : 'Server: PARTNERS_ADMIN_KEY belum diisi', 'bad');
+      render();
+    } else setSync('Gagal sinkron · tersimpan lokal', 'bad');
     return false;
   };
   const push = base => api({action:'costroi:save', key:pk(), baseRev:base, rows:S.rows, wd:S.wd, fx:S.fx});
@@ -325,7 +436,9 @@ function renderLedger(D){
 }
 function render(){
   const ok = ownerOK();
-  $('croLock').hidden = ok; $('croBody').hidden = !ok; $('croTools').hidden = !ok;
+  $('croLock').hidden = ok; $('croBody').hidden = !ok;
+  $('croTools').hidden = false;
+  syncOwnerControls(ok);
   if (!ok) return;
   const D = compute();
   const fx = $('croFx'); if (fx && document.activeElement !== fx) fx.value = S.fx || '';
@@ -598,5 +711,6 @@ document.querySelector('.tab[data-view="intel"]')?.addEventListener('click', () 
 window.addEventListener('online', () => sync());
 setInterval(() => { if (document.getElementById('view-intel')?.classList.contains('active') && !S.dirty) sync(); }, 90000);
 window.addEventListener('storage', e => { if (e.key === KEY) { S = load(); render(); } });
+mountOwnerLock();
 render(); sync();
 })();
