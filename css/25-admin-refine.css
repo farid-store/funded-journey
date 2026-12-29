@@ -1,0 +1,41 @@
+/* 25-admin-refine: lapisan tampilan admin. Hapus <link>-nya untuk rollback. */
+html body.gbc-admin{font-size:13.5px;overflow-x:clip}
+body.gbc-admin .ad-shell{grid-template-columns:248px minmax(0,1fr)}
+body.gbc-admin .ad-sidebar{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+body.gbc-admin .ad-nav{gap:16px;flex:none}
+body.gbc-admin .ad-nav button{padding:9px 12px;border-radius:8px}
+body.gbc-admin .ad-sidebar-foot{flex:none}
+body.gbc-admin .ad-main{max-width:1440px;padding:28px clamp(16px,2.6vw,36px) 56px}
+body.gbc-admin .ad-top{flex-wrap:wrap;margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--ad-border)}
+body.gbc-admin .ad-top>div{flex:1 1 280px;min-width:0}
+body.gbc-admin .ad-top p{font-size:12.5px}
+body.gbc-admin .ad-card,body.gbc-admin .ad-stat{border-radius:12px;padding:20px;min-width:0}
+body.gbc-admin .ad-grid{gap:14px}
+body.gbc-admin .ad-btn{border-radius:8px}
+body.gbc-admin .ad-field{font-size:11.5px;align-content:start}
+body.gbc-admin .ad-field.full{min-width:0}
+body.gbc-admin :is(.ad-toolbar,.ad-form,.ad-login-card) :is(input:not([type=checkbox],[type=radio],[type=color],[type=file]),select,textarea){min-height:40px;border-radius:8px;font-size:12.5px}
+body.gbc-admin input:is([type=checkbox],[type=radio]){width:16px;height:16px;flex:none;padding:0;accent-color:var(--ad-gold);vertical-align:middle}
+body.gbc-admin input[type=color]{height:40px;padding:4px;cursor:pointer}
+body.gbc-admin :is(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--ad-gold);outline-offset:2px}
+body.gbc-admin .ad-table-wrap{border-radius:10px;max-height:70vh;overscroll-behavior-x:contain}
+body.gbc-admin .ad-table-wrap th{position:sticky;top:0;z-index:1;background:#141c26;white-space:nowrap}
+body.gbc-admin .ad-table-wrap td{overflow-wrap:break-word;font-size:12px}
+body.gbc-admin .ad-table-wrap tbody tr:hover td{background:rgba(217,182,111,.04)}
+body.gbc-admin .ad-editor-details>summary{cursor:pointer;padding:10px 0}
+body.gbc-admin .ad-message:empty{min-height:0;margin:0}
+body.gbc-admin .ad-modal-card{border-radius:14px;max-height:90dvh}
+@media(max-width:760px){
+ body.gbc-admin .ad-shell{display:block}
+ body.gbc-admin .ad-sidebar{overflow:visible;position:relative;height:auto}
+ /* menu satu baris yang bisa digeser */
+ body.gbc-admin .ad-nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+ body.gbc-admin .ad-nav-group{display:flex;gap:6px;flex:none}
+ body.gbc-admin .ad-nav-group>small{display:none}
+ body.gbc-admin .ad-nav button{width:auto;white-space:nowrap}
+ body.gbc-admin .ad-card,body.gbc-admin .ad-stat{padding:14px}
+ body.gbc-admin .ad-toolbar>input{max-width:none}
+ body.gbc-admin :is(input:not([type=checkbox],[type=radio]),select,textarea){font-size:16px!important}
+}
+/* sidebar berhenti di bawah header (tinggi header 67px) */
+@media(min-width:761px){body.gbc-admin .ad-sidebar{top:67px;height:calc(100vh - 67px);height:calc(100dvh - 67px)}}
