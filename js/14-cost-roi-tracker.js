@@ -563,7 +563,7 @@ function drawRoiCard(ctx,W,H,d){
   };
   // ---- tabel firm (jumlah baris mengikuti ruang)
   const table=(x,y,w,h)=>{card(x,y,w,h);ribbon(x,y,'PROP FIRM PORTFOLIO');tx(`${firms.length} firm tercatat`,x+w-16,y+19,11,C.mut,500,'right');
-    const cols=[x+w*.50,x+w*.65,x+w*.77],px=x+w-18;
+    const cols=[x+w*.47,x+w*.60,x+w*.725],px=x+w-18;
     tx('Prop Firm',x+18,y+50,11,C.gold2,700);['Profit','Loss','Net P/L'].forEach((t,i)=>tx(t,cols[i],y+50,11,C.gold2,700,'center'));tx('ROI',px-22,y+50,11,C.gold2,700,'right');line(x+14,y+61,x+w-14,y+61);
     const space=h-66;let n=Math.min(firms.length,Math.floor(space/44));if(n<firms.length)n=Math.max(1,Math.floor((space-30)/44));
     const rh=Math.min(56,(space-(n<firms.length?30:0))/Math.max(1,n));
