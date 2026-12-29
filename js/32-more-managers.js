@@ -81,7 +81,7 @@ function createMount(key,cfg){
  const host=$(cfg.mount);if(!host||host.dataset.ready==='1')return;
  host.dataset.ready='1';
  const prefix='mm-'+key,columns=cfg.columns;
- const editor=cfg.fields.map(f=>fieldMarkup(prefix,f)).join('');
+ const editor=(cfg.fields||[]).map(f=>fieldMarkup(prefix,f)).join('');
  const editorCard=cfg.readOnly?'':'<details class="ad-editor-details" open><summary id="'+prefix+'-summary">ADD / EDIT RECORD</summary><form class="ad-form" id="'+prefix+'-form">'+editor+
   '<label class="ad-field"><span><input type="checkbox" id="'+prefix+'-published" checked> Published on public portal</span></label>'+
   '<div class="ad-field full"><div class="ad-actions"><button class="ad-btn" type="submit">SAVE / PUBLISH</button><button class="ad-btn secondary" type="button" data-mm-clear>CLEAR FORM</button></div></div></form></details>';
