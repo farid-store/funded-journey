@@ -170,7 +170,7 @@ async function licenseAction(b){
 }
 $('adminLoginForm').addEventListener('submit',e=>{e.preventDefault();login();});
 $('adminNav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){section(b.dataset.tab);if(b.dataset.tab==='activations')loadRegisteredMembers();}});
-$('openOwnerTerminal').addEventListener('click',()=>{location.href='/terminal.html';});
+$('openOwnerTerminal').addEventListener('click',()=>{location.href='/#terminal';});
 $('adminLogout').addEventListener('click',async()=>{try{await api('admin:logout');}catch(_){}location.reload();});
 $('createLicenseOpen').addEventListener('click',()=>{$('createdKeys').hidden=true;$('createLicenseForm').reset();$('createLicenseMessage').textContent='';$('createCount').value=1;renderPlans();$('createLicenseModal').classList.add('open');});
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>closeModal(b.dataset.close)));
