@@ -31,7 +31,7 @@ for view, slug, title, _ in TOOLS:
     s = src
     head, sep, tail = s.partition('<title>')
     s = head + sep + html.escape(title) + ' · ' + tail
-    s = s.replace('href="css/', 'href="../css/').replace('src="js/', 'src="../js/').replace('href="theme/', 'href="../theme/').replace('src="theme/', 'src="../theme/')
+    s = s.replace('href="css/', 'href="../css/').replace('src="js/', 'src="../js/').replace('href="trading-tools/theme/', 'href="theme/').replace('src="trading-tools/theme/', 'src="theme/')
     s = s.replace('</head>', '<link rel="stylesheet" href="css/trading-tools.css">\\n</head>', 1)
     nav = (f'<div class="tt-bar"><a href="trading-tools.html">← Trading Tools</a>'
            f'<details class="tt-menu"><summary>{html.escape(title)}</summary><nav>{menu(view)}</nav></details></div>\n  ')
