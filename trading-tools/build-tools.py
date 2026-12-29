@@ -33,7 +33,7 @@ for view, slug, title, _ in TOOLS:
     s = head + sep + html.escape(title) + ' · ' + tail
     s = s.replace('href="css/', 'href="../css/').replace('src="js/', 'src="../js/').replace('href="trading-tools/theme/', 'href="theme/').replace('src="trading-tools/theme/', 'src="theme/')
     s = s.replace('</head>', '<link rel="stylesheet" href="css/trading-tools.css">\\n</head>', 1)
-    nav = (f'<div class="tt-bar"><a href="trading-tools.html">← Trading Tools</a>'
+    nav = (f'<div class="tt-bar"><a href="https://funded-journey-nu.vercel.app/#terminal">← Terminal</a>'
            f'<details class="tt-menu"><summary>{html.escape(title)}</summary><nav>{menu(view)}</nav></details></div>\n  ')
     assert '<div class="layout">' in s
     s = s.replace('<div class="layout">', nav + '<div class="layout">', 1)
@@ -48,6 +48,6 @@ for view, slug, title, _ in TOOLS:
 <title>Trading Tools</title><link rel="stylesheet" href="css/trading-tools.css"></head>
 <body class="tt-home"><main><h1>Trading Tools</h1>
 <nav class="tt-grid">{menu(None)}</nav>
-<p><a href="../terminal.html">Kembali ke Terminal</a></p></main></body></html>
+<p><a href="https://funded-journey-nu.vercel.app/#terminal">Kembali ke Terminal</a></p></main></body></html>
 ''', encoding='utf-8', newline='\n')
 print('OK:', len(TOOLS), 'halaman tool + trading-tools.html')
