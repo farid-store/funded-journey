@@ -63,19 +63,28 @@
    
 <link rel="stylesheet" href="../css/19-quantum-dom-montecarlo.css" id="qmc-style">
 
-<link rel="stylesheet" href="css/trading-tools.css">
-<link rel="stylesheet" href="../css/22-landing-shell.css">
+<style id="tt-directory-terminal-style">
+.layout{display:block!important;min-height:0!important}.layout>.nav{display:none!important}.layout>.stage{width:100%!important;max-width:none!important;min-width:0!important}.layout>.stage>#state,.layout>.stage>#content{display:none!important}
+#ttDirectory{display:block!important;width:min(1440px,100%);margin:0 auto;padding:clamp(18px,3vw,38px);color:var(--text,#edf0f4)}
+.tt-directory-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin:0 0 30px;padding:0 0 22px;border-bottom:1px solid var(--line,rgba(255,255,255,.12))}
+.tt-directory-eyebrow{font:600 10px/1.4 'JetBrains Mono',monospace;letter-spacing:.16em;color:#d4a63c}.tt-directory-heading h1{font:700 clamp(28px,4vw,42px)/1.1 'Chakra Petch',sans-serif;margin:9px 0;color:inherit}.tt-directory-heading p{margin:0;color:var(--muted,#9ca5b1);font-size:13px}.tt-directory-count{flex:none;border:1px solid rgba(212,166,60,.45);border-radius:999px;padding:8px 12px;color:#d4a63c;font:700 11px 'JetBrains Mono',monospace}
+.tt-directory-group{margin:0 0 30px}.tt-directory-group h2{margin:0 0 12px;color:var(--muted,#9ca5b1);font:700 11px 'JetBrains Mono',monospace;letter-spacing:.12em}.tt-directory-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.tt-directory-card{position:relative;display:flex;flex-direction:column;min-height:150px;padding:17px;border:1px solid var(--line,rgba(255,255,255,.12));border-radius:12px;background:linear-gradient(145deg,rgba(255,255,255,.035),rgba(255,255,255,.012));color:inherit;text-decoration:none;transition:border-color .18s,transform .18s}.tt-directory-card:hover{border-color:rgba(212,166,60,.7);transform:translateY(-2px)}
+.tt-directory-index{font:600 10px 'JetBrains Mono',monospace;color:#d4a63c;margin-bottom:13px}.tt-directory-card strong{font:650 16px 'Chakra Petch',sans-serif}.tt-directory-card small{margin-top:6px;color:var(--muted,#9ca5b1);font-size:11px;line-height:1.5}.tt-directory-open{margin-top:auto;padding-top:15px;color:#d4a63c;font:700 9px 'JetBrains Mono',monospace;letter-spacing:.1em}.tt-directory-foot{padding:16px 0;color:var(--muted,#858e9a);font:10px 'JetBrains Mono',monospace;letter-spacing:.12em;border-top:1px solid var(--line,rgba(255,255,255,.1))}.tt-directory-foot span{color:#d4a63c}
+@media(max-width:900px){.tt-directory-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){#ttDirectory{padding:18px 14px}.tt-directory-heading{align-items:flex-start}.tt-directory-count{font-size:9px;padding:7px 9px}.tt-directory-grid{grid-template-columns:1fr}.tt-directory-card{min-height:130px}}
+</style><link rel="stylesheet" href="../css/22-landing-shell.css">
 <link rel="preload" as="script" href="/js/gbc-header.js">
 <link rel="stylesheet" href="/css/gbc-ds.css">
+<link rel="stylesheet" href="css/trading-tools.css">
 </head>
-<body class="g-terminal g-toolpage">
+<body class="g-terminal">
 <script src="/js/gbc-header.js"></script>
 <div class="world" aria-hidden="true">
   <div class="stars"></div><div class="horizon"></div><div class="floor"></div><div class="sparks"></div>
 </div>
 
 <div class="app">
-  <div class="gbc-shell-header"><a class="gbc-shell-brand" href="/"><span class="gbc-shell-mark"><span>G</span></span><span>GOLDEN BREAK CAPITAL<small>TRADING INTELLIGENCE</small></span></a><nav class="gbc-shell-links"><a href="/">Platform</a><a href="/terminal.html">Tools Directory</a><a href="/trading-tools/tool-account-dashboard.html">Account Dashboard</a></nav><a class="gbc-shell-cta" href="/terminal.html">OPEN TERMINAL ↗</a></div>
+  <div class="gbc-shell-header"><a class="gbc-shell-brand" href="/"><span class="gbc-shell-mark"><span>G</span></span><span>GOLDEN BREAK CAPITAL<small>TRADING INTELLIGENCE</small></span></a><nav class="gbc-shell-links"><a href="/">Platform</a><a href="https://funded-journey-nu.vercel.app/#terminal">Tools Directory</a><a href="/trading-tools/tool-account-dashboard.html">Account Dashboard</a></nav><a class="gbc-shell-cta" href="https://funded-journey-nu.vercel.app/#terminal">OPEN TERMINAL ↗</a></div>
   <header class="hud">
     <div class="brand gpanel tilt">
       <div class="logo" aria-label="Golden Break Terminal"><div class="coin">
@@ -110,7 +119,7 @@
       <div class="rchip"><span class="ri">🛡️</span><label>Margin</label><b id="hudMargin">—</b><small id="hudMarginSub"></small></div>
     </div>
 
-    <div class="top-actions gpanel">
+    <div class="top-actions gpanel"><a href="#ttDirectory" style="display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 12px;border:1px solid rgba(212,166,60,.55);border-radius:8px;color:#d4a63c;text-decoration:none;font-weight:700;white-space:nowrap">Trading Tools</a>
       <select id="accountSelect" class="sel"><option value="">Memuat akun…</option></select>
       <div class="status"><i id="dot" class="dot"></i><div><b id="status">Menghubungkan</b><small id="statusSub">Firestore</small></div></div>
       <span class="spacer"></span>
@@ -134,7 +143,7 @@
   <div id="diagBanner"></div>
   <div id="alertsBox" class="alerts"></div>
 
-  <div class="tt-bar"><a class="tt-dashboard" href="tool-account-dashboard.html">Account Dashboard</a><a href="../terminal.html">← Trading Tools</a><details class="tt-menu"><summary>Terminal</summary><nav><div class="tt-group"><b>Analisis</b><a data-tool="mtf" href="tool-trend.html">Trend Multi-TF</a><a data-tool="liq" href="tool-liquidity.html">Liquidity Heatmap</a><a data-tool="kl" href="tool-key-levels.html">Key Levels</a><a data-tool="qdom" href="tool-quantum-dom.html">Quantum DOM</a><a data-tool="sig" href="tool-sinyal.html">Sinyal</a><a data-tool="terminal" href="tool-terminal.html" aria-current="page">Terminal</a></div><div class="tt-group"><b>Latihan & Jurnal</b><a data-tool="backtest" href="tool-backtest.html">Backtest Lab</a><a data-tool="edge" href="tool-edge-lab.html">Edge Lab</a><a data-tool="journal" href="tool-journal.html">Journal</a><a data-tool="challenge" href="tool-challenge.html">Challenge</a></div><div class="tt-group"><b>Risiko & Akun</b><a data-tool="risk" href="tool-risk.html">Risk & Margin Guard</a><a data-tool="compliance" href="tool-compliance.html">Compliance Auditor</a><a data-tool="share" href="tool-share.html">Share & Sertifikat</a><a data-tool="intel" href="tool-command-intel.html">Command Intel</a><a data-tool="wallet" href="tool-wallet.html">Payout Wallet</a></div></nav></details></div>
+  <div class="tt-bar"><a class="tt-dashboard" href="tool-account-dashboard.html">Account Dashboard</a><a href="https://funded-journey-nu.vercel.app/#terminal">← Terminal</a><details class="tt-menu"><summary>Terminal</summary><nav><div class="tt-group"><b>Analisis</b><a data-tool="mtf" href="tool-trend.html">Trend Multi-TF</a><a data-tool="liq" href="tool-liquidity.html">Liquidity Heatmap</a><a data-tool="kl" href="tool-key-levels.html">Key Levels</a><a data-tool="qdom" href="tool-quantum-dom.html">Quantum DOM</a><a data-tool="sig" href="tool-sinyal.html">Sinyal</a><a data-tool="terminal" href="tool-terminal.html" aria-current="page">Terminal</a></div><div class="tt-group"><b>Latihan &amp; Jurnal</b><a data-tool="backtest" href="tool-backtest.html">Backtest Lab</a><a data-tool="edge" href="tool-edge-lab.html">Edge Lab</a><a data-tool="journal" href="tool-journal.html">Journal</a><a data-tool="challenge" href="tool-challenge.html">Challenge</a></div><div class="tt-group"><b>Risiko &amp; Akun</b><a data-tool="risk" href="tool-risk.html">Risk &amp; Margin Guard</a><a data-tool="compliance" href="tool-compliance.html">Compliance Auditor</a><a data-tool="share" href="tool-share.html">Share &amp; Sertifikat</a><a data-tool="intel" href="tool-command-intel.html">Command Intel</a><a data-tool="wallet" href="tool-wallet.html">Payout Wallet</a></div><div class="tt-group"><b>Eksekusi &amp; Akun</b><a data-tool="control" href="tool-control.html">Trade Control</a><a data-tool="positions" href="tool-positions.html">Posisi Terbuka</a><a data-tool="orders" href="tool-orders.html">Pending Orders</a><a data-tool="history" href="tool-history.html">Trade History</a><a data-tool="accounts" href="tool-accounts.html">Manajemen Akun</a></div><div class="tt-group"><b>Laporan &amp; Info</b><a data-tool="analytics" href="tool-analytics.html">Analytics</a><a data-tool="calendar" href="tool-pnl-calendar.html">Kalender PnL</a><a data-tool="portfolio" href="tool-portfolio.html">Portfolio</a><a data-tool="news" href="tool-news.html">News &amp; Event</a><a data-tool="partner" href="tool-partner.html">Partner &amp; Promo</a></div></nav></details></div>
   <div class="layout">
     <nav class="nav">
       <button class="tab" data-view="terminal"><span class="tico" style="--c1:#35e0ff;--c2:#2461a8"><span>🖥️</span></span><span>Terminal</span></button>
@@ -1356,7 +1365,7 @@
     <p style="color:var(--faint);font-size:9.5px;margin-top:12px;line-height:1.6">Data diambil langsung dari explorer/node publik (Blockstream, TronGrid, Etherscan, BSC RPC) di sisi browser member. Hanya alamat wallet publik yang digunakan — tidak ada private key yang pernah disimpan atau dikirim ke mana pun. Khusus wallet BEP20 (BNB Chain), riwayat transaksi masuk hanya mencakup beberapa jam terakhir karena memakai node RPC gratis; saldo live tetap akurat.</p>
   </section>
 
-      <nav class="gbc-mobile-nav" aria-label="Navigasi utama"><a href="/trading-tools/tool-account-dashboard.html"><span>▤</span>Account</a><a href="/trading-tools/tool-trend.html"><span>⌁</span>Market</a><a href="/trading-tools/tool-liquidity.html"><span>◫</span>Liquidity</a><a class="gbc-home" href="/terminal.html" aria-label="Terminal Home">G</a><a href="/trading-tools/tool-backtest.html"><span>◷</span>Backtest</a><a href="/trading-tools/tool-journal.html"><span>≡</span>Journal</a><a href="/trading-tools/tool-risk.html"><span>◇</span>Risk</a></nav>
+      <nav class="gbc-mobile-nav" aria-label="Navigasi utama"><a href="/trading-tools/tool-account-dashboard.html"><span>▤</span>Account</a><a href="/trading-tools/tool-trend.html"><span>⌁</span>Market</a><a href="/trading-tools/tool-liquidity.html"><span>◫</span>Liquidity</a><a class="gbc-home" href="https://funded-journey-nu.vercel.app/#terminal" aria-label="Terminal Home">G</a><a href="/trading-tools/tool-backtest.html"><span>◷</span>Backtest</a><a href="/trading-tools/tool-journal.html"><span>≡</span>Journal</a><a href="/trading-tools/tool-risk.html"><span>◇</span>Risk</a></nav>
       <footer class="footer">Golden Break Terminal · Firebase-powered account monitoring · EA: FaridFX_FiboManager_EA.mq5 v4.14 · Harga XAU/USD: feed publik (bukan harga broker) · Not financial advice</footer>
       <div class="gbc-site-footer"><span>© GOLDEN BREAK CAPITAL</span><span>TRADING INTELLIGENCE · LICENSED ACCESS</span><a href="/">HOME ↗</a></div>
     </div>
@@ -1476,6 +1485,6 @@
 
 <script src="../js/25-license-client.js"></script>
 <script src="../js/27-terminal-license-gate.js"></script>
-<script src="js/trading-tools.js" data-view="terminal"></script>
 
+<script src="js/trading-tools.js" data-view="terminal"></script>
 </body></html>
