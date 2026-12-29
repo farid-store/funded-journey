@@ -45,6 +45,9 @@ MENU_PAGES = [row for row in PAGES if row[0] != "overview"]
 
 
 OVERVIEW_EXTRA = """
+      <div class="section-head"><div><h2>Live Positions</h2><p>Posisi market yang sedang terbuka</p></div><button class="btn ghost" data-jump="positions">Lihat semua</button></div>
+      <div class="card table-card"><div class="table-scroll"><table id="overviewPos"></table></div></div>
+
       <div class="section-head" style="margin-top:18px"><div><h2>Pending Orders</h2><p>Limit / Stop orders yang menunggu eksekusi</p></div><button class="btn ghost" data-jump="orders">Lihat semua</button></div>
       <div class="card table-card"><div class="table-scroll"><table id="overviewOrders"></table></div></div>
 
@@ -113,13 +116,16 @@ def menu(active):
     return "".join(out)
 
 
-source = (ROOT.parent / "terminal.html").read_text(encoding="utf-8")
+master_path = ROOT.parent / "terminal.html"
+if not master_path.exists():
+    master_path = ROOT.parent / "ntah.txt"
+source = master_path.read_text(encoding="utf-8")
 source = remove_section(source, "ttDirectory")
 
 for view, slug, menu_title, _group, browser_title in PAGES:
     assert f'data-view="{view}"' in source and f'id="view-{view}"' in source, view
     content = source
-    # Standalone tool pages must activate the shared login/license gate.
+    # Standalone pages must activate the shared login/license gate on direct URLs.
     content = content.replace('<body class="g-terminal">', '<body class="g-terminal g-toolpage">', 1)
     if view == "overview":
         content = insert_into_section(content, "view-overview", OVERVIEW_EXTRA)
