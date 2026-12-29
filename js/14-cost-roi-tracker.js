@@ -676,7 +676,7 @@ async function renderRoiPng(W,H){
     const sectionTop=y+Math.round(2*s),available=footerY-sectionTop-Math.round(10*s);
     const firmTitleH=Math.round(39*s),wdTitleH=Math.round(39*s);
     const firmRow=Math.round((square?42:48)*s),wdRow=Math.round((square?38:43)*s);
-    const desiredF=Math.min(firms.length,square?6:9),desiredW=Math.min(wds.length,square?4:6);
+    const desiredF=Math.min(firms.length,square?6:14),desiredW=Math.min(wds.length,square?4:6);
     const noteF=firms.length>desiredF?Math.round(20*s):0,noteW=wds.length>desiredW?Math.round(20*s):0;
     const remaining=Math.max(firmTitleH+firmRow+noteF+wdTitleH+wdRow,available);
     const firmBudget=Math.min(firmTitleH+desiredF*firmRow+noteF,Math.max(firmTitleH+firmRow,remaining*.70));
