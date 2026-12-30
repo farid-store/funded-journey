@@ -209,13 +209,17 @@
     signInGoogle,
     signInEmail,
     registerEmail,
-    signOut:async()=>{window.__GBC_LAST_ACCESS=null;const user=await currentUser().catch(()=>null);try{if(user)sessionStorage.removeItem('gbc_member_session_'+user.uid);}catch(_){}return getAuth().signOut();},
+    signOut:async()=>{window.__GBC_LAST_ACCESS=null;try{sessionStorage.removeItem('gbc_access');sessionStorage.removeItem('gbc_acct');}catch(_){}const user=await currentUser().catch(()=>null);try{if(user)sessionStorage.removeItem('gbc_member_session_'+user.uid);}catch(_){}return getAuth().signOut();},
     verify:key=>request('verify',{key},true),
     requestLicense:payload=>request('license:request',payload,true),
     resetPassword:email=>ensureLocalPersistence().then(auth=>{const value=String(email||'').trim();if(!value)throw new Error('Email wajib diisi.');return auth.sendPasswordResetEmail(value);}),
     session:async(tool)=>{
       // ingat hasil sah terakhir agar gate tidak menampilkan verifikasi kedua
-      const remember=r=>{window.__GBC_LAST_ACCESS=r&&r.valid?{at:Date.now(),state:r}:null;return r;};
+      const remember=async r=>{window.__GBC_LAST_ACCESS=r&&r.valid?{at:Date.now(),state:r}:null;
+        try{const u=r&&r.valid&&await window.GBCLicense.currentUser();
+          if(u&&u.uid)sessionStorage.setItem('gbc_access',JSON.stringify({at:Date.now(),uid:u.uid,state:{valid:true,owner:!!r.owner,license:{features:(r.license&&r.license.features)||[]}}}));
+          else sessionStorage.removeItem('gbc_access');}catch(_){}
+        return r;};
       const selectedTool=String(tool||currentTool());
       try{const owner=await request('session',{tool:selectedTool},false);if(owner&&owner.valid&&owner.owner)return remember(owner);}
       catch(error){if(error.status!==401)throw error;}
@@ -406,6 +410,7 @@
     wrap.className='gbc-account-menu';
     wrap.innerHTML='<button class="gbc-account-trigger" id="gbcAccountTrigger" type="button" aria-haspopup="true" aria-expanded="false"><span class="gbc-account-avatar" id="gbcAccountAvatar">G</span><span class="gbc-account-copy"><strong id="gbcAccountName">LOGIN</strong><small id="gbcAccountEmail">Masuk ke akun Golden Break</small></span><span class="gbc-account-chevron" aria-hidden="true">⌄</span></button><div class="gbc-account-dropdown" id="gbcAccountDropdown" hidden><div class="gbc-account-state" id="gbcAccountState">ACCOUNT</div><button type="button" data-gbc-account-action="license">MASUKKAN LICENSE <span>↗</span></button><button type="button" class="gbc-account-logout" data-gbc-account-action="logout">KELUAR</button></div></div>';
     header.appendChild(wrap);
+    try{const c=JSON.parse(sessionStorage.getItem('gbc_acct')||'null');if(c){wrap.querySelector('#gbcAccountName').textContent=c.name;wrap.querySelector('#gbcAccountEmail').textContent=c.email;wrap.querySelector('#gbcAccountAvatar').textContent=c.initials;}}catch(_){}
     const trigger=wrap.querySelector('#gbcAccountTrigger'),dropdown=wrap.querySelector('#gbcAccountDropdown');
     let activeUid=null,licenseCheck=0;
     const close=()=>{dropdown.hidden=true;trigger.setAttribute('aria-expanded','false');wrap.classList.remove('is-open');};
@@ -414,6 +419,7 @@
       activeUid=user&& !user.isAnonymous ? user.uid : null;
       const avatar=wrap.querySelector('#gbcAccountAvatar'),name=wrap.querySelector('#gbcAccountName'),email=wrap.querySelector('#gbcAccountEmail'),state=wrap.querySelector('#gbcAccountState');
       avatar.replaceChildren();avatar.classList.remove('gbc-brand-mark');
+      try{if(activeUid)sessionStorage.setItem('gbc_acct',JSON.stringify({name:user.displayName||String(user.email||'').split('@')[0]||'Account',email:user.email||'',initials:initials(user)}));else sessionStorage.removeItem('gbc_acct');}catch(_){}
       if(activeUid){
         const label=user.displayName||String(user.email||'').split('@')[0]||'Account';
         name.textContent=label;email.textContent=user.email||'Email tidak tersedia';
