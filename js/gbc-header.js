@@ -44,7 +44,7 @@
  'body.g-shared .gbc-shell-header{display:none!important}body.g-shared .hud .brand{display:none!important}'+
  'html.gbc-license-pending .g-head,html.gbc-license-pending .g-head *{visibility:visible!important}html.gbc-license-pending .g-head{position:relative;z-index:2147483001;pointer-events:auto!important}'+
  'body.g-focus #accountStrip,body.g-focus #eaStrip,body.g-focus .account-strip,body.g-focus .ea-strip,body.g-focus .hud .ticker,body.g-focus .hud .res,body.g-focus .hud .bars,body.g-focus .layout>:not(.stage){display:none!important}body.g-focus .layout{display:block!important}'+
- '@view-transition{navigation:none}'+
+ '@view-transition{navigation:auto}html{background:#090b0f}::view-transition-group(root){animation-duration:.18s}::view-transition-group(gbc-header),::view-transition-group(gbc-footer){animation:none}::view-transition-old(gbc-header){display:none}::view-transition-new(gbc-header){animation:none}'+
  '::view-transition-old(root),::view-transition-new(root){animation:none!important}'+
  '::view-transition-old(gbc-header),::view-transition-new(gbc-header),::view-transition-old(gbc-footer),::view-transition-new(gbc-footer){animation:none!important}'+
  '@media(max-width:920px){.g-head{min-height:98px}.g-in{min-height:98px;padding:8px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:42px 38px;gap:5px 10px}.g-brand{grid-column:1;grid-row:1}.g-head-actions{grid-column:2;grid-row:1;margin:0}.g-head nav{grid-column:1/-1;grid-row:2;width:100%;min-height:38px;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;white-space:nowrap}.g-head nav::-webkit-scrollbar{display:none}.g-foot .g-in{grid-template-columns:1fr}.g-foot nav{justify-content:flex-start}.g-foot p{grid-column:1}}'+
@@ -114,4 +114,22 @@
   if(s.brandName)document.querySelectorAll('.g-name').forEach(function(n){n.textContent=s.brandName;});
   if(/^#[0-9a-f]{6}$/i.test(s.accentColor||''))document.documentElement.style.setProperty('--gbc-accent',s.accentColor);
  }).catch(function(){});
+})();
+/* Prefetch halaman tool saat disentuh/hover, dan skeleton selama halaman tool disiapkan. */
+(function(){
+ 'use strict';
+ var seen={};
+ function warm(e){var a=e.target.closest&&e.target.closest('a[href*="/trading-tools/"],a[href^="tool-"]');if(!a||seen[a.href]||new URL(a.href).origin!==location.origin)return;seen[a.href]=1;var l=document.createElement('link');l.rel='prefetch';l.href=a.href;document.head.appendChild(l);}
+ document.addEventListener('pointerover',warm,{passive:true});document.addEventListener('touchstart',warm,{passive:true});
+ if(location.pathname.indexOf('/trading-tools/tool-')!==0||location.pathname.indexOf('tool-proof')>-1)return;
+ var st=document.createElement('style');
+ st.textContent='#gbcSkel{position:fixed;left:0;right:0;top:66px;bottom:0;z-index:9000;background:#090b0f;padding:20px clamp(16px,2.4vw,34px);visibility:visible!important;pointer-events:none}#gbcSkel div{max-width:1372px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}#gbcSkel i{display:block;height:92px;border-radius:12px;visibility:visible!important;background:linear-gradient(90deg,#131821 25%,#1b222d 50%,#131821 75%);background-size:300% 100%;animation:gbcSk 1.2s linear infinite}#gbcSkel i.w{grid-column:1/-1;height:64px}#gbcSkel i.t{grid-column:1/-1;height:320px}@keyframes gbcSk{from{background-position:100% 0}to{background-position:-50% 0}}@media(max-width:700px){#gbcSkel div{grid-template-columns:repeat(2,1fr)}}';
+ document.head.appendChild(st);
+ var sk=document.createElement('div');sk.id='gbcSkel';sk.setAttribute('aria-hidden','true');sk.innerHTML='<div><i class="w"></i><i></i><i></i><i></i><i></i><i class="t"></i></div>';
+ document.body.appendChild(sk);
+ var start=Date.now(),timer=setInterval(function(){
+  var gate=document.getElementById('gbc-terminal-license-root'),pending=document.documentElement.classList.contains('gbc-license-pending');
+  var ready=!pending&&['content','state'].some(function(id){var el=document.getElementById(id);return el&&el.getClientRects().length;});
+  if(ready||(gate&&!gate.querySelector('#gbcLoadingView:not([hidden])'))||Date.now()-start>8000){clearInterval(timer);sk.remove();}
+ },80);
 })();
