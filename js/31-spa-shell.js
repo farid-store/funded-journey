@@ -28,6 +28,27 @@ function loadScript(src){
   document.body.appendChild(script);
  });
 }
+// tunggu CSS Terminal (lokal) selesai diunduh sebelum tampilan dibuka
+function stylesReady(){
+ const links=[...document.querySelectorAll('link[rel="stylesheet"][data-terminal-style]')].filter(l=>l.href.startsWith(location.origin));
+ const each=links.map(l=>l.sheet?null:new Promise(done=>{l.addEventListener('load',done,{once:true});l.addEventListener('error',done,{once:true});}));
+ return Promise.race([Promise.all(each),new Promise(done=>setTimeout(done,10000))]);
+}
+function setLoader(on){
+ let el=document.getElementById('gbcViewLoader');
+ if(!on){if(el)el.remove();document.documentElement.style.background='';return;}
+ document.documentElement.style.background='#090b0f';
+ if(el||!root)return;
+ el=document.createElement('div');el.id='gbcViewLoader';el.setAttribute('role','status');
+ el.style.cssText='min-height:80vh;display:flex;align-items:center;justify-content:center;background:#090b0f;color:#d9b674;font:600 12px Inter,system-ui,sans-serif;letter-spacing:.14em';
+ el.textContent='MEMUAT TERMINAL…';
+ root.parentNode.insertBefore(el,root);
+}
+// unduh CSS Terminal di latar belakang saat beranda sudah diam
+function prefetchStyles(){
+ document.querySelectorAll('link[rel="stylesheet"][data-terminal-style]').forEach(l=>{if(!l.href.startsWith(location.origin))return;const p=document.createElement('link');p.rel='prefetch';p.href=l.href;document.head.appendChild(p);});
+}
+window.addEventListener('load',()=>setTimeout(prefetchStyles,1500),{once:true});
 async function loadTerminalRuntime(){
  if(runtimePromise)return runtimePromise;
  runtimePromise=(async()=>{for(const src of terminalScripts)await loadScript(src);})();
@@ -35,6 +56,7 @@ async function loadTerminalRuntime(){
 }
 function showLanding(updateUrl){
  window.__GBC_ACTIVE_VIEW='landing';
+ setLoader(false);
  if(window.GBCStopTerminalAccess)window.GBCStopTerminalAccess();
  if(root)root.hidden=true;
  setTerminalStyles(false);
@@ -53,6 +75,7 @@ async function showTerminal(updateUrl){
  document.querySelectorAll('.fj-modal').forEach(x=>x.hidden=true);
  if(root)root.hidden=true;
  setTerminalStyles(true);
+ setLoader(true);
  try{if(typeof window.GBCStartTerminalAccess==='function')await window.GBCStartTerminalAccess();else throw new Error('Terminal access gate belum siap.');}
  catch(error){console.error('[GBC] Gagal memeriksa akses terminal',error);}
 }
@@ -60,8 +83,8 @@ window.GBCNavigateToLanding=()=>showLanding(true);
 window.GBCNavigateToTerminal=()=>showTerminal(true);
 window.addEventListener('gbc-terminal-unlocked',async()=>{
  if(window.__GBC_ACTIVE_VIEW!=='terminal')return;
- try{await loadTerminalRuntime();if(root)root.hidden=false;}
- catch(error){const target=root&&root.querySelector('.app');if(target){const note=document.createElement('div');note.className='card';note.textContent='Terminal gagal dimuat. Muat ulang halaman dan coba kembali.';target.prepend(note);}}
+ try{const runtime=loadTerminalRuntime();runtime.catch(()=>{});await stylesReady();if(window.__GBC_ACTIVE_VIEW!=='terminal')return;setLoader(false);if(root)root.hidden=false;await runtime;}
+ catch(error){setLoader(false);if(root)root.hidden=false;const target=root&&root.querySelector('.app');if(target){const note=document.createElement('div');note.className='card';note.textContent='Terminal gagal dimuat. Muat ulang halaman dan coba kembali.';target.prepend(note);}}
 });
 function isTerminalLink(anchor){
  try{const u=new URL(anchor.href,location.href);return u.origin===location.origin&&(u.pathname==='/terminal.html'||u.hash==='#terminal');}catch(_){return false;}
