@@ -14,30 +14,23 @@ const ST = {
   purchased:{t:'Dibeli',k:'info'}, unset:{t:'Belum diisi',k:'warn'}, breached:{t:'Breached',k:'bad'}
 };
 const ST_ORDER = ['funded','passed','active','purchased','unset','breached'];
-const ST_COLOR = {
-  funded:'#6FA889',
-  passed:'#89B69E',
-  active:'#6EA2A6',
-  purchased:'#7D9BB8',
-  unset:'#737A86',
-  breached:'#CE7474'
-};
+const ST_COLOR = {funded:'#2df5a3',passed:'#7dffb3',active:'#35e0ff',purchased:'#5aa8ff',unset:'#7384b4',breached:'#ff4b6e'};
 const FIRM_COLORS = {
-  'FTMO':'#6EA2A6','FundedNext':'#7D9BB8','FundingPips':'#C4B08B','The 5%ers':'#6FA889',
-  'Alpha Capital Group':'#9B8FB8','Alpha Trader Firm':'#C47B84','Blue Guardian':'#7D9BB8',
-  'WeMasterTrade':'#C4B08B','Goat Funded Trader':'#6FA889','Propanium':'#C47B84',
-  'Topstep':'#84A8B8','E8 Markets':'#C4A574','FunderPro':'#6EA2A6','Audacity Capital':'#C4B08B',
-  'Funded Trading Plus':'#7D9BB8','The Funded Trader':'#6FA889','MyFundedFX':'#C47B84',
-  'City Traders Imperium':'#9B8FB8','Take Profit Trader':'#84A8B8','TradeDay':'#C4A574',
-  'Maven Trading':'#6EA2A6','Instant Funding':'#C4B08B','Lux Trading Firm':'#7D9BB8',
-  'Aqua Funded':'#6EA2A6','BrightFunded':'#C4A574','Finotive Funding':'#9B8FB8',
-  'For Traders':'#6FA889','Apex Trader Funding':'#C47B84','Tradeify':'#7D9BB8',
-  'Bulenox':'#B88672','TickTickTrader':'#739E9B','OneUp Trader':'#9B8FB8',
-  'Earn2Trade':'#BFA97E','FXIFY':'#7D9BB8','Funding Traders':'#7EA88F',
-  'Fundora':'#B88496','QT Funded':'#8994B8','Top One Trader':'#C4A574',
-  'FundedHive':'#6B9992','The Trading Pit':'#899CB0','Fintokei':'#A399B8',
-  'RebelsFunding':'#C47B84','DNA Funded':'#739E9B','Hola Prime':'#C4A574',
-  'Trade The Pool':'#7D9BB8','MyFundedFutures':'#95A37B','TakeProfitTrader':'#84A8B8'
+  'FTMO':'#35e0ff','FundedNext':'#5aa8ff','FundingPips':'#ffc94a','The 5%ers':'#2df5a3',
+  'Alpha Capital Group':'#a98bff','Alpha Trader Firm':'#ff8aa0','Blue Guardian':'#5aa8ff',
+  'WeMasterTrade':'#ffc94a','Goat Funded Trader':'#2df5a3','Propanium':'#ff8aa0',
+  'Topstep':'#7ce8ff','E8 Markets':'#ffb02e','FunderPro':'#35e0ff','Audacity Capital':'#ffc94a',
+  'Funded Trading Plus':'#5aa8ff','The Funded Trader':'#2df5a3','MyFundedFX':'#ff8aa0',
+  'City Traders Imperium':'#a98bff','Take Profit Trader':'#7ce8ff','TradeDay':'#ffb02e',
+  'Maven Trading':'#35e0ff','Instant Funding':'#ffc94a','Lux Trading Firm':'#5aa8ff',
+  'Aqua Funded':'#22d3ee','BrightFunded':'#f59e0b','Finotive Funding':'#a78bfa',
+  'For Traders':'#34d399','Apex Trader Funding':'#fb7185','Tradeify':'#60a5fa',
+  'Bulenox':'#f97316','TickTickTrader':'#2dd4bf','OneUp Trader':'#c084fc',
+  'Earn2Trade':'#facc15','FXIFY':'#38bdf8','Funding Traders':'#4ade80',
+  'Fundora':'#f472b6','QT Funded':'#818cf8','Top One Trader':'#fbbf24',
+  'FundedHive':'#14b8a6','The Trading Pit':'#93c5fd','Fintokei':'#c4b5fd',
+  'RebelsFunding':'#fb7185','DNA Funded':'#2dd4bf','Hola Prime':'#f59e0b',
+  'Trade The Pool':'#60a5fa','MyFundedFutures':'#a3e635','TakeProfitTrader':'#7ce8ff'
 };
 // Satu nama kanonis per firm. Alias lama dinormalisasi agar opsi, ringkasan, dan histori tidak terpecah.
 const FIRM_ALIASES = {
@@ -69,152 +62,7 @@ function canonicalFirm(value) {
   return match || raw;
 }
 const PROP_FIRM_OPTIONS = [...new Set(Object.keys(FIRM_COLORS).concat(['Custom / Lainnya']).map(canonicalFirm))].sort((a,b)=>a.localeCompare(b));
-const PALETTE = ['#C4B08B','#7D9BB8','#6FA889','#C47B84','#9B8FB8','#6EA2A6','#B88672','#95A37B'];
-
-/* ---------- tema warna calm / quiet luxury (scoped khusus modul ROI Tracker) ---------- */
-function ensureCalmTheme(){
-  if (document.getElementById('cro-calm-theme')) return;
-  const style = document.createElement('style');
-  style.id = 'cro-calm-theme';
-  style.textContent = `
-    #costRoiTracker, #croBody, #croTools, #croLock {
-      --bg0: #0E1013;
-      --bg1: #13161B;
-      --surface: #171A20;
-      --surface2: #1C2027;
-      --panel: #171A20;
-      --line: rgba(255, 255, 255, 0.075);
-      --line2: rgba(196, 176, 139, 0.22);
-      --text: #EAE6DE;
-      --muted: #969BA5;
-      --faint: #6D737F;
-      --gold: #C4B08B;
-      --amber: #C4A574;
-      --green: #6FA889;
-      --red: #CE7474;
-      --cyan: #6EA2A6;
-      --blue: #7D9BB8;
-      --purple: #9B8FB8;
-      --on-gold: #111317;
-    }
-    #costRoiTracker .intel-card,
-    #croBody .intel-card,
-    #croBody .cro-kpi {
-      background: linear-gradient(180deg, #191D24 0%, #15181E 100%);
-      border-color: rgba(255, 255, 255, 0.075);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
-    }
-    #croBody .cro-kpi::before,
-    #croBody .cro-kpi::after {
-      opacity: 0.68;
-    }
-    #croBody .cro-kpi strong,
-    #croBody .cro-table td.n,
-    #croBody .cro-row .vl {
-      font-variant-numeric: tabular-nums;
-    }
-    #croBody .cro-kpi small,
-    #croBody .cro-kpi p,
-    #croBody .cro-note,
-    #croBody .cro-empty {
-      color: var(--muted);
-    }
-    #croBody .cro-kpi .alt {
-      color: var(--faint);
-    }
-    #croBody .intel-meter {
-      background: rgba(255, 255, 255, 0.06);
-    }
-    #croBody .cro-track {
-      background: rgba(255, 255, 255, 0.055);
-    }
-    #croBody .cro-stack {
-      background: rgba(255, 255, 255, 0.06);
-    }
-    #croBody .cro-table thead th {
-      color: #A69372;
-      background: #14171D;
-      border-bottom-color: rgba(196, 176, 139, 0.16);
-    }
-    #croBody .cro-table tbody td,
-    #croBody .cro-table tfoot td {
-      border-color: rgba(255, 255, 255, 0.055);
-    }
-    #croBody .cro-table tbody tr:hover {
-      background: rgba(196, 176, 139, 0.045);
-    }
-    #croBody .cro-table tfoot td {
-      background: rgba(196, 176, 139, 0.05);
-      color: var(--text);
-    }
-    #croBody .cro-in,
-    #croTools input,
-    #croTools select {
-      background: #111419;
-      border-color: rgba(255, 255, 255, 0.09);
-      color: var(--text);
-    }
-    #croBody .cro-in:focus,
-    #croTools input:focus,
-    #croTools select:focus {
-      border-color: rgba(196, 176, 139, 0.45);
-      box-shadow: 0 0 0 2px rgba(196, 176, 139, 0.12);
-      outline: none;
-    }
-    #croBody .cro-x {
-      color: var(--faint);
-    }
-    #croBody .cro-x:hover {
-      color: var(--red);
-      background: rgba(206, 116, 116, 0.12);
-    }
-    #costRoiTracker .intel-status.ok,
-    #croBody .intel-status.ok,
-    #croTools .intel-status.ok {
-      color: #82B89A;
-      background: rgba(111, 168, 137, 0.12);
-      border-color: rgba(111, 168, 137, 0.28);
-    }
-    #costRoiTracker .intel-status.bad,
-    #croBody .intel-status.bad,
-    #croTools .intel-status.bad {
-      color: #D98888;
-      background: rgba(206, 116, 116, 0.12);
-      border-color: rgba(206, 116, 116, 0.28);
-    }
-    #costRoiTracker .intel-status.warn,
-    #croBody .intel-status.warn,
-    #croTools .intel-status.warn {
-      color: #D4B98C;
-      background: rgba(196, 165, 116, 0.12);
-      border-color: rgba(196, 165, 116, 0.26);
-    }
-    #costRoiTracker .intel-status.info,
-    #croBody .intel-status.info,
-    #croTools .intel-status.info {
-      color: #93AEC9;
-      background: rgba(125, 155, 184, 0.12);
-      border-color: rgba(125, 155, 184, 0.26);
-    }
-    #croBody .cro-svg text {
-      fill: var(--muted);
-    }
-    #croBody .cro-svg .big {
-      fill: var(--text);
-    }
-    #croBody .cro-svg .cap {
-      fill: var(--faint);
-    }
-    #croBody .cro-svg .vlab {
-      fill: #D8C7A8;
-    }
-    #croBody #croInsights > div {
-      background: rgba(255, 255, 255, 0.025);
-      border-color: rgba(255, 255, 255, 0.06);
-    }
-  `;
-  document.head.appendChild(style);
-}
+const PALETTE = ['#35e0ff','#5aa8ff','#ffc94a','#2df5a3','#a98bff','#ff8aa0','#ffb02e','#7ce8ff'];
 
 const SEED = {
   v:1, fx:16500,
@@ -269,16 +117,15 @@ function ensureOwnerUnlock(){
   const style = document.createElement('style');
   style.id = 'cro-owner-unlock-style';
   style.textContent = `
-    #croOwnerUnlock{position:fixed;inset:0;z-index:100000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(10,12,16,.80);backdrop-filter:blur(10px)}
+    #croOwnerUnlock{position:fixed;inset:0;z-index:100000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(5,8,12,.82);backdrop-filter:blur(8px)}
     #croOwnerUnlock.is-open{display:flex}
-    #croOwnerUnlock .cro-owner-dialog{width:min(420px,100%);padding:22px;background:#171A20;color:#EAE6DE;border:1px solid rgba(196,176,139,.22);border-radius:14px;box-shadow:0 24px 64px rgba(0,0,0,.52)}
-    #croOwnerUnlock h3{margin:0;color:#EAE6DE;font:700 17px var(--fh,"Playfair Display",Georgia,serif);letter-spacing:.02em}
-    #croOwnerUnlock p{margin:7px 0 16px;color:#969BA5;font-size:12px;line-height:1.55}
-    #croOwnerUnlock label{display:grid;gap:7px;color:#969BA5;font-size:11px}
-    #croOwnerUnlock input{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid rgba(255,255,255,.10);border-radius:8px;background:#101318;color:#EAE6DE;font:inherit;transition:border-color .18s ease}
-    #croOwnerUnlock input:focus{outline:none;border-color:rgba(196,176,139,.48)}
-    #croOwnerUnlock .cro-owner-status{min-height:18px;margin-top:10px;color:#969BA5;font-size:11px}
-    #croOwnerUnlock .cro-owner-status.bad{color:#CE7474}
+    #croOwnerUnlock .cro-owner-dialog{width:min(420px,100%);padding:22px;background:var(--panel,var(--bg1,#15191e));color:var(--text,#f2efe8);border:1px solid var(--line2,rgba(197,164,109,.28));border-radius:14px;box-shadow:0 24px 80px rgba(0,0,0,.48)}
+    #croOwnerUnlock h3{margin:0;font:700 17px var(--fh,Georgia,serif);letter-spacing:.02em}
+    #croOwnerUnlock p{margin:7px 0 16px;color:var(--muted,#a5a7a8);font-size:12px;line-height:1.55}
+    #croOwnerUnlock label{display:grid;gap:7px;color:var(--muted,#a5a7a8);font-size:11px}
+    #croOwnerUnlock input{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid var(--line2,rgba(197,164,109,.28));border-radius:8px;background:var(--bg0,#0d1013);color:var(--text,#f2efe8);font:inherit}
+    #croOwnerUnlock .cro-owner-status{min-height:18px;margin-top:10px;color:var(--muted,#a5a7a8);font-size:11px}
+    #croOwnerUnlock .cro-owner-status.bad{color:var(--red,#ef6270)}
     #croOwnerUnlock .cro-owner-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
   `;
   document.head.appendChild(style);
@@ -459,10 +306,10 @@ function renderKpis(D){
   const {T, st} = D, fx = num(S.fx);
   const alt = v => fx > 0 ? `<span class="alt">≈ ${idr(v * fx)}</span>` : '';
   const pb = Math.max(0, Math.min(100, T.payback));
-  const meter = `<div class="intel-meter"><i style="width:${pb}%;background:${T.payback >= 100 ? 'var(--green)' : T.payback >= 50 ? 'var(--gold)' : 'var(--amber)'}"></i></div>`;
+  const meter = `<div class="intel-meter"><i style="width:${pb}%;background:${T.payback >= 100 ? 'var(--green)' : T.payback >= 50 ? 'var(--amber)' : 'var(--cyan)'}"></i></div>`;
   const act = (st.active ? st.active.units : 0) + (st.funded ? st.funded.units : 0) + (st.passed ? st.passed.units : 0), br = st.breached ? st.breached.units : 0;
   $('croKpis').innerHTML = [
-    kpi('Total Modal', usd(T.cost), `${T.units} unit akun · funding ${usd(T.fund)}`, 'var(--gold)', 'var(--gold)', alt(T.cost)),
+    kpi('Total Modal', usd(T.cost), `${T.units} unit akun · funding ${usd(T.fund)}`, 'var(--amber)', 'var(--amber)', alt(T.cost)),
     kpi('Total Profit', usd(T.profit), 'Akumulasi profit trading', 'var(--green)', T.profit > 0 ? 'var(--green)' : 'var(--muted)'),
     kpi('Total Loss', T.loss ? '−' + usd(T.loss) : usd(0), 'Akumulasi loss trading', 'var(--red)', T.loss > 0 ? 'var(--red)' : 'var(--muted)'),
     kpi('Net Profit / Loss', usd(T.net, true), 'Profit − Loss (hasil trading)', 'var(--cyan)', tone(T.net), alt(T.net)),
@@ -531,9 +378,9 @@ function renderTimeline(D){
   const dots = pts.map(p => {
     const x = X(p.t), y = Y(p.cum); let lab = '';
     if (x - lastX >= 52) { lab = `<text x="${x}" y="${H - 12}" text-anchor="middle">${+p.d.slice(8)} ${MON[+p.d.slice(5, 7) - 1]}</text>`; lastX = x; }
-    return `<circle cx="${x}" cy="${y}" r="4.5" style="fill:var(--gold);stroke:var(--surface);stroke-width:2"><title>${fmtDate(p.d)}: +${usd(p.add)} → kumulatif ${usd(p.cum)}</title></circle><text class="vlab" x="${x}" y="${y - 10}" text-anchor="middle">${usd(p.cum)}</text>${lab}`;
+    return `<circle cx="${x}" cy="${y}" r="4.5" style="fill:var(--amber);stroke:var(--surface);stroke-width:2"><title>${fmtDate(p.d)}: +${usd(p.add)} → kumulatif ${usd(p.cum)}</title></circle><text class="vlab" x="${x}" y="${y - 10}" text-anchor="middle">${usd(p.cum)}</text>${lab}`;
   }).join('');
-  $('croTimeline').innerHTML = `<svg class="cro-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Akumulasi modal"><defs><linearGradient id="croGA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C4B08B" stop-opacity=".24"/><stop offset="1" stop-color="#C4B08B" stop-opacity=".01"/></linearGradient></defs>${axis(W, H, L, R, Tp, B, ymax)}<path d="${area}" fill="url(#croGA)"/><path d="${line}" fill="none" style="stroke:var(--gold);stroke-width:2" stroke-linejoin="round"/>${dots}</svg>` +
+  $('croTimeline').innerHTML = `<svg class="cro-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Akumulasi modal"><defs><linearGradient id="croGA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb02e" stop-opacity=".38"/><stop offset="1" stop-color="#ffb02e" stop-opacity=".02"/></linearGradient></defs>${axis(W, H, L, R, Tp, B, ymax)}<path d="${area}" fill="url(#croGA)"/><path d="${line}" fill="none" style="stroke:var(--amber);stroke-width:2.2" stroke-linejoin="round"/>${dots}</svg>` +
     (undated ? `<p class="cro-note">${undUnits} unit senilai ${usd(undated)} belum punya tanggal sehingga tidak masuk kurva.</p>` : '');
 }
 function renderStatus(D){
@@ -555,12 +402,12 @@ function renderPayback(D){
   let c = 0; const monthly = months.map(k => by[k] || 0), cumA = monthly.map(v => (c += v));
   const W = 640, H = 260, L = 54, R = 22, Tp = 26, B = 34, pw = W - L - R, ph = H - Tp - B, ymax = niceMax(Math.max(T.cost, cumA[cumA.length - 1], ...monthly));
   const n = months.length, Xc = i => L + (i + .5) * pw / n, Y = v => Tp + (1 - v / ymax) * ph, bw = Math.min(34, pw / n * .55);
-  const bars = months.map((k, i) => monthly[i] ? `<rect x="${Xc(i) - bw / 2}" y="${Y(monthly[i])}" width="${bw}" height="${Y(0) - Y(monthly[i])}" rx="3" style="fill:var(--blue);opacity:.78"><title>${MON[+k.slice(5) - 1]} ${k.slice(0, 4)}: ${usd(monthly[i])}</title></rect>` : '').join('');
+  const bars = months.map((k, i) => monthly[i] ? `<rect x="${Xc(i) - bw / 2}" y="${Y(monthly[i])}" width="${bw}" height="${Y(0) - Y(monthly[i])}" rx="3" style="fill:var(--cyan);opacity:.85"><title>${MON[+k.slice(5) - 1]} ${k.slice(0, 4)}: ${usd(monthly[i])}</title></rect>` : '').join('');
   const step = Math.ceil(n / 8), xl = months.map((k, i) => i % step === 0 ? `<text x="${Xc(i)}" y="${H - 12}" text-anchor="middle">${MON[+k.slice(5) - 1]} ${k.slice(2, 4)}</text>` : '').join('');
   const cl = cumA.map((v, i) => `${i ? 'L' : 'M'}${Xc(i)},${Y(v)}`).join(' ');
   const cd = cumA.map((v, i) => `<circle cx="${Xc(i)}" cy="${Y(v)}" r="3.5" style="fill:var(--green);stroke:var(--surface);stroke-width:1.5"><title>Kumulatif ${usd(v)}</title></circle>`).join('');
   const be = Y(T.cost);
-  $('croPayback').innerHTML = `<svg class="cro-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Payback withdrawal">${axis(W, H, L, R, Tp, B, ymax)}${bars}<line x1="${L}" x2="${W - R}" y1="${be}" y2="${be}" style="stroke:var(--gold);stroke-width:1.5" stroke-dasharray="6 5"/><text x="${W - R}" y="${be - 6}" text-anchor="end" style="fill:var(--gold);font-weight:700">Break-even ${usd(T.cost)}</text><path d="${cl}" fill="none" style="stroke:var(--green);stroke-width:2.2" stroke-linejoin="round"/>${cd}${xl}</svg><div class="cro-lg"><span><i style="background:var(--blue)"></i>Withdrawal bulanan</span><span><i style="background:var(--green)"></i>Kumulatif</span><span><i style="background:var(--gold)"></i>Total modal</span></div>`;
+  $('croPayback').innerHTML = `<svg class="cro-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Payback withdrawal">${axis(W, H, L, R, Tp, B, ymax)}${bars}<line x1="${L}" x2="${W - R}" y1="${be}" y2="${be}" style="stroke:var(--amber);stroke-width:1.6" stroke-dasharray="6 5"/><text x="${W - R}" y="${be - 6}" text-anchor="end" style="fill:var(--amber);font-weight:700">Break-even ${usd(T.cost)}</text><path d="${cl}" fill="none" style="stroke:var(--green);stroke-width:2.2" stroke-linejoin="round"/>${cd}${xl}</svg><div class="cro-lg"><span><i style="background:var(--cyan)"></i>Withdrawal bulanan</span><span><i style="background:var(--green)"></i>Kumulatif</span><span><i style="background:var(--amber)"></i>Total modal</span></div>`;
 }
 function renderWdLog(D){
   $('croWdSum').textContent = `${D.wds.length} entri · total ${usd(D.T.wd)}`;
@@ -651,7 +498,7 @@ const ROI_SIZES = {
 function ensureRoiPreview(){
   if(document.getElementById('croPngPreview')) return;
   const style=document.createElement('style');
-  style.textContent=`#croPngPreview{position:fixed;inset:0;z-index:99999;background:rgba(10,12,16,.86);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:18px}#croPngPreview[hidden]{display:none!important}.cro-png-dialog{width:min(1180px,100%);max-height:96vh;display:flex;flex-direction:column;background:#15181E;border:1px solid rgba(196,176,139,.22);border-radius:16px;overflow:hidden;box-shadow:0 24px 72px rgba(0,0,0,.60);min-width:0}.cro-png-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 18px;border-bottom:1px solid rgba(255,255,255,.075);flex-shrink:0}.cro-png-head h3{margin:0;color:#EAE6DE;font-size:16px}.cro-png-head p{margin:4px 0 0;color:#969BA5;font-size:12px;line-height:1.5}.cro-png-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.075);flex-shrink:0;background:#12151A}.cro-png-actions button,.cro-png-actions select,.cro-png-actions input{box-sizing:border-box;min-height:38px;border:1px solid rgba(255,255,255,.10);border-radius:9px;padding:8px 11px;background:#1A1E25;color:#EAE6DE;font:600 12px inherit;max-width:100%}.cro-png-actions button{cursor:pointer;transition:background .15s ease,border-color .15s ease}.cro-png-actions button:hover{border-color:rgba(196,176,139,.35)}.cro-png-actions .gold{background:#C4B08B;color:#111317;border-color:transparent}.cro-png-actions .gold:hover{background:#D3C09D}.cro-png-size{display:flex;align-items:center;gap:7px;flex-wrap:wrap;color:#969BA5;font-size:12px}.cro-png-size select{min-width:210px}.cro-png-custom{display:none;align-items:center;gap:5px}.cro-png-custom.show{display:flex}.cro-png-custom input{width:82px}.cro-png-stage{padding:18px;overflow:auto;display:flex;align-items:flex-start;justify-content:center;background:#0E1013;min-height:0}.cro-png-stage img{display:block;width:auto;height:auto;max-width:100%;max-height:calc(96vh - 190px);object-fit:contain;border-radius:8px;box-shadow:0 12px 40px rgba(0,0,0,.48)}.cro-png-close{font-size:22px!important;padding:3px 11px!important;min-width:38px}@media(max-width:650px){#croPngPreview{padding:5px}.cro-png-dialog{max-height:98vh;border-radius:12px}.cro-png-head{padding:11px}.cro-png-actions{padding:9px;gap:6px}.cro-png-actions button{flex:1}.cro-png-size{width:100%}.cro-png-size select{flex:1;min-width:0;width:100%}.cro-png-custom{width:100%}.cro-png-custom input{flex:1;min-width:0;width:50px}.cro-png-stage{padding:8px}.cro-png-stage img{max-height:calc(98vh - 235px)}}`;
+  style.textContent=`#croPngPreview{position:fixed;inset:0;z-index:99999;background:rgba(10,12,14,.88);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:18px}#croPngPreview[hidden]{display:none!important}.cro-png-dialog{width:min(1180px,100%);max-height:96vh;display:flex;flex-direction:column;background:var(--surface,#16191D);border:1px solid rgba(197,164,109,.35);border-radius:18px;overflow:hidden;box-shadow:0 25px 90px rgba(0,0,0,.65);min-width:0}.cro-png-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 18px;border-bottom:1px solid var(--line,rgba(242,239,232,.09));flex-shrink:0}.cro-png-head h3{margin:0;color:var(--text,#F2EFE8);font-size:16px}.cro-png-head p{margin:4px 0 0;color:var(--muted,#A5A7A8);font-size:12px;line-height:1.5}.cro-png-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line,rgba(242,239,232,.09));flex-shrink:0}.cro-png-actions button,.cro-png-actions select,.cro-png-actions input{box-sizing:border-box;min-height:38px;border:1px solid var(--line2,rgba(242,239,232,.15));border-radius:9px;padding:8px 11px;background:var(--surface2,#1C2024);color:var(--text,#F2EFE8);font:600 12px inherit;max-width:100%}.cro-png-actions button{cursor:pointer}.cro-png-actions .gold{background:var(--gold,#C5A46D);color:var(--on-gold,#101214);border-color:transparent}.cro-png-size{display:flex;align-items:center;gap:7px;flex-wrap:wrap;color:var(--muted,#A5A7A8);font-size:12px}.cro-png-size select{min-width:210px}.cro-png-custom{display:none;align-items:center;gap:5px}.cro-png-custom.show{display:flex}.cro-png-custom input{width:82px}.cro-png-stage{padding:18px;overflow:auto;display:flex;align-items:flex-start;justify-content:center;background:var(--bg0,#101214);min-height:0}.cro-png-stage img{display:block;width:auto;height:auto;max-width:100%;max-height:calc(96vh - 190px);object-fit:contain;border-radius:8px;box-shadow:0 8px 36px rgba(0,0,0,.5)}.cro-png-close{font-size:22px!important;padding:3px 11px!important;min-width:38px}@media(max-width:650px){#croPngPreview{padding:5px}.cro-png-dialog{max-height:98vh;border-radius:12px}.cro-png-head{padding:11px}.cro-png-actions{padding:9px;gap:6px}.cro-png-actions button{flex:1}.cro-png-size{width:100%}.cro-png-size select{flex:1;min-width:0;width:100%}.cro-png-custom{width:100%}.cro-png-custom input{flex:1;min-width:0;width:50px}.cro-png-stage{padding:8px}.cro-png-stage img{max-height:calc(98vh - 235px)}}`;
   document.head.appendChild(style);
   const wrap=document.createElement('div');wrap.id='croPngPreview';wrap.hidden=true;
   wrap.innerHTML=`<section class="cro-png-dialog" role="dialog" aria-modal="true" aria-labelledby="croPngTitle"><header class="cro-png-head"><div><h3 id="croPngTitle">ROI Portfolio Card · Preview</h3><p>Ubah format untuk platform tujuan. Layout akan disusun ulang otomatis agar teks tidak bertumpuk.</p></div><button class="cro-png-close" data-cro-preview="close" aria-label="Tutup preview">×</button></header><div class="cro-png-actions"><label class="cro-png-size">Ukuran kartu <select id="croPngSize">${Object.entries(ROI_SIZES).map(([k,v])=>`<option value="${k}" ${k==='portrait'?'selected':''}>${v.label} · ${v.w}×${v.h}</option>`).join('')}</select></label><label class="cro-png-size">Mata uang <select id="croPngCurrency"><option value="usd" selected>USD ($)</option><option value="idr">IDR (Rp)</option><option value="both">USD + IDR</option></select></label><div id="croPngCustom" class="cro-png-custom"><input id="croPngW" type="number" min="600" max="2400" step="10" value="1200" aria-label="Lebar gambar"> × <input id="croPngH" type="number" min="600" max="3000" step="10" value="1200" aria-label="Tinggi gambar"> px <button data-cro-preview="apply-size">Terapkan</button></div><button class="gold" data-cro-preview="download">⬇ Download PNG</button><button data-cro-preview="share">↗ Bagikan</button><button data-cro-preview="close">Tutup</button></div><div class="cro-png-stage"><img id="croPngImage" alt="Preview kartu ROI Golden Break Terminal"></div></section>`;
@@ -665,7 +512,7 @@ function closeRoiPreview(){const el=document.getElementById('croPngPreview');if(
 function downloadRoiPreview(){if(!roiPreviewBlob)return;const a=document.createElement('a');a.href=URL.createObjectURL(roiPreviewBlob);a.download=`golden-break-roi-${roiCurrentSize}-${new Date().toISOString().slice(0,10)}.png`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
 async function shareRoiPreview(){if(!roiPreviewBlob)return;const file=new File([roiPreviewBlob],`golden-break-roi-${roiCurrentSize}-${new Date().toISOString().slice(0,10)}.png`,{type:'image/png'});try{if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Golden Break Terminal — ROI Portfolio',text:'Portfolio snapshot Trading Cost & ROI Tracker'});return;}}catch(e){if(e?.name==='AbortError')return;}downloadRoiPreview();}
 
-/* ---------- kartu PNG: gaya calm / quiet luxury + layout kolom presisi semua rasio + market candlestick OHLC ---------- */
+/* ---------- kartu PNG: gaya calm / quiet luxury + layout kolom presisi semua rasio + 5 candle OHLC di belakang persentase ---------- */
 function drawRoiCard(ctx,W,H,d){
   const {T,firms,wds,money,fx,mode}=d;
   const C={
@@ -685,6 +532,7 @@ function drawRoiCard(ctx,W,H,d){
     card:'#171A20',
     cardTop:'#1A1E25'
   };
+  const CALM_BARS=['#C4B08B','#7D9BB8','#6FA889','#C47B84','#9B8FB8','#6EA2A6','#B88672','#95A37B'];
   const SER='"Playfair Display",Georgia,serif',SAN='"DM Sans",Inter,system-ui,sans-serif',MONF='"JetBrains Mono",ui-monospace,monospace';
   const aspect=W/H;
   const isWide=aspect>=1.45;
@@ -760,119 +608,68 @@ function drawRoiCard(ctx,W,H,d){
   };
   const ico=(n,x,y,z,col=C.goldDim)=>{ctx.save();ctx.translate(x,y);ctx.scale(z/24,z/24);ctx.strokeStyle=col;ctx.lineWidth=1.8;ctx.lineCap=ctx.lineJoin='round';ctx.stroke(new Path2D(ICON[n]));ctx.restore();};
 
-  // ---- ilustrasi candlestick OHLC market realistis (wick, body, pullback, EMA, volume, price level)
-  const drawMarketCandles=(cx,cy,cw,ch,fadeLeft)=>{
-    const ohlc=[
-      // [open, high, low, close, vol] — struktur market: akumulasi -> sweep -> BOS -> pullback -> ekspansi
-      [22,27,17,25,0.34],[25,29,21,23,0.28],[23,28,19,27,0.40],[27,30,15,19,0.58],
-      [19,32,17,31,0.78],[31,38,28,36,0.62],[36,39,31,33,0.36],[33,36,29,31,0.30],
-      [31,44,30,42,0.74],[42,50,40,48,0.80],[48,52,44,46,0.42],[46,48,39,41,0.45],
-      [41,55,40,54,0.86],[54,62,51,60,0.76],[60,64,55,57,0.46],[57,61,53,59,0.40],
-      [59,70,57,68,0.82],[68,77,65,75,0.90],[75,79,68,70,0.52],[70,84,69,82,0.88],
-      [82,91,79,89,0.94],[89,96,86,93,0.84]
-    ];
+  // ---- tepat 5 candle OHLC market (bullish / bearish) sebagai latar di belakang persentase
+  const drawMarketCandles=(cx,cy,cw,ch,isBearish)=>{
+    const ohlc=isBearish
+      ? [
+          [78,89,67,69], // candle 1: bearish
+          [69,79,63,75], // candle 2: bullish pullback
+          [75,78,49,53], // candle 3: bearish engulfing
+          [53,62,47,58], // candle 4: bullish retracement
+          [58,62,28,35]  // candle 5: bearish ekspansi
+        ]
+      : [
+          [32,43,23,41], // candle 1: bullish
+          [41,46,30,35], // candle 2: bearish pullback
+          [35,63,31,59], // candle 3: bullish engulfing
+          [59,65,47,52], // candle 4: bearish retracement
+          [52,88,49,81]  // candle 5: bullish ekspansi
+        ];
+
     ctx.save();
     ctx.beginPath();ctx.rect(cx,cy,cw,ch);ctx.clip();
 
-    const padT=8,padB=Math.max(12,ch*.18),padL=6,padR=10;
+    const padT=10,padB=10,padL=8,padR=8;
     const plotW=cw-padL-padR,plotH=ch-padT-padB;
-    const pMin=10,pMax=100;
+    const pMin=18,pMax=94;
     const mapY=p=>cy+padT+(1-(p-pMin)/(pMax-pMin))*plotH;
     const step=plotW/ohlc.length;
-    const bodyW=Math.max(3.6,Math.min(8.5,step*.58));
-    const intensity=fadeLeft?0.78:1;
+    const bodyW=Math.max(10,Math.min(20,step*0.44));
 
-    // grid harga horizontal tipis
+    // grid harga tipis di belakang candle
     ctx.save();
-    ctx.setLineDash([3,4]);
-    [25,48,71,92].forEach(lvl=>{
+    ctx.setLineDash([3,5]);
+    [32,56,80].forEach(lvl=>{
       const gy=mapY(lvl);
-      line(cx+padL,gy,cx+cw-padR,gy,`rgba(255,255,255,${(0.045*intensity).toFixed(3)})`,1);
+      line(cx+padL,gy,cx+cw-padR,gy,'rgba(255,255,255,.032)',1);
     });
     ctx.restore();
 
-    // zona demand / FVG halus
-    const zTop=mapY(54),zBot=mapY(41);
-    ctx.fillStyle=`rgba(196,176,139,${(0.04*intensity).toFixed(3)})`;
-    ctx.fillRect(cx+padL+step*11.5,zTop,plotW-step*11.5,zBot-zTop);
-
-    // histogram volume di dasar chart
-    const volBase=cy+ch-2,volMaxH=Math.max(10,padB*.82);
-    ohlc.forEach((d,i)=>{
-      const bull=d[3]>=d[0],vx=cx+padL+(i+.5)*step-bodyW*.42,vhBar=d[4]*volMaxH;
-      ctx.fillStyle=bull?`rgba(111,168,137,${(0.16*intensity).toFixed(3)})`:`rgba(206,116,116,${(0.13*intensity).toFixed(3)})`;
-      ctx.fillRect(vx,volBase-vhBar,bodyW*.84,vhBar);
-    });
-
-    // hitung EMA 5-periode dari close untuk kurva moving average realistis
-    const emaPts=[];
-    let ema=ohlc[0][3];
-    const alphaEma=2/(5+1);
-    ohlc.forEach((d,i)=>{
-      ema=i===0?d[3]:d[3]*alphaEma+ema*(1-alphaEma);
-      emaPts.push({x:cx+padL+(i+.5)*step,y:mapY(ema)});
-    });
-
-    // area lembut di bawah EMA
-    ctx.beginPath();
-    ctx.moveTo(emaPts[0].x,volBase);
-    ctx.lineTo(emaPts[0].x,emaPts[0].y);
-    for(let i=1;i<emaPts.length;i++){
-      const mx=(emaPts[i-1].x+emaPts[i].x)/2,my=(emaPts[i-1].y+emaPts[i].y)/2;
-      ctx.quadraticCurveTo(emaPts[i-1].x,emaPts[i-1].y,mx,my);
-    }
-    const lastEma=emaPts[emaPts.length-1];
-    ctx.lineTo(lastEma.x,lastEma.y);
-    ctx.lineTo(lastEma.x,volBase);
-    ctx.closePath();
-    ctx.fillStyle=lg(0,cy+padT,0,volBase,`rgba(196,176,139,${(0.08*intensity).toFixed(3)})`,'rgba(196,176,139,0)');
-    ctx.fill();
-
-    // garis EMA halus
-    ctx.beginPath();
-    ctx.moveTo(emaPts[0].x,emaPts[0].y);
-    for(let i=1;i<emaPts.length;i++){
-      const mx=(emaPts[i-1].x+emaPts[i].x)/2,my=(emaPts[i-1].y+emaPts[i].y)/2;
-      ctx.quadraticCurveTo(emaPts[i-1].x,emaPts[i-1].y,mx,my);
-    }
-    ctx.lineTo(lastEma.x,lastEma.y);
-    ctx.strokeStyle=`rgba(196,176,139,${(0.46*intensity).toFixed(3)})`;
-    ctx.lineWidth=1.35;
-    ctx.stroke();
-
-    // candle OHLC: wick atas/bawah terpisah dari body agar tidak menembus isi body
+    // 5 candle OHLC: wick atas & bawah terpisah dari body agar bersih saat semi-transparan
     ohlc.forEach((d,i)=>{
       const [o,hi,lo,cl]=d;
       const bull=cl>=o;
       const xC=cx+padL+(i+.5)*step;
       const yH=mapY(hi),yL=mapY(lo),yO=mapY(o),yC=mapY(cl);
-      const topB=Math.min(yO,yC),botB=Math.max(yO,yC),bH=Math.max(2.2,botB-topB);
-      const wickCol=bull?`rgba(130,184,154,${(0.74*intensity).toFixed(3)})`:`rgba(206,116,116,${(0.68*intensity).toFixed(3)})`;
-      const fillCol=bull?`rgba(111,168,137,${(0.44*intensity).toFixed(3)})`:`rgba(206,116,116,${(0.34*intensity).toFixed(3)})`;
-      const edgeCol=bull?`rgba(138,194,162,${(0.84*intensity).toFixed(3)})`:`rgba(218,132,132,${(0.78*intensity).toFixed(3)})`;
+      const topB=Math.min(yO,yC),botB=Math.max(yO,yC),bH=Math.max(4,botB-topB);
+      const wickCol=bull?'rgba(111,168,137,.36)':'rgba(206,116,116,.34)';
+      const fillCol=bull?'rgba(111,168,137,.16)':'rgba(206,116,116,.15)';
+      const edgeCol=bull?'rgba(130,184,154,.38)':'rgba(214,130,130,.36)';
 
-      if(yH<topB) line(xC,yH,xC,topB,wickCol,1.1);
-      if(yL>botB) line(xC,botB,xC,yL,wickCol,1.1);
+      if(yH<topB) line(xC,yH,xC,topB,wickCol,1.4);
+      if(yL>botB) line(xC,botB,xC,yL,wickCol,1.4);
       ctx.beginPath();
-      ctx.roundRect(xC-bodyW/2,topB,bodyW,bH,1.2);
+      ctx.roundRect(xC-bodyW/2,topB,bodyW,bH,2);
       ctx.fillStyle=fillCol;ctx.fill();
-      ctx.strokeStyle=edgeCol;ctx.lineWidth=0.9;ctx.stroke();
+      ctx.strokeStyle=edgeCol;ctx.lineWidth=1;ctx.stroke();
     });
 
-    // garis level harga close terakhir + titik fokus
-    const last=ohlc[ohlc.length-1],lastX=cx+padL+(ohlc.length-.5)*step,lastY=mapY(last[3]);
+    // garis level close candle terakhir yang sangat tipis
+    const lastY=mapY(ohlc[ohlc.length-1][3]);
     ctx.save();
-    ctx.setLineDash([2.5,3]);
-    line(cx+padL,lastY,cx+cw-2,lastY,`rgba(130,184,154,${(0.34*intensity).toFixed(3)})`,1);
+    ctx.setLineDash([3,4]);
+    line(cx+padL,lastY,cx+cw-padR,lastY,isBearish?'rgba(206,116,116,.20)':'rgba(111,168,137,.20)',1);
     ctx.restore();
-    ctx.beginPath();ctx.arc(lastX,lastY,4.5,0,Math.PI*2);ctx.fillStyle=`rgba(111,168,137,${(0.24*intensity).toFixed(3)})`;ctx.fill();
-    ctx.beginPath();ctx.arc(lastX,lastY,2.1,0,Math.PI*2);ctx.fillStyle=`rgba(146,204,172,${(0.92*intensity).toFixed(3)})`;ctx.fill();
-
-    // gradien fade halus di sisi kiri jika berada di belakang teks pada kartu sempit
-    if(fadeLeft){
-      ctx.fillStyle=lg(cx,0,cx+cw*.46,0,'rgba(24,27,33,.94)','rgba(24,27,33,.52)','rgba(24,27,33,0)');
-      ctx.fillRect(cx,cy,cw*.48,ch);
-    }
     ctx.restore();
   };
 
@@ -922,62 +719,35 @@ function drawRoiCard(ctx,W,H,d){
     ctx.letterSpacing='0px';
   };
 
-  // ---- performa + market candlestick chart
+  // ---- performa: 2 kolom ROI | ROE dengan tepat 5 candle OHLC di belakang persentase
   const perf=(x,y,w,h)=>{
     card(x,y,w,h);
     ribbon(x,y,'PORTFOLIO PERFORMANCE');
 
     const footLineY=y+h-54;
-    const dedicatedChart=w>=680;
+    const mid=x+w*0.5;
 
-    if(dedicatedChart){
-      // 3 zona bersih: ROI (33%) | ROE (31%) | Market Candlestick Chart (36%)
-      const col1X=x+22;
-      const divX=x+Math.round(w*0.335);
-      const col2X=divX+22;
-      const chartX=x+Math.round(w*0.635);
-      const chartW=x+w-14-chartX;
-      const chartY=y+14,chartH=footLineY-chartY-10;
+    // 5 candle OHLC diposisikan di belakang area angka persentase (bukan di samping dalam kotak terpisah)
+    const chartW=Math.min(w*0.46,360);
+    const chartX=mid+16;
+    const chartY=y+28,chartH=footLineY-chartY-10;
+    const isBearish=(T.roi!=null?T.roi<0:(T.net<0));
+    drawMarketCandles(chartX,chartY,chartW,chartH,isBearish);
 
-      // bingkai halus untuk zona chart market
-      rr(chartX,chartY,chartW,chartH,8,'rgba(14,16,19,.45)','rgba(255,255,255,.045)');
-      drawMarketCandles(chartX+4,chartY+4,chartW-8,chartH-8,false);
+    const col1X=x+22,col2X=mid+22,mw=w*0.5-40;
+    const valSize=Math.min(46,Math.max(30,w*0.062));
+    const labelY=y+54,valY=y+54+(footLineY-y-82)*0.58;
 
-      const valSize=Math.min(44,Math.max(30,w*0.052));
-      const labelY=y+54,valY=y+54+(footLineY-y-82)*0.56;
-      const col1Max=divX-col1X-18,col2Max=chartX-col2X-18;
-
-      [['ROI REALISASI',T.roi,'Net cash ÷ modal',col1X,col1Max],['ROE TRADING',T.roe,'Net P/L ÷ funding',col2X,col2Max]].forEach(([n,v,sub,bx,mw])=>{
-        tx(n,bx,labelY,10.5,C.mut,700);
-        const hasVal=v!=null;
-        const s=hasVal?pct(v).replace('%',''):'—';
-        const col=!hasVal?C.mut:(v<0?C.red:C.green);
-        const u=tx(s,bx,valY,valSize,col,800,'left',mw-(hasVal?26:0));
-        if(hasVal) tx('%',bx+u+3,valY,valSize*.64,col,700);
-        tx(sub,bx,valY+22,10.5,C.dim,500,'left',mw);
-      });
-      line(divX,y+44,divX,footLineY-14,'rgba(255,255,255,.075)');
-    }else{
-      // mode compact 2-kolom (Landscape / Report): candlestick tampil elegan di latar kanan dengan fade mask
-      const chartW=Math.round(w*0.54),chartX=x+w-chartW-10,chartY=y+26,chartH=footLineY-chartY-8;
-      drawMarketCandles(chartX,chartY,chartW,chartH,true);
-
-      const mid=x+w*0.5;
-      const col1X=x+20,col2X=mid+20,mw=w*0.5-36;
-      const valSize=Math.min(40,Math.max(28,w*0.068));
-      const labelY=y+54,valY=y+54+(footLineY-y-82)*0.56;
-
-      [['ROI REALISASI',T.roi,'Net cash ÷ modal',col1X],['ROE TRADING',T.roe,'Net P/L ÷ funding',col2X]].forEach(([n,v,sub,bx])=>{
-        tx(n,bx,labelY,10.5,C.mut,700);
-        const hasVal=v!=null;
-        const s=hasVal?pct(v).replace('%',''):'—';
-        const col=!hasVal?C.mut:(v<0?C.red:C.green);
-        const u=tx(s,bx,valY,valSize,col,800,'left',mw-(hasVal?24:0));
-        if(hasVal) tx('%',bx+u+3,valY,valSize*.64,col,700);
-        tx(sub,bx,valY+22,10.5,C.dim,500,'left',mw);
-      });
-      line(mid,y+44,mid,footLineY-14,'rgba(255,255,255,.075)');
-    }
+    [['ROI REALISASI',T.roi,'Net cash ÷ modal',col1X],['ROE TRADING',T.roe,'Net P/L ÷ funding',col2X]].forEach(([n,v,sub,bx])=>{
+      tx(n,bx,labelY,10.5,C.mut,700);
+      const hasVal=v!=null;
+      const s=hasVal?pct(v).replace('%',''):'—';
+      const col=!hasVal?C.mut:(v<0?C.red:C.green);
+      const u=tx(s,bx,valY,valSize,col,800,'left',mw-(hasVal?26:0));
+      if(hasVal) tx('%',bx+u+3,valY,valSize*.64,col,700);
+      tx(sub,bx,valY+23,10.5,C.dim,500,'left',mw);
+    });
+    line(mid,y+44,mid,footLineY-14,'rgba(255,255,255,.075)');
 
     // bagian payback bawah
     line(x+18,footLineY,x+w-18,footLineY,'rgba(255,255,255,.06)');
@@ -1073,7 +843,7 @@ function drawRoiCard(ctx,W,H,d){
 
     firms.slice(0,n).forEach((f,i)=>{
       const ry=sepY+i*rh,midY=ry+rh/2;
-      rr(xFirm,midY-14,4,28,2,f.color||C.goldDim);
+      rr(xFirm,midY-14,4,28,2,CALM_BARS[i % CALM_BARS.length]);
       const nameX=xFirm+13,nameMax=firmColW-14;
       txEllip(f.name,nameX,midY-2,12,C.text,600,'left',nameMax);
       const modalStr=splitMoney(f.cost,false);
@@ -1284,7 +1054,6 @@ document.querySelector('.tab[data-view="intel"]')?.addEventListener('click', () 
 window.addEventListener('online', () => sync());
 setInterval(() => { if (document.getElementById('view-intel')?.classList.contains('active') && !S.dirty) sync(); }, 90000);
 window.addEventListener('storage', e => { if (e.key === KEY) { S = load(); render(); } });
-ensureCalmTheme();
 mountOwnerLock();
 render(); sync();
 })();
