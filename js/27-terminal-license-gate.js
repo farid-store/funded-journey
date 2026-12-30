@@ -51,6 +51,18 @@
     // baru saja diverifikasi (mis. lewat popup Trading Tools): langsung buka, tanpa overlay kedua
     const last=window.__GBC_LAST_ACCESS;
     if(last&&Date.now()-last.at<120000){await unlock(last.state);return;}
+    // pindah halaman: akses sah <10 menit untuk user yang sama dibuka tanpa popup, lalu diverifikasi ulang di belakang layar
+    try{
+      const c=JSON.parse(sessionStorage.getItem('gbc_access')||'null');
+      if(c&&Date.now()-c.at<600000){
+        const u=await window.GBCLicense.currentUser();
+        if(u&&!u.isAnonymous&&u.uid===c.uid){
+          await unlock(c.state);
+          window.GBCLicense.session().then(s=>{if(s&&!s.valid){sessionStorage.removeItem('gbc_access');document.documentElement.classList.add('gbc-license-pending');makeRoot();show('gbcLicenseView');}}).catch(()=>{});
+          return;
+        }
+      }
+    }catch(_){}
     makeRoot();show('gbcLoadingView');
     try{
       const state=await window.GBCLicense.session();
