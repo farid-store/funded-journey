@@ -62,3 +62,13 @@ body.fj:not(.g-terminal) #detailModal .fj-disclosure{padding:12px;border-left:2p
  body.fj:not(.g-terminal) .fj-compare-bar{bottom:8px;left:8px;right:8px}
 }
 @media(prefers-reduced-motion:reduce){body.fj:not(.g-terminal) #panel-promos .fj-card,body.fj:not(.g-terminal) #panel-firms .fj-card{transition:none}}
+
+/* Public Member Access tab */
+body.fj:not(.g-terminal) #panel-access .fj-access-grid{grid-template-columns:repeat(3,minmax(0,1fr));margin:8px 0 18px}
+body.fj:not(.g-terminal) #panel-access .fj-access-card{min-height:170px;border-color:rgba(203,177,132,.2);background:linear-gradient(145deg,#171a1e,#101317)}
+body.fj:not(.g-terminal) #panel-access .fj-access-card h3{margin:14px 0 8px;color:#dfc99e;font:600 17px Inter,Arial,sans-serif;letter-spacing:.12em}
+body.fj:not(.g-terminal) #panel-access .fj-access-policy{margin-top:14px;padding:22px;border-color:rgba(203,177,132,.22)}
+body.fj:not(.g-terminal) #panel-access .fj-access-policy h3{margin:10px 0;color:#e7e5de;font:500 24px 'Playfair Display',Georgia,serif}
+body.fj:not(.g-terminal) #panel-access .fj-access-policy p{max-width:78ch;color:#a5aaa7;line-height:1.75}
+body.fj:not(.g-terminal) #panel-access .fj-access-policy .fj-btn{display:inline-block;margin-top:8px;text-decoration:none}
+@media(max-width:700px){body.fj:not(.g-terminal) #panel-access .fj-access-grid{grid-template-columns:1fr}body.fj:not(.g-terminal) #panel-access .fj-access-card{min-height:0}}

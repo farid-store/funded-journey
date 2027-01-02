@@ -9,6 +9,15 @@
 //  - Field `bars` di dokumen akun tetap diperbarui (0 extra write) agar Quantum DOM tetap realtime.
 
 const admin = require('firebase-admin');
+
+const ACCOUNT_ACCESS_TIERS = ['MEMBER', 'VERIFIED', 'VVIP', 'OWNER_ONLY'];
+function legacyAccountAccessTier(level) {
+  if (!Number.isInteger(level) || level < 0 || level > 101) return 'OWNER_ONLY';
+  if (level === 0) return 'MEMBER';
+  if (level <= 34) return 'VERIFIED';
+  if (level <= 67) return 'VVIP';
+  return 'OWNER_ONLY';
+}
 const crypto = require('crypto');
 
 const SHARED_TOKEN = String(process.env.EA_WEBHOOK_SECRET || '').trim();
@@ -427,11 +436,12 @@ async function handler(req, res) {
             db.collection('gbcRegisteredMembers').doc(user.uid).get(),
             db.collection('accounts').doc(calAcc).get()
           ]);
-          const rawLevel = memberSnap.exists ? (memberSnap.data() || {}).memberLevel : -1;
-          const rawMinimum = accountSnap.exists ? (accountSnap.data() || {}).memberLevel : NaN;
-          const level = Number.isInteger(rawLevel) ? rawLevel : -1;
-          const minimum = Number.isInteger(rawMinimum) ? rawMinimum : NaN;
-          if (!Number.isInteger(level) || !Number.isInteger(minimum) || level < -1 || level > 100 || minimum < 0 || minimum > 101 || level < minimum) {
+          const rawTier = memberSnap.exists ? (memberSnap.data() || {}).accessTier : 'NONE';
+          const rawMinimumTier = accountSnap.exists ? (accountSnap.data() || {}).minimumAccessTier : '';
+          const tierRanks = { NONE:0, MEMBER:1, VERIFIED:2, VVIP:3, OWNER_ONLY:4 };
+          const tier = String(rawTier || '').toUpperCase();
+          const minimumTier = String(rawMinimumTier || '').toUpperCase();
+          if (!Object.prototype.hasOwnProperty.call(tierRanks, tier) || !Object.prototype.hasOwnProperty.call(tierRanks, minimumTier) || tier === 'NONE' || tierRanks[tier] < tierRanks[minimumTier]) {
             return res.status(403).json({ ok: false, error: 'account access denied' });
           }
         } catch (error) {
@@ -1074,6 +1084,9 @@ async function handler(req, res) {
       memberLevel: Number.isInteger(existing?.memberLevel) && existing.memberLevel >= 0 && existing.memberLevel <= 101 ? existing.memberLevel : 101,
       memberLevelUpdatedAt: existing?.memberLevelUpdatedAt || null,
       memberLevelUpdatedBy: existing?.memberLevelUpdatedBy || null,
+      minimumAccessTier: ACCOUNT_ACCESS_TIERS.includes(String(existing?.minimumAccessTier || '').toUpperCase()) ? String(existing.minimumAccessTier).toUpperCase() : legacyAccountAccessTier(existing?.memberLevel),
+      minimumAccessTierUpdatedAt: existing?.minimumAccessTierUpdatedAt || null,
+      minimumAccessTierUpdatedBy: existing?.minimumAccessTierUpdatedBy || null,
       marginLevel: num(account.margin) > 0 && account.marginLevel != null ? num(account.marginLevel) : null,
       dailyLossLimitPct: dLimit,
       overallLossLimitPct: oLimit,

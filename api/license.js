@@ -12,6 +12,24 @@ const REGISTERED_MEMBERS = 'gbcRegisteredMembers';
 const AUDIT = 'gbcLicenseAudit';
 const SETTINGS = 'gbcSettings';
 const LICENSE_REQUESTS = 'gbcLicenseRequests';
+
+const MEMBER_ACCESS_TIERS = ['NONE', 'MEMBER', 'VERIFIED', 'VVIP'];
+const ACCOUNT_ACCESS_TIERS = ['MEMBER', 'VERIFIED', 'VVIP', 'OWNER_ONLY'];
+function isMemberAccessTier(value) { return MEMBER_ACCESS_TIERS.includes(String(value || '').toUpperCase()); }
+function isAccountAccessTier(value) { return ACCOUNT_ACCESS_TIERS.includes(String(value || '').toUpperCase()); }
+function legacyMemberAccessTier(level) {
+  if (!Number.isInteger(level) || level < 0) return 'NONE';
+  if (level <= 33) return 'MEMBER';
+  if (level <= 66) return 'VERIFIED';
+  return 'VVIP';
+}
+function legacyAccountAccessTier(level) {
+  if (!Number.isInteger(level) || level < 0 || level > 101) return 'OWNER_ONLY';
+  if (level === 0) return 'MEMBER';
+  if (level <= 34) return 'VERIFIED';
+  if (level <= 67) return 'VVIP';
+  return 'OWNER_ONLY';
+}
 const SESSION_MAX_SECONDS = 30 * 24 * 60 * 60;
 const ADMIN_MAX_SECONDS = 6 * 60 * 60;
 
@@ -704,21 +722,23 @@ async function adminAction(req, res, body, services) {
           const lastLoginAt = u.metadata && u.metadata.lastSignInTime ? new Date(u.metadata.lastSignInTime).toISOString() : '';
           if (!lastLoginAt) continue;
           const old = merged.get(u.uid) || {};
-          merged.set(u.uid, { ...old, id: u.uid, uid: u.uid, email: String(u.email || old.email || '').toLowerCase(), displayName: u.displayName || old.displayName || '', photoURL: u.photoURL || old.photoURL || '', providerIds: (u.providerData || []).map(p => p.providerId).filter(Boolean), emailVerified: !!u.emailVerified, memberLevel: Number.isInteger(old.memberLevel) && old.memberLevel >= -1 && old.memberLevel <= 100 ? old.memberLevel : -1, createdAt: old.createdAt || (u.metadata.creationTime ? new Date(u.metadata.creationTime).toISOString() : ''), lastLoginAt: old.lastLoginAt || lastLoginAt, lastSeenAt: old.lastSeenAt || lastLoginAt, loginCount: Number(old.loginCount || 0) });
+          merged.set(u.uid, { ...old, id: u.uid, uid: u.uid, email: String(u.email || old.email || '').toLowerCase(), displayName: u.displayName || old.displayName || '', photoURL: u.photoURL || old.photoURL || '', providerIds: (u.providerData || []).map(p => p.providerId).filter(Boolean), emailVerified: !!u.emailVerified, accessTier: isMemberAccessTier(old.accessTier) ? String(old.accessTier).toUpperCase() : legacyMemberAccessTier(old.memberLevel), createdAt: old.createdAt || (u.metadata.creationTime ? new Date(u.metadata.creationTime).toISOString() : ''), lastLoginAt: old.lastLoginAt || lastLoginAt, lastSeenAt: old.lastSeenAt || lastLoginAt, loginCount: Number(old.loginCount || 0) });
         }
         pageToken = batch.pageToken;
         if (!pageToken) break;
       }
     } catch (error) { console.warn('[gbc-member-backfill]', error && error.message || error); }
+    for (const [uid, item] of merged.entries()) {
+      item.uid = item.uid || uid;
+      item.accessTier = isMemberAccessTier(item.accessTier) ? String(item.accessTier).toUpperCase() : legacyMemberAccessTier(item.memberLevel);
+    }
     const items = [...merged.values()].sort((a, b) => Date.parse(b.lastSeenAt || 0) - Date.parse(a.lastSeenAt || 0)).slice(0, 500);
     return { ok: true, items };
   }
-  if (action === 'admin:member-level-update') {
+  if (action === 'admin:member-tier-update' || action === 'admin:member-level-update') {
     const uid = String(body.uid || '').trim();
-    const memberLevel = Number(body.memberLevel);
-    if (!uid || uid.length > 128 || uid.includes('/') || !Number.isInteger(memberLevel) || memberLevel < -1 || memberLevel > 100) {
-      fail('UID atau member level tidak valid. Gunakan level -1 sampai 100.', 400);
-    }
+    const accessTier = action === 'admin:member-level-update' ? legacyMemberAccessTier(Number(body.memberLevel)) : String(body.accessTier || '').toUpperCase();
+    if (!uid || uid.length > 128 || uid.includes('/') || !isMemberAccessTier(accessTier)) fail('UID atau member tier tidak valid. Pilih NONE, MEMBER, VERIFIED, atau VVIP.', 400);
     const authUser = await services.auth.getUser(uid).catch(error => {
       if (error && error.code === 'auth/user-not-found') return null;
       throw error;
@@ -727,11 +747,11 @@ async function adminAction(req, res, body, services) {
     const now = new Date().toISOString();
     await db.collection(REGISTERED_MEMBERS).doc(uid).set({
       uid, email: String(authUser.email).toLowerCase(), emailVerified: true,
-      displayName: authUser.displayName || '', memberLevel,
-      memberLevelUpdatedAt: now, memberLevelUpdatedBy: 'owner', updatedAt: now
+      displayName: authUser.displayName || '', accessTier,
+      accessTierUpdatedAt: now, accessTierUpdatedBy: 'owner', updatedAt: now
     }, { merge: true });
-    await writeAudit(db, 'member.access-level.update', uid, { memberLevel });
-    return { ok: true, uid, memberLevel };
+    await writeAudit(db, 'member.access-tier.update', uid, { accessTier });
+    return { ok: true, uid, accessTier };
   }
 
   if (action === 'admin:account-access-list') {
@@ -739,53 +759,39 @@ async function adminAction(req, res, body, services) {
     const items = [];
     const pending = [];
     const now = new Date().toISOString();
-    const asIso = value => value && typeof value.toDate === 'function'
-      ? value.toDate().toISOString()
-      : (typeof value === 'string' ? value : null);
+    let defaultedToOwnerOnly = 0;
+    const asIso = value => value && typeof value.toDate === 'function' ? value.toDate().toISOString() : (typeof value === 'string' ? value : null);
     for (const doc of snap.docs) {
       const data = doc.data() || {};
-      let memberLevel = data.memberLevel;
-      let memberLevelUpdatedAt = asIso(data.memberLevelUpdatedAt);
-      if (!Number.isInteger(memberLevel) || memberLevel < 0 || memberLevel > 101) {
-        memberLevel = 101;
-        memberLevelUpdatedAt = now;
-        pending.push(batch => batch.set(doc.ref, {
-          memberLevel: 101,
-          memberLevelUpdatedAt: now,
-          memberLevelUpdatedBy: 'owner'
-        }, { merge: true }));
+      const hasTier = isAccountAccessTier(data.minimumAccessTier);
+      const minimumAccessTier = hasTier ? String(data.minimumAccessTier).toUpperCase() : legacyAccountAccessTier(data.memberLevel);
+      const minimumAccessTierUpdatedAt = asIso(data.minimumAccessTierUpdatedAt);
+      if (!hasTier) {
+        if (minimumAccessTier === 'OWNER_ONLY') defaultedToOwnerOnly++;
+        pending.push(batch => batch.set(doc.ref, { minimumAccessTier, minimumAccessTierUpdatedAt: now, minimumAccessTierUpdatedBy: 'owner' }, { merge: true }));
       }
       items.push({
-        id: doc.id,
-        login: String(data.login || doc.id),
-        accountLabel: String(data.accountLabel || ('MT5 ' + doc.id)),
-        memberLevel,
-        memberLevelUpdatedAt,
-        updatedAt: asIso(data.updatedAt)
+        id: doc.id, login: String(data.login || doc.id), accountLabel: String(data.accountLabel || ('MT5 ' + doc.id)),
+        minimumAccessTier, minimumAccessTierUpdatedAt: minimumAccessTierUpdatedAt || (!hasTier ? now : null), updatedAt: asIso(data.updatedAt)
       });
     }
     for (let i = 0; i < pending.length; i += 400) {
-      const batch = db.batch();
-      pending.slice(i, i + 400).forEach(write => write(batch));
-      await batch.commit();
+      const batch = db.batch(); pending.slice(i, i + 400).forEach(write => write(batch)); await batch.commit();
     }
     items.sort((a, b) => a.accountLabel.localeCompare(b.accountLabel, 'en'));
-    return { ok: true, items, defaultedToOwnerOnly: pending.length };
+    return { ok: true, items, defaultedToOwnerOnly, migratedAccessTiers: pending.length };
   }
 
-  if (action === 'admin:account-access-update') {
+  if (action === 'admin:account-tier-update' || action === 'admin:account-access-update') {
     const id = String(body.accountId || '').trim();
-    const memberLevel = Number(body.memberLevel);
-    if (!/^[A-Za-z0-9_-]{1,64}$/.test(id) || !Number.isInteger(memberLevel) || memberLevel < 0 || memberLevel > 101) {
-      fail('ID akun atau minimum member level tidak valid. Gunakan level 0 sampai 101.', 400);
-    }
-    const ref = db.collection('accounts').doc(id);
-    const snap = await ref.get();
+    const minimumAccessTier = action === 'admin:account-access-update' ? legacyAccountAccessTier(Number(body.memberLevel)) : String(body.minimumAccessTier || '').toUpperCase();
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(id) || !isAccountAccessTier(minimumAccessTier)) fail('ID akun atau minimum access tier tidak valid. Pilih MEMBER, VERIFIED, VVIP, atau OWNER_ONLY.', 400);
+    const ref = db.collection('accounts').doc(id), snap = await ref.get();
     if (!snap.exists) fail('Akun MT5 tidak ditemukan.', 404);
     const now = new Date().toISOString();
-    await ref.set({ memberLevel, memberLevelUpdatedAt: now, memberLevelUpdatedBy: 'owner' }, { merge: true });
-    await writeAudit(db, 'mt5.account-access.update', id, { memberLevel });
-    return { ok: true, accountId: id, memberLevel };
+    await ref.set({ minimumAccessTier, minimumAccessTierUpdatedAt: now, minimumAccessTierUpdatedBy: 'owner' }, { merge: true });
+    await writeAudit(db, 'mt5.account-access-tier.update', id, { minimumAccessTier });
+    return { ok: true, accountId: id, minimumAccessTier };
   }
 
   if (action === 'admin:member-delete') {
@@ -1112,8 +1118,16 @@ module.exports = async function handler(req, res) {
       const authRecord = await services.auth.getUser(user.uid).catch(() => null);
       const providers = authRecord && Array.isArray(authRecord.providerData) ? authRecord.providerData.map(p => p.providerId).filter(Boolean) : [String(user.firebase?.sign_in_provider || 'unknown')];
       const patch = { uid:user.uid, email:String(user.email||'').toLowerCase(), emailVerified:user.email_verified===true, displayName:String((authRecord&&authRecord.displayName)||user.name||''), photoURL:String((authRecord&&authRecord.photoURL)||''), providerIds:providers, lastSeenAt:now, updatedAt:now };
-      await services.db.runTransaction(async tx => { const snap=await tx.get(ref); const old=snap.exists?(snap.data()||{}):{}; if(!snap.exists)patch.createdAt=now; patch.memberLevel=Number.isInteger(old.memberLevel)&&old.memberLevel>=-1&&old.memberLevel<=100?old.memberLevel:-1; if(body.newSession===true){patch.lastLoginAt=now;patch.loginCount=services.FieldValue.increment(1);} tx.set(ref,patch,{merge:true}); });
-      return res.status(200).json({ ok:true });
+      let accessTier = 'NONE';
+      await services.db.runTransaction(async tx => {
+        const snap=await tx.get(ref), old=snap.exists?(snap.data()||{}):{};
+        if(!snap.exists)patch.createdAt=now;
+        accessTier=isMemberAccessTier(old.accessTier)?String(old.accessTier).toUpperCase():legacyMemberAccessTier(old.memberLevel);
+        patch.accessTier=accessTier;
+        if(body.newSession===true){patch.lastLoginAt=now;patch.loginCount=services.FieldValue.increment(1);}
+        tx.set(ref,patch,{merge:true});
+      });
+      return res.status(200).json({ ok:true, accessTier });
     }
     if (action === 'public:settings') {
       const settings = await getSettings(services.db);

@@ -33,7 +33,7 @@ async function loadAccountAccess(){
   const result=await api('admin:account-access-list');
   S.accounts=result.items||[];
   renderAccountAccess();
-  if(result.defaultedToOwnerOnly) $('globalMessage').textContent=result.defaultedToOwnerOnly+' akun lama dikunci ke level 100 (Owner only) sampai level akses diatur.';
+  if(result.defaultedToOwnerOnly) $('globalMessage').textContent=result.defaultedToOwnerOnly+' akun lama dikunci ke OWNER_ONLY; periksa minimum tier aksesnya.';
  }catch(e){$('globalMessage').textContent='Gagal memuat konfigurasi akses akun MT5: '+e.message;}
 }
 async function enter(){ $('adminLogin').hidden=true; $('adminShell').hidden=false; await loadAll(); }
@@ -103,17 +103,17 @@ function renderRegisteredMembers(){
  const rows=S.registeredMembers.filter(x=>[x.uid,x.email,x.displayName,(x.providerIds||[]).join(' ')].join(' ').toLowerCase().includes(q));
  $('registeredRows').innerHTML=rows.map(x=>{
   const hasEmail=!!String(x.email||'').trim(),verified=hasEmail&&x.emailVerified===true;
-  const level=Number.isInteger(x.memberLevel)?x.memberLevel:-1;
+  const accessTier=['NONE','MEMBER','VERIFIED','VVIP'].includes(String(x.accessTier||'').toUpperCase())?String(x.accessTier).toUpperCase():'NONE';
   const levelControl=verified
-   ?'<div style="display:flex;gap:6px;align-items:center;min-width:130px"><input type="number" min="-1" max="100" step="1" value="'+level+'" data-member-level-input="'+esc(x.uid)+'" style="width:68px;min-width:68px;padding:7px"><button class="ad-btn secondary" data-member-level-save="'+esc(x.uid)+'">SAVE</button></div>'
+   ?'<div style="display:flex;gap:6px;align-items:center;min-width:190px"><select data-member-tier-input="'+esc(x.uid)+'" style="min-width:110px;padding:7px">'+['NONE','MEMBER','VERIFIED','VVIP'].map(t=>'<option value="'+t+'" '+(accessTier===t?'selected':'')+'>'+t+'</option>').join('')+'</select><button class="ad-btn secondary" data-member-tier-save="'+esc(x.uid)+'">SAVE</button></div>'
    :'<span class="ad-muted">'+(hasEmail?'Verify email first':'—')+'</span>';
   return '<tr><td><b>'+esc(x.displayName||'—')+'</b><div class="ad-muted">'+esc(x.email||'—')+'</div><small class="ad-muted ad-mono">'+esc(x.uid)+'</small></td><td>'+esc((x.providerIds||[]).join(', ')||'—')+'</td><td>'+esc(date(x.createdAt))+'</td><td>'+esc(date(x.lastLoginAt))+'</td><td>'+esc(date(x.lastSeenAt))+'</td><td>'+Number(x.loginCount||0)+'</td><td><span class="ad-pill '+(hasEmail?(verified?'active':'paused'):'revoked')+'">'+(hasEmail?(verified?'VERIFIED':'UNVERIFIED'):'NO EMAIL')+'</span></td><td>'+levelControl+'</td><td>'+(hasEmail?'—':'<button class="ad-btn danger" data-rm-delete="'+esc(x.uid)+'">DELETE MEMBER</button>')+'</td></tr>';
  }).join('')||'<tr><td colspan="9" class="ad-empty">Belum ada registered member.</td></tr>';
 }
 function renderAccountAccess(){
  $('accountAccessRows').innerHTML=S.accounts.map(x=>{
-  const level=Number.isInteger(x.memberLevel)?x.memberLevel:101;
-  return '<tr><td><b>'+esc(x.accountLabel||('MT5 '+x.id))+'</b></td><td class="ad-mono">'+esc(x.login||x.id)+'</td><td><input type="number" min="0" max="101" step="1" value="'+level+'" data-account-level-input="'+esc(x.id)+'" style="width:90px;min-width:90px;padding:7px"></td><td>'+esc(date(x.memberLevelUpdatedAt||x.updatedAt))+'</td><td><button class="ad-btn secondary" data-account-level-save="'+esc(x.id)+'">SAVE ACCESS</button></td></tr>';
+  const minimumTier=['MEMBER','VERIFIED','VVIP','OWNER_ONLY'].includes(String(x.minimumAccessTier||'').toUpperCase())?String(x.minimumAccessTier).toUpperCase():'OWNER_ONLY';
+  return '<tr><td><b>'+esc(x.accountLabel||('MT5 '+x.id))+'</b></td><td class="ad-mono">'+esc(x.login||x.id)+'</td><td><select data-account-tier-input="'+esc(x.id)+'" style="min-width:130px;padding:7px">'+['MEMBER','VERIFIED','VVIP','OWNER_ONLY'].map(t=>'<option value="'+t+'" '+(minimumTier===t?'selected':'')+'>'+t+'</option>').join('')+'</select></td><td>'+esc(date(x.minimumAccessTierUpdatedAt||x.updatedAt))+'</td><td><button class="ad-btn secondary" data-account-tier-save="'+esc(x.id)+'">SAVE ACCESS</button></td></tr>';
  }).join('')||'<tr><td colspan="5" class="ad-empty">Belum ada akun MT5.</td></tr>';
 }
 
@@ -213,23 +213,23 @@ $('deleteAllNoEmail').addEventListener('click',async e=>{
  finally{b.disabled=false;b.textContent=old;}
 });
 $('accountAccessRows').addEventListener('click',async e=>{
- const b=e.target.closest('[data-account-level-save]');if(!b)return;
- const accountId=b.dataset.accountLevelSave,input=document.querySelector('[data-account-level-input="'+accountId+'"]'),memberLevel=Number(input?.value);
- if(!Number.isInteger(memberLevel)||memberLevel<0||memberLevel>101){$('globalMessage').textContent='Minimum member level harus bilangan bulat 0 sampai 101.';return;}
+ const b=e.target.closest('[data-account-tier-save]');if(!b)return;
+ const accountId=b.dataset.accountTierSave,input=document.querySelector('[data-account-tier-input="'+accountId+'"]'),minimumAccessTier=String(input?.value||'');
+ if(!['MEMBER','VERIFIED','VVIP','OWNER_ONLY'].includes(minimumAccessTier)){$('globalMessage').textContent='Pilih minimum tier akun yang valid.';return;}
  b.disabled=true;const old=b.textContent;b.textContent='SAVING…';
- try{await api('admin:account-access-update',{accountId,memberLevel});$('globalMessage').textContent='MT5 account access level berhasil disimpan.';await loadAccountAccess();}
+ try{await api('admin:account-tier-update',{accountId,minimumAccessTier});$('globalMessage').textContent='Minimum account tier berhasil disimpan.';await loadAccountAccess();}
  catch(error){$('globalMessage').textContent=error.message;}
  finally{b.disabled=false;b.textContent=old;}
 });
 $('registeredRows').addEventListener('click',async e=>{
- const levelButton=e.target.closest('[data-member-level-save]');
- if(levelButton){
-  const uid=levelButton.dataset.memberLevelSave,input=document.querySelector('[data-member-level-input="'+uid+'"]'),memberLevel=Number(input?.value);
-  if(!Number.isInteger(memberLevel)||memberLevel < -1||memberLevel > 100){$('globalMessage').textContent='Level member harus bilangan bulat -1 sampai 100.';return;}
-  levelButton.disabled=true;
-  try{await api('admin:member-level-update',{uid,memberLevel});$('globalMessage').textContent='Member access level disimpan.';await loadRegisteredMembers();}
+ const tierButton=e.target.closest('[data-member-tier-save]');
+ if(tierButton){
+  const uid=tierButton.dataset.memberTierSave,input=document.querySelector('[data-member-tier-input="'+uid+'"]'),accessTier=String(input?.value||'');
+  if(!['NONE','MEMBER','VERIFIED','VVIP'].includes(accessTier)){$('globalMessage').textContent='Pilih member tier yang valid.';return;}
+  tierButton.disabled=true;
+  try{await api('admin:member-tier-update',{uid,accessTier});$('globalMessage').textContent='Member tier disimpan.';await loadRegisteredMembers();}
   catch(error){$('globalMessage').textContent=error.message;}
-  finally{levelButton.disabled=false;}
+  finally{tierButton.disabled=false;}
   return;
  }
  const b=e.target.closest('[data-rm-delete]');if(!b)return;

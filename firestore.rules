@@ -1,137 +1,61 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
     function isOwner() {
-      return request.auth != null
-        && request.auth.token.email == "farid04siddiq@gmail.com"
-        && request.auth.token.email_verified == true;
+      return request.auth != null && request.auth.token.email == "farid04siddiq@gmail.com" && request.auth.token.email_verified == true;
     }
-
     function isVerifiedMember() {
-      return request.auth != null
-        && request.auth.token.email is string
-        && request.auth.token.email_verified == true;
+      return request.auth != null && request.auth.token.email is string && request.auth.token.email_verified == true;
     }
-
     function memberProfilePath() {
       return /databases/$(database)/documents/gbcRegisteredMembers/$(request.auth.uid);
     }
-
-    function memberLevel() {
-      return get(memberProfilePath()).data.memberLevel;
+    function memberAccessTier() { return get(memberProfilePath()).data.accessTier; }
+    function hasValidMemberTier() {
+      return exists(memberProfilePath()) && memberAccessTier() is string && memberAccessTier() in ['NONE', 'MEMBER', 'VERIFIED', 'VVIP'];
     }
-
-    function hasValidMemberLevel() {
-      return exists(memberProfilePath())
-        && memberLevel() is int
-        && memberLevel() >= -1
-        && memberLevel() <= 100;
-    }
-
-    function hasValidAccountLevel(accountId) {
+    function hasValidAccountTier(accountId) {
       let accountPath = /databases/$(database)/documents/accounts/$(accountId);
-      return exists(accountPath)
-        && get(accountPath).data.memberLevel is int
-        && get(accountPath).data.memberLevel >= 0
-        && get(accountPath).data.memberLevel <= 101;
+      return exists(accountPath) && get(accountPath).data.minimumAccessTier is string && get(accountPath).data.minimumAccessTier in ['MEMBER', 'VERIFIED', 'VVIP', 'OWNER_ONLY'];
     }
-
+    function memberCanReadTier(minimumTier) {
+      return (minimumTier == 'MEMBER' && memberAccessTier() in ['MEMBER', 'VERIFIED', 'VVIP'])
+        || (minimumTier == 'VERIFIED' && memberAccessTier() in ['VERIFIED', 'VVIP'])
+        || (minimumTier == 'VVIP' && memberAccessTier() == 'VVIP');
+    }
     function canReadAccount(accountId) {
       let accountPath = /databases/$(database)/documents/accounts/$(accountId);
-      return isOwner() || (
-        isVerifiedMember()
-        && hasValidMemberLevel()
-        && hasValidAccountLevel(accountId)
-        && get(accountPath).data.memberLevel <= memberLevel()
-      );
+      return isOwner() || (isVerifiedMember() && hasValidMemberTier() && memberAccessTier() != 'NONE'
+        && hasValidAccountTier(accountId) && memberCanReadTier(get(accountPath).data.minimumAccessTier));
     }
-
-    // MT5 account documents are visible only to Owner or verified members
-    // whose assigned level meets the account's minimum access level.
-    // Members must query with: where('memberLevel', '<=', theirMemberLevel).
     match /accounts/{accountId} {
       allow get: if canReadAccount(accountId);
-      allow list: if isOwner() || (
-        isVerifiedMember()
-        && hasValidMemberLevel()
-        && resource.data.memberLevel is int
-        && resource.data.memberLevel >= 0
-        && resource.data.memberLevel <= 101
-        && resource.data.memberLevel <= memberLevel()
-      );
+      allow list: if isOwner() || (isVerifiedMember() && hasValidMemberTier() && memberAccessTier() != 'NONE'
+        && resource.data.minimumAccessTier is string
+        && resource.data.minimumAccessTier in ['MEMBER', 'VERIFIED', 'VVIP']
+        && memberCanReadTier(resource.data.minimumAccessTier));
       allow write: if false;
-
-      match /history/{id} {
-        allow read: if canReadAccount(accountId);
-        allow write: if false;
-      }
-      match /dailyPnl/{id} {
-        allow read: if canReadAccount(accountId);
-        allow write: if false;
-      }
-      match /equityCurve/{id} {
-        allow read: if canReadAccount(accountId);
-        allow write: if false;
-      }
-      match /commands/{id} {
-        allow read: if canReadAccount(accountId);
-        allow write: if false;
-      }
-      match /signals/{id} {
-        allow read: if canReadAccount(accountId);
-        allow write: if false;
-      }
-      match /marketBars/{id} {
-        allow read: if canReadAccount(accountId);
-        allow write: if false;
-      }
-      match /newsEvents/{id} {
-        allow read: if canReadAccount(accountId);
-        allow write: if isOwner();
-      }
-      match /meta/{id} {
-        allow read: if canReadAccount(accountId);
-        allow write: if false;
-      }
-      match /signalMessages/{id} {
-        allow read: if canReadAccount(accountId);
-        allow write: if false;
-      }
+      match /history/{id} { allow read: if canReadAccount(accountId); allow write: if false; }
+      match /dailyPnl/{id} { allow read: if canReadAccount(accountId); allow write: if false; }
+      match /equityCurve/{id} { allow read: if canReadAccount(accountId); allow write: if false; }
+      match /commands/{id} { allow read: if canReadAccount(accountId); allow write: if false; }
+      match /signals/{id} { allow read: if canReadAccount(accountId); allow write: if false; }
+      match /marketBars/{id} { allow read: if canReadAccount(accountId); allow write: if false; }
+      match /newsEvents/{id} { allow read: if canReadAccount(accountId); allow write: if isOwner(); }
+      match /meta/{id} { allow read: if canReadAccount(accountId); allow write: if false; }
+      match /signalMessages/{id} { allow read: if canReadAccount(accountId); allow write: if false; }
     }
-
-    // Members may read only their own access-level record.
-    // All writes are performed by the trusted API/Admin SDK.
     match /gbcRegisteredMembers/{uid} {
-      allow get: if isOwner() || (
-        isVerifiedMember() && request.auth.uid == uid
-      );
+      allow get: if isOwner() || (isVerifiedMember() && request.auth.uid == uid);
       allow list: if isOwner();
       allow write: if false;
     }
-
-    match /gbcPublic/payoutRegistry {
-      allow read: if true;
-      allow write: if isOwner();
-    }
-
-    match /config/partners {
-      allow read: if true;
-      allow write: if false;
-    }
-
+    match /gbcPublic/payoutRegistry { allow read: if true; allow write: if isOwner(); }
+    match /config/partners { allow read: if true; allow write: if false; }
     match /users/{userId}/backtestSnapshots/{snapshotId} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
-
-      match /chunks/{chunkId} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
-      }
+      match /chunks/{chunkId} { allow read, write: if request.auth != null && request.auth.uid == userId; }
     }
-
-    // Public deposit/payout wallet addresses are intentionally readable.
-    match /payoutWallets/{id} {
-      allow read: if true;
-      allow write: if false;
-    }
+    match /payoutWallets/{id} { allow read: if true; allow write: if false; }
   }
 }

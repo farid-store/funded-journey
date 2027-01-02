@@ -5,7 +5,7 @@ const esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>'
 const val=(x,...keys)=>{for(const k of keys)if(x&&x[k]!==undefined&&x[k]!==''&&x[k]!==null)return x[k];return '—'};
 const money=v=>{const n=Number(String(v||'').replace(/[^0-9.]/g,''));return Number.isFinite(n)&&n?('$'+n.toLocaleString('en-US')):v||'—'};
 const marketName=m=>({'Forex & CFD':'Forex & CFD','Futures':'Futures','Crypto Spot':'Crypto Spot','Perps':'Perps'}[m]||m||'—');
-function go(tab,updateUrl=true){if(!document.getElementById('panel-'+tab))tab='overview';state.tab=tab;const labels={bestSeller:'BEST SELLER',verify:'FIRM VERIFICATION',rules:'RULES & RESTRICTIONS',payouts:'PAYOUT INTELLIGENCE',redflags:'RISK MONITOR',news:'NEWS',reviews:'TRADER REVIEWS',knowledge:'KNOWLEDGE CENTER',blocked:'ACCESS STATUS',newsletter:'NEWSLETTER',methodology:'METHODOLOGY'};const label=$('fjMoreLabel'),trigger=$('fjMoreTrigger'),menu=$('fjMoreMenu');if(label)label.textContent=labels[tab]||'MORE RESEARCH';if(trigger){trigger.classList.toggle('active',!!labels[tab]);trigger.setAttribute('aria-expanded','false');}if(menu)menu.hidden=true;document.querySelectorAll('.fj-panel').forEach(x=>x.classList.toggle('active',x.id==='panel-'+tab));document.querySelectorAll('[data-fj-tab]').forEach(x=>x.classList.toggle('active',x.dataset.fjTab===tab));if(updateUrl&&location.hash!=='#'+tab)history.pushState({tab},'','#'+tab);renderTab();const panel=document.getElementById('panel-'+tab);if(panel&&updateUrl)panel.scrollIntoView({behavior:'smooth',block:'start'});}
+function go(tab,updateUrl=true){if(!document.getElementById('panel-'+tab))tab='overview';state.tab=tab;const labels={bestSeller:'BEST SELLER',verify:'FIRM VERIFICATION',rules:'RULES & RESTRICTIONS',payouts:'PAYOUT INTELLIGENCE',redflags:'RISK MONITOR',news:'NEWS',reviews:'TRADER REVIEWS',knowledge:'KNOWLEDGE CENTER',blocked:'ACCESS STATUS',newsletter:'NEWSLETTER',methodology:'METHODOLOGY',access:'MEMBER ACCESS'};const label=$('fjMoreLabel'),trigger=$('fjMoreTrigger'),menu=$('fjMoreMenu');if(label)label.textContent=labels[tab]||'MORE RESEARCH';if(trigger){trigger.classList.toggle('active',!!labels[tab]);trigger.setAttribute('aria-expanded','false');}if(menu)menu.hidden=true;document.querySelectorAll('.fj-panel').forEach(x=>x.classList.toggle('active',x.id==='panel-'+tab));document.querySelectorAll('[data-fj-tab]').forEach(x=>x.classList.toggle('active',x.dataset.fjTab===tab));if(updateUrl&&location.hash!=='#'+tab)history.pushState({tab},'','#'+tab);renderTab();const panel=document.getElementById('panel-'+tab);if(panel&&updateUrl)panel.scrollIntoView({behavior:'smooth',block:'start'});}
 function applyPortalSettings(){const p=state.data.portalSettings||{};const set=(id,v)=>{const el=$(id);if(el&&v)el.textContent=v;};set('fjHeroEyebrow',p.heroEyebrow);set('fjHeroTitle',p.heroTitle);set('fjHeroSubtitle',p.heroSubtitle);const brand=document.querySelector('.fj-brand');if(brand&&p.brandName)brand.firstChild.textContent=p.brandName;const root=document.documentElement;if(/^#[0-9a-f]{6}$/i.test(p.accentColor||''))root.style.setProperty('--fj-gold',p.accentColor);const ann=$('fjAnnouncement');if(ann){ann.textContent=p.announcement||'';ann.hidden=!(p.showAnnouncement&&p.announcement);}const stats=document.querySelector('.fj-hero-stats');if(stats)stats.hidden=p.showHeroStats===false;const coverage=document.querySelector('#panel-overview .fj-market-coverage-wrap');if(coverage)coverage.hidden=p.showMarketCoverage===false;if($('partnerFilterWrap'))$('partnerFilterWrap').hidden=p.showPartnerOnlyToggle!==true;}
 const LANDING_DEFAULTS={
  eyebrow:'GOLDEN BREAK CAPITAL · TRADING INTELLIGENCE',
@@ -31,13 +31,20 @@ async function loadSiteNotice(){
   const announcement=settings.announcement||{};
   if(announcement.enabled&&(announcement.title||announcement.body))addNotice(announcement.title||'Pengumuman',announcement.body||'','info');
   if(settings.maintenance===true||settings.globalEnabled===false)addNotice('Terminal sedang nonaktif sementara','Riset di halaman ini tetap bisa dibuka. Coba akses terminal lagi nanti.','warn');
-  const custom=settings.landingCustom||{};
   const landing=settings.landing||{};
   const setText=(id,value)=>{const el=$(id);if(el&&value)el.textContent=value;};
-  setText('fjHeroEyebrow',custom.eyebrow);
-  setText('fjHeroTitle',custom.headline);
-  setText('fjHeroSubtitle',[custom.subheadline,custom.description].filter(Boolean).join(' '));
-  setText('fjHeroCta',custom.ctaLabel);
+  setText('accessPanelEyebrow',landing.eyebrow);
+  setText('accessPanelTitle',landing.headline);
+  setText('accessPanelSubtitle',[landing.subheadline,landing.description].filter(Boolean).join(' '));
+  setText('accessPanelCta',landing.ctaLabel);
+  const accessNotice=$('accessPanelNotice');
+  if(accessNotice){
+   const unavailable=settings.globalEnabled===false||settings.maintenance===true;
+   accessNotice.hidden=!unavailable;
+   accessNotice.classList.toggle('warn',unavailable);
+   accessNotice.classList.toggle('info',!unavailable);
+   accessNotice.textContent=unavailable?'Terminal sedang dalam maintenance atau akses sementara dinonaktifkan. Halaman riset tetap tersedia.':'';
+  }
   const supportUrl=String(landing.supportUrl||'').trim();
   const existing=footer&&footer.querySelector('[data-fj-support-link]');
   if(existing)existing.remove();

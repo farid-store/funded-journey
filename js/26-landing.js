@@ -257,6 +257,9 @@
     let activeSymbol='', accountUnsub=null, historyUnsub=null, accountsUnsub=null, memberAccessUnsub=null, db=null, freshnessTimer=null;
     let currentAccountId='', currentAccount=null, historyRows=new Map(), sessionTimer=null;
     const $id=id=>document.getElementById(id);
+    const MEMBER_ACCESS_TIERS=['NONE','MEMBER','VERIFIED','VVIP'];
+    const TIER_RANK={MEMBER:1,VERIFIED:2,VVIP:3};
+    const allowedAccountTiers=tier=>Object.keys(TIER_RANK).filter(accountTier=>(TIER_RANK[tier]||0)>=(TIER_RANK[accountTier]||4));
     const tvMap = raw => {
       const s=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
       if(!s)return {symbol:'OANDA:XAUUSD',label:'XAUUSD'};
@@ -312,9 +315,15 @@
       el.classList.remove('positive','negative');if(cls)el.classList.add(cls);
     }
     function updatedMs(a){
-      const u=a&&a.updatedAt;if(u&&typeof u.toMillis==='function')return u.toMillis();
+      const u=a&&a.updatedAt;
+      if(u&&typeof u.toMillis==='function')return u.toMillis();
+      if(u&&typeof u.toDate==='function')return u.toDate().getTime();
       if(u&&typeof u.seconds==='number')return u.seconds*1000;
-      const n=Number(u||0);return n?(n<1e12?n*1000:n):0;
+      if(u instanceof Date)return u.getTime();
+      const n=Number(u);
+      if(Number.isFinite(n)&&n>0)return n<1e12?n*1000:n;
+      const parsed=Date.parse(u||'');
+      return Number.isFinite(parsed)&&parsed>0?parsed:0;
     }
     function paint(){
       const a=currentAccount;if(!a)return;
@@ -356,7 +365,7 @@
       if(sessionTimer){clearInterval(sessionTimer);sessionTimer=null;}
       if(freshnessTimer){clearInterval(freshnessTimer);freshnessTimer=null;}
       if(clearData){
-        currentAccount=null;historyRows.clear();
+        currentAccountId='';currentAccount=null;historyRows.clear();
         ['liveBalance','liveEquity','liveFloating','liveNetPnl','liveWinRate','liveAvgRR','liveAvgTrade','liveTotalTrades','liveWinLoss'].forEach(id=>setValue(id,'—'));
         const label=$id('landingAccountLabel');if(label)label.textContent='ACCOUNT INTEL / LICENSE REQUIRED';
         const status=$id('landingDataStatus');if(status)status.textContent='LICENSE EXPIRED · ACCOUNT DATA HIDDEN';
@@ -404,10 +413,11 @@
       const now=Date.now();
       rows.sort((x,y)=>{
         const ax=updatedMs(x.data),ay=updatedMs(y.data);
-        const ageX=ax?Math.max(0,now-ax):Infinity,ageY=ay?Math.max(0,now-ay):Infinity;
-        const liveX=ageX<=45000?1:0,liveY=ageY<=45000?1:0;
-        if(liveX!==liveY)return liveY-liveX;
-        return ageX-ageY;
+        const liveX=ax>0&&(now-ax)<=45000?0:1,liveY=ay>0&&(now-ay)<=45000?0:1;
+        if(liveX!==liveY)return liveX-liveY;
+        if(ax&&ay&&ax!==ay)return ay-ax;
+        if(ax!==ay)return ax?-1:1;
+        return x.id.localeCompare(y.id);
       });
       const best=rows[0];
       selectAccount(best.id);
@@ -428,14 +438,14 @@
           const touchData=await touch.json().catch(()=>({}));
           if(!touch.ok||touchData.ok!==true)throw new Error(touchData.error||'Member profile unavailable');
           const profile=await db.collection('gbcRegisteredMembers').doc(user.uid).get();
-          const rawLevel=profile.exists?Number(profile.data().memberLevel):-1;
-          const memberLevel=Number.isInteger(rawLevel)&&rawLevel>=-1&&rawLevel<=100?rawLevel:-1;
-          if(memberLevel<0)throw new Error('MT5 member access level has not been assigned');
-          accountQuery=accountQuery.where('memberLevel','<=',memberLevel);
+          const rawTier=profile.exists?String(profile.data().accessTier||'NONE').toUpperCase():'NONE';
+          const accessTier=MEMBER_ACCESS_TIERS.includes(rawTier)?rawTier:'NONE';
+          if(accessTier==='NONE')throw new Error('MT5 member tier has not been assigned');
+          accountQuery=accountQuery.where('minimumAccessTier','in',allowedAccountTiers(accessTier));
           memberAccessUnsub=db.collection('gbcRegisteredMembers').doc(user.uid).onSnapshot(doc=>{
-            const rawLevel=doc.exists?Number((doc.data()||{}).memberLevel):-1;
-            const next=Number.isInteger(rawLevel)&&rawLevel>=-1&&rawLevel<=100?rawLevel:-1;
-            if(next!==memberLevel){stop(true);if(next>=0)connect();}
+            const nextRaw=doc.exists?String((doc.data()||{}).accessTier||'NONE').toUpperCase():'NONE';
+            const next=MEMBER_ACCESS_TIERS.includes(nextRaw)?nextRaw:'NONE';
+            if(next!==accessTier){stop(true);if(next!=='NONE')connect();}
           },()=>{stop(true);});
         }
         accountsUnsub=accountQuery.onSnapshot(snap=>chooseAccount(snap.docs),err=>{

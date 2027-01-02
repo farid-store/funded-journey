@@ -183,19 +183,23 @@
   }
 
   const ACCOUNT_OWNER_EMAIL = 'farid04siddiq@gmail.com';
-  let accountAccess = { ready:false, allowed:false, owner:false, memberLevel:-1, uid:'' };
+  const MEMBER_ACCESS_TIERS = ['NONE', 'MEMBER', 'VERIFIED', 'VVIP'];
+  const ACCOUNT_TIER_RANK = { MEMBER:1, VERIFIED:2, VVIP:3 };
+  const allowedAccountTiers = tier => Object.keys(ACCOUNT_TIER_RANK)
+    .filter(accountTier => (ACCOUNT_TIER_RANK[tier] || 0) >= ACCOUNT_TIER_RANK[accountTier]);
+  let accountAccess = { ready:false, allowed:false, owner:false, accessTier:'NONE', uid:'' };
   let memberAccessUnsub = null;
 
   async function loadAccountAccess(){
     const user = firebase.auth().currentUser;
-    accountAccess = { ready:true, allowed:false, owner:false, memberLevel:-1, uid:'' };
+    accountAccess = { ready:true, allowed:false, owner:false, accessTier:'NONE', uid:'' };
     if (!user || user.isAnonymous || !user.email || !user.emailVerified) {
       diag.auth = user && !user.isAnonymous ? 'email belum terverifikasi' : 'login email diperlukan';
       return false;
     }
     const isOwner = String(user.email).toLowerCase() === ACCOUNT_OWNER_EMAIL;
     if (isOwner) {
-      accountAccess = { ready:true, allowed:true, owner:true, memberLevel:100, uid:user.uid };
+      accountAccess = { ready:true, allowed:true, owner:true, accessTier:'VVIP', uid:user.uid };
       diag.auth = 'owner terverifikasi';
       return true;
     }
@@ -209,12 +213,13 @@
       const data = await response.json().catch(()=>({}));
       if (!response.ok || data.ok !== true) throw new Error(data.error || ('HTTP '+response.status));
       const profile = await db.collection('gbcRegisteredMembers').doc(user.uid).get();
-      const level = profile.exists && Number.isInteger(profile.data().memberLevel) && profile.data().memberLevel >= -1 && profile.data().memberLevel <= 100 ? profile.data().memberLevel : -1;
-      accountAccess = { ready:true, allowed:level>=0, owner:false, memberLevel:level, uid:user.uid };
-      diag.auth = level>=0 ? ('member level '+level) : 'akses MT5 belum diberikan';
-      return level>=0;
+      const rawTier = profile.exists ? String(profile.data().accessTier || 'NONE').toUpperCase() : 'NONE';
+      const accessTier = MEMBER_ACCESS_TIERS.includes(rawTier) ? rawTier : 'NONE';
+      accountAccess = { ready:true, allowed:accessTier!=='NONE', owner:false, accessTier, uid:user.uid };
+      diag.auth = accessTier!=='NONE' ? ('member tier '+accessTier) : 'akses MT5 belum diberikan';
+      return accessTier!=='NONE';
     } catch(error) {
-      accountAccess = { ready:true, allowed:false, owner:false, memberLevel:-1, uid:'' };
+      accountAccess = { ready:true, allowed:false, owner:false, accessTier:'NONE', uid:'' };
       diag.auth = 'akses akun ditolak';
       console.warn('MT5 access profile could not be loaded:', error && error.message || error);
       return false;
@@ -225,11 +230,11 @@
     if(memberAccessUnsub){ try{memberAccessUnsub();}catch(_){} memberAccessUnsub=null; }
     if(!uid || accountAccess.owner) return;
     memberAccessUnsub = db.collection('gbcRegisteredMembers').doc(uid).onSnapshot(doc => {
-      const rawLevel = doc.exists ? Number((doc.data()||{}).memberLevel) : -1;
-      const next = Number.isInteger(rawLevel) && rawLevel >= -1 && rawLevel <= 100 ? rawLevel : -1;
-      if(next === accountAccess.memberLevel) return;
-      accountAccess.memberLevel = next;
-      accountAccess.allowed = next >= 0;
+      const rawTier = doc.exists ? String((doc.data()||{}).accessTier || 'NONE').toUpperCase() : 'NONE';
+      const next = MEMBER_ACCESS_TIERS.includes(rawTier) ? rawTier : 'NONE';
+      if(next === accountAccess.accessTier) return;
+      accountAccess.accessTier = next;
+      accountAccess.allowed = next !== 'NONE';
       accountsMeta = {};
       currentAccountId = null; currentAccount = null; selSig = '';
       clearAccountListeners();
@@ -410,7 +415,7 @@
       const state = $('state');
       if (state) {
         state.style.display='block';
-        state.innerHTML = '<h2>Akses akun MT5 belum tersedia</h2><p>Login menggunakan email terverifikasi. Jika sudah login, minta Owner menetapkan Member Access Level pada Admin Dashboard.</p>';
+        state.innerHTML = '<h2>Akses akun MT5 belum tersedia</h2><p>Login menggunakan email terverifikasi. Jika sudah login, minta Owner menetapkan Member Tier pada Admin Dashboard.</p>';
       }
       diag.accounts = 0;
       if (window.__FXUI) window.__FXUI.diagChanged();
@@ -418,7 +423,7 @@
     }
     const accountQuery = accountAccess.owner
       ? db.collection('accounts')
-      : db.collection('accounts').where('memberLevel', '<=', accountAccess.memberLevel);
+      : db.collection('accounts').where('minimumAccessTier', 'in', allowedAccountTiers(accountAccess.accessTier));
     return ECO.watch(accountQuery, 'list', snap => {
     snap.docChanges().forEach(ch => {
       const id = ch.doc.id;
@@ -440,8 +445,14 @@
     if (ids.length) {
       const stamp = id => {
         const value = accountsMeta[id] && accountsMeta[id].updatedAt;
-        const time = value && typeof value.toMillis === 'function' ? value.toMillis() : Date.parse(value || '') || 0;
-        return time;
+        if (value && typeof value.toMillis === 'function') return value.toMillis();
+        if (value && typeof value.toDate === 'function') return value.toDate().getTime();
+        if (value && typeof value.seconds === 'number') return value.seconds * 1000;
+        if (value instanceof Date) return value.getTime();
+        const numeric = Number(value);
+        if (Number.isFinite(numeric) && numeric > 0) return numeric < 1e12 ? numeric * 1000 : numeric;
+        const parsed = Date.parse(value || '');
+        return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
       };
       const now = Date.now();
       const ranked = ids.slice().sort((a,b) => {
@@ -449,7 +460,9 @@
         const liveA = ta > 0 && (now - ta) <= STALE_SEC * 1000;
         const liveB = tb > 0 && (now - tb) <= STALE_SEC * 1000;
         if (liveA !== liveB) return liveA ? -1 : 1;
-        return tb - ta;
+        if (ta && tb && ta !== tb) return tb - ta;
+        if (ta !== tb) return ta ? -1 : 1;
+        return a.localeCompare(b);
       });
       const pick = ranked[0];
       sel.value = pick;
@@ -464,7 +477,6 @@
   function selectAccount(id){
     if (!id) return;
     currentAccountId = id;
-    localStorage.setItem('faridfx_last_account', id);
     clearAccountListeners();
     historyCache = []; overviewHistoryExpanded = false; marketBarsCache = []; dailyPnlMap = new Map(); equityCurveCache = []; newsCache = []; commandsCache = [];
     currentAccount = null; receivedAt = 0; histLimit = 300;           // jangan menampilkan data akun lama pada akun baru
