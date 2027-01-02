@@ -1,0 +1,47 @@
+/* Final responsive guardrails. Additive layout safety; no data or interaction changes. */
+:where(body,main,section,article,aside,header,footer,.app,.layout,.stage,.ad-main,.ad-shell){min-width:0}
+:where(.ad-table-wrap,.table-scroll,#croLedger,#croFirmTable,#croWdLog,#walletsListWrap){max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+:where(.ad-table-wrap table,.table-scroll table){width:max-content;min-width:100%}
+:where(.ad-form,.ad-toolbar,.ad-actions,.ad-card-heading,.ad-top,.cro-tools,.cro-ph){min-width:0}
+:where(input,select,textarea,button){max-width:100%}
+body.g-terminal.g-toolpage .cro-grid,
+body.g-terminal.g-toolpage .cro-kpis,
+body.g-terminal.g-toolpage .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+body.g-terminal.g-toolpage .cro-grid>*,
+body.g-terminal.g-toolpage .cro-kpis>*,
+body.g-terminal.g-toolpage .kpis>*{min-width:0}
+body.gbc-admin .ad-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+body.gbc-admin .ad-card-heading,
+body.gbc-admin .ad-toolbar{flex-wrap:wrap}
+body.gbc-admin .ad-toolbar input,
+body.gbc-admin .ad-toolbar select{min-width:min(220px,100%)}
+@media(max-width:1100px){
+ body.gbc-admin .ad-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+ body.gbc-admin .ad-shell{display:block;min-height:100vh}
+ body.gbc-admin .ad-sidebar{position:relative;width:100%;max-height:none;min-height:0}
+ body.gbc-admin .ad-nav{display:flex;max-width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;padding:8px 0 10px}
+ body.gbc-admin .ad-nav-group{flex:0 0 auto}
+ body.gbc-admin .ad-main{width:100%;max-width:100%}
+ body.gbc-admin .ad-top{display:flex;flex-wrap:wrap}
+ body.gbc-admin .ad-top>div{flex:1 1 100%}
+ body.gbc-admin .ad-top button{flex:1 1 auto}
+ body.gbc-admin .ad-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.g-terminal.g-toolpage .cro-grid{grid-template-columns:1fr}
+}
+@media(max-width:480px){
+ body.gbc-admin .ad-grid,
+ body.g-terminal.g-toolpage .cro-kpis,
+ body.g-terminal.g-toolpage .kpis{grid-template-columns:1fr}
+ body.gbc-admin .ad-card{min-width:0}
+ body.gbc-admin .ad-toolbar>*{width:100%;min-width:0}
+ body.gbc-admin .ad-actions>*{flex:1 1 auto}
+ body.g-terminal.g-toolpage .cro-tools>*{width:100%}
+ body.g-terminal.g-toolpage .cro-tools button{min-height:38px}
+ body.g-terminal.g-toolpage .section-head{gap:8px}
+ body.g-terminal.g-toolpage .gbc-mobile-nav{max-width:calc(100vw - 16px)}
+}
+@media(prefers-reduced-motion:reduce){
+ :where(body,body *){scroll-behavior:auto!important}
+}
