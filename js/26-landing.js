@@ -254,7 +254,7 @@
   // Live landing preview: TradingView supplies market candles; account figures come
   // from the same licensed MT5 -> webhook -> Firestore pipeline as Account Dashboard.
   function initLiveAccountPreview(){
-    let activeSymbol='', accountUnsub=null, historyUnsub=null, accountsUnsub=null, db=null, freshnessTimer=null;
+    let activeSymbol='', accountUnsub=null, historyUnsub=null, accountsUnsub=null, memberAccessUnsub=null, db=null, freshnessTimer=null;
     let currentAccountId='', currentAccount=null, historyRows=new Map(), sessionTimer=null;
     const $id=id=>document.getElementById(id);
     const tvMap = raw => {
@@ -351,8 +351,8 @@
       setValue('liveWinLoss',wins.length+' / '+losses.length);
     }
     function stop(clearData){
-      [accountUnsub,historyUnsub,accountsUnsub].forEach(fn=>{try{if(fn)fn();}catch(_){}});
-      accountUnsub=historyUnsub=accountsUnsub=null;
+      [accountUnsub,historyUnsub,accountsUnsub,memberAccessUnsub].forEach(fn=>{try{if(fn)fn();}catch(_){}});
+      accountUnsub=historyUnsub=accountsUnsub=memberAccessUnsub=null;
       if(sessionTimer){clearInterval(sessionTimer);sessionTimer=null;}
       if(freshnessTimer){clearInterval(freshnessTimer);freshnessTimer=null;}
       if(clearData){
@@ -418,7 +418,25 @@
         if(!state||state.valid!==true){const label=$id('landingAccountLabel');if(label)label.textContent='ACCOUNT INTEL / LICENSE REQUIRED';return;}
         if(!window.firebase||!firebase.firestore)throw new Error('Firestore SDK unavailable');
         db=firebase.firestore();
-        accountsUnsub=db.collection('accounts').onSnapshot(snap=>chooseAccount(snap.docs),err=>{
+        const user=await window.GBCLicense.currentUser();
+        if(!user||user.isAnonymous||!user.email||!user.emailVerified)throw new Error('Verified Firebase login required');
+        let accountQuery=db.collection('accounts');
+        const isOwner=String(user.email).toLowerCase()==='farid04siddiq@gmail.com';
+        if(!isOwner){
+          const token=await user.getIdToken(true);
+          const touch=await fetch('/api/license',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'member:touch',newSession:false})});
+          const touchData=await touch.json().catch(()=>({}));
+          if(!touch.ok||touchData.ok!==true)throw new Error(touchData.error||'Member profile unavailable');
+          const profile=await db.collection('gbcRegisteredMembers').doc(user.uid).get();
+          const memberLevel=profile.exists&&Number.isInteger(profile.data().memberLevel)?profile.data().memberLevel:-1;
+          if(memberLevel<0)throw new Error('MT5 member access level has not been assigned');
+          accountQuery=accountQuery.where('memberLevel','<=',memberLevel);
+          memberAccessUnsub=db.collection('gbcRegisteredMembers').doc(user.uid).onSnapshot(doc=>{
+            const next=doc.exists&&Number.isInteger((doc.data()||{}).memberLevel)?(doc.data()||{}).memberLevel:-1;
+            if(next!==memberLevel){stop(true);if(next>=0)connect();}
+          },()=>{stop(true);});
+        }
+        accountsUnsub=accountQuery.onSnapshot(snap=>chooseAccount(snap.docs),err=>{
           const status=$id('landingDataStatus');if(status)status.textContent='ACCOUNT LIST UNAVAILABLE · '+(err.code||'READ ERROR');
         });
         freshnessTimer=setInterval(paint,5000);
@@ -428,7 +446,7 @@
         },90000);
       }catch(err){
         const label=$id('landingAccountLabel');if(label)label.textContent='ACCOUNT INTEL / LICENSE REQUIRED';
-        const status=$id('landingDataStatus');if(status)status.textContent='LICENSED ACCOUNT DATA · SIGN IN TO VIEW';
+        const status=$id('landingDataStatus');if(status)status.textContent='MT5 MEMBER ACCESS REQUIRED · '+String(err&&err.message||'SIGN IN TO VIEW').toUpperCase();
       }
     }
     mountChart('OANDA:XAUUSD');
