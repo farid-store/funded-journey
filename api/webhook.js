@@ -429,7 +429,7 @@ async function handler(req, res) {
           ]);
           const level = memberSnap.exists ? Number((memberSnap.data() || {}).memberLevel) : -1;
           const minimum = accountSnap.exists ? Number((accountSnap.data() || {}).memberLevel) : NaN;
-          if (!Number.isInteger(level) || !Number.isInteger(minimum) || level < -1 || minimum < 0 || level < minimum) {
+          if (!Number.isInteger(level) || !Number.isInteger(minimum) || level < -1 || level > 100 || minimum < 0 || minimum > 101 || level < minimum) {
             return res.status(403).json({ ok: false, error: 'account access denied' });
           }
         } catch (error) {
