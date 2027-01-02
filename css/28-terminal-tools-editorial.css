@@ -1,0 +1,125 @@
+/* Golden Break Terminal + Trading Tools — shared editorial presentation layer.
+   Additive CSS only. No data, chart, account, license, or interaction logic is changed. */
+body.g-terminal.g-toolpage{
+  --tt-accent:#d0b783;
+  --tt-accent-soft:rgba(208,183,131,.11);
+  --tt-line:rgba(208,183,131,.16);
+  --tt-panel:#15191d;
+  --tt-panel-raised:#1a1f24;
+  --tt-muted:#929ba4;
+  background:#090c10!important;
+  color:#e7e8e5;
+  font-family:Inter,Arial,sans-serif;
+}
+body.g-terminal.g-toolpage .app{width:min(100%,1600px);margin:0 auto;padding:0 clamp(12px,2vw,28px) 104px;box-sizing:border-box}
+body.g-terminal.g-toolpage .world{opacity:.16;pointer-events:none}
+body.g-terminal.g-toolpage .g-head{background:rgba(9,12,16,.94);border-bottom-color:var(--tt-line)}
+body.g-terminal.g-toolpage .g-foot{background:#0b0e12;border-top-color:var(--tt-line)}
+body.g-terminal.g-toolpage .hud{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 12px}
+body.g-terminal.g-toolpage .hud>.gpanel,
+body.g-terminal.g-toolpage .gpanel,
+body.g-terminal.g-toolpage .account-strip,
+body.g-terminal.g-toolpage .ea-strip,
+body.g-terminal.g-toolpage .tt-bar,
+body.g-terminal.g-toolpage .stage>.view>.card,
+body.g-terminal.g-toolpage .stage>.view>.panel,
+body.g-terminal.g-toolpage .view>.card,
+body.g-terminal.g-toolpage .view>.panel{
+  border-color:var(--tt-line)!important;
+  box-shadow:0 8px 28px rgba(0,0,0,.14);
+}
+body.g-terminal.g-toolpage .gpanel{background:linear-gradient(145deg,rgba(24,29,34,.97),rgba(16,20,24,.98))!important;border-radius:11px}
+body.g-terminal.g-toolpage .hud .brand{flex:1 1 320px;min-width:0}
+body.g-terminal.g-toolpage .hud .ticker{flex:1 1 270px;min-width:0}
+body.g-terminal.g-toolpage .hud .res{flex:1 1 100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+body.g-terminal.g-toolpage .hud .rchip{min-width:0;padding:11px 13px;border:1px solid rgba(255,255,255,.055);border-radius:8px;background:rgba(255,255,255,.018)}
+body.g-terminal.g-toolpage .hud .rchip label{color:#a1a8ad;font:600 9px 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase}
+body.g-terminal.g-toolpage .hud .rchip b{font:600 clamp(15px,1.5vw,20px) 'JetBrains Mono',monospace;color:#e5e5df}
+body.g-terminal.g-toolpage .top-actions{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:10px;border:1px solid var(--tt-line);border-radius:10px;background:#13171b}
+body.g-terminal.g-toolpage .top-actions .btn,
+body.g-terminal.g-toolpage .tt-bar>a,
+body.g-terminal.g-toolpage .tt-menu>summary{
+  min-height:36px;padding:0 11px;border-radius:7px;border:1px solid rgba(255,255,255,.09);
+  background:#191e23;color:#c6c9c6;font:600 9px Inter,Arial,sans-serif;letter-spacing:.035em;
+}
+body.g-terminal.g-toolpage .top-actions .btn:hover,
+body.g-terminal.g-toolpage .tt-bar>a:hover,
+body.g-terminal.g-toolpage .tt-menu>summary:hover{border-color:rgba(208,183,131,.42);color:var(--tt-accent);background:var(--tt-accent-soft)}
+body.g-terminal.g-toolpage .top-actions .btn.primary{background:rgba(208,183,131,.13);border-color:rgba(208,183,131,.42);color:#e0c997}
+body.g-terminal.g-toolpage .top-actions .sel{min-height:36px;max-width:min(260px,100%);border-radius:7px;border:1px solid rgba(255,255,255,.1);background:#101419;color:#e1e2dd}
+body.g-terminal.g-toolpage .tt-bar{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:12px 0 15px;padding:8px;border:1px solid var(--tt-line);border-radius:10px;background:rgba(18,22,26,.92)}
+body.g-terminal.g-toolpage .tt-bar>a,
+body.g-terminal.g-toolpage .tt-menu>summary{min-height:36px}
+body.g-terminal.g-toolpage .tt-bar>.tt-dashboard{background:var(--tt-accent-soft);border-color:rgba(208,183,131,.4);color:#e0c997}
+body.g-terminal.g-toolpage .tt-menu{position:relative;min-width:0}
+body.g-terminal.g-toolpage .tt-menu>nav{top:43px;max-height:min(68vh,620px);padding:12px;border:1px solid rgba(208,183,131,.22);border-radius:10px;background:#11161b;box-shadow:0 18px 50px rgba(0,0,0,.48)}
+body.g-terminal.g-toolpage .tt-group b{padding:3px 5px;color:#b7a47e;font:600 9px 'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase}
+body.g-terminal.g-toolpage .tt-group a{min-height:36px;padding:0 10px;border-color:rgba(255,255,255,.06);border-radius:6px;background:rgba(255,255,255,.018);color:#c4c8c6;font-size:10px}
+body.g-terminal.g-toolpage .tt-group a:hover,
+body.g-terminal.g-toolpage .tt-group a:focus-visible{border-color:rgba(208,183,131,.45);background:var(--tt-accent-soft);color:#e2c995}
+body.g-terminal.g-toolpage .tt-group a[aria-current=page]{background:rgba(208,183,131,.16);border-color:rgba(208,183,131,.5);color:#e8d4aa}
+body.g-terminal.g-toolpage .layout{display:block!important;min-width:0}
+body.g-terminal.g-toolpage .layout>.stage{width:100%;max-width:none;min-width:0}
+body.g-terminal.g-toolpage .stage{padding:0 0 16px}
+body.g-terminal.g-toolpage .view{min-width:0;animation:none}
+body.g-terminal.g-toolpage .view .card,
+body.g-terminal.g-toolpage .view .panel,
+body.g-terminal.g-toolpage .view .table-card{
+  background:linear-gradient(145deg,#171c20,#12161a)!important;
+  border:1px solid rgba(208,183,131,.13)!important;
+  border-radius:10px;
+}
+body.g-terminal.g-toolpage .view .section-head{margin:20px 0 12px;gap:12px}
+body.g-terminal.g-toolpage .view .section-head h2,
+body.g-terminal.g-toolpage .view .panel-title h3{color:#e5e5df;letter-spacing:-.025em}
+body.g-terminal.g-toolpage .view .section-head p,
+body.g-terminal.g-toolpage .view .panel-title span{color:#929ba4;line-height:1.65}
+body.g-terminal.g-toolpage .view .panel-title{border-bottom-color:rgba(255,255,255,.07)}
+body.g-terminal.g-toolpage .view :is(input,select,textarea,.search,.select,.sel){
+  border-color:rgba(255,255,255,.1);border-radius:7px;background:#0e1317;color:#e0e2df;
+}
+body.g-terminal.g-toolpage .view :is(input,select,textarea):focus{border-color:rgba(208,183,131,.55);outline:0;box-shadow:0 0 0 3px rgba(208,183,131,.07)}
+body.g-terminal.g-toolpage .view .btn{border-radius:7px;font-weight:600}
+body.g-terminal.g-toolpage .view .btn.primary{border-color:rgba(208,183,131,.48);background:rgba(208,183,131,.14);color:#e4d0a5}
+body.g-terminal.g-toolpage .view .btn.ghost{border-color:rgba(255,255,255,.09);background:rgba(255,255,255,.025);color:#bdc2c0}
+body.g-terminal.g-toolpage .view .table-scroll{border-radius:8px;scrollbar-color:#514a3b #11161a}
+body.g-terminal.g-toolpage .view table th{background:#1b2025;color:#cbb98f;border-bottom-color:rgba(208,183,131,.17)}
+body.g-terminal.g-toolpage .view table td{border-bottom-color:rgba(255,255,255,.055)}
+body.g-terminal.g-toolpage .view table tbody tr:hover td{background:rgba(208,183,131,.035)}
+body.g-terminal.g-toolpage .footer{border-top-color:rgba(208,183,131,.12);color:#818b94}
+body.g-terminal.g-toolpage .gbc-mobile-nav{
+  position:fixed;z-index:10015;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);
+  width:min(720px,calc(100% - 16px));min-height:62px;padding:6px 8px;
+  display:flex;align-items:center;justify-content:space-around;gap:3px;
+  border:1px solid rgba(208,183,131,.23);border-radius:13px;
+  background:rgba(14,18,22,.96);box-shadow:0 12px 38px rgba(0,0,0,.48);backdrop-filter:blur(16px);
+}
+body.g-terminal.g-toolpage .gbc-mobile-nav>a{min-width:0;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px 2px;border-radius:8px;color:#98a0a5;text-decoration:none;font:600 8px Inter,Arial,sans-serif;letter-spacing:.015em}
+body.g-terminal.g-toolpage .gbc-mobile-nav>a>span{font-size:15px;line-height:1.1;color:#c5b184}
+body.g-terminal.g-toolpage .gbc-mobile-nav>a.gbc-home{flex:0 0 43px;width:43px;height:43px;margin-top:-17px;border:1px solid rgba(208,183,131,.5);border-radius:50%;background:#1a1c1d;color:#e2c995;font:700 15px 'Chakra Petch',sans-serif;box-shadow:0 5px 18px rgba(0,0,0,.4)}
+body.g-terminal.g-toolpage .gbc-mobile-nav>a:focus-visible{outline:2px solid var(--tt-accent);outline-offset:2px}
+body.g-terminal.g-toolpage .gbc-site-footer{display:none!important}
+@media(max-width:900px){
+ body.g-terminal.g-toolpage .app{padding-inline:12px}
+ body.g-terminal.g-toolpage .hud{gap:8px}
+ body.g-terminal.g-toolpage .hud .res{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.g-terminal.g-toolpage .top-actions{gap:6px}
+ body.g-terminal.g-toolpage .top-actions .spacer{display:none}
+ body.g-terminal.g-toolpage .tt-bar{gap:6px}
+ body.g-terminal.g-toolpage .tt-menu>nav{left:0;right:auto;width:min(620px,calc(100vw - 28px))}
+}
+@media(max-width:560px){
+ body.g-terminal.g-toolpage .app{padding:0 9px 100px}
+ body.g-terminal.g-toolpage .hud{margin-top:12px}
+ body.g-terminal.g-toolpage .hud .res{gap:6px}
+ body.g-terminal.g-toolpage .hud .rchip{padding:9px}
+ body.g-terminal.g-toolpage .top-actions .btn{min-height:34px;padding-inline:9px}
+ body.g-terminal.g-toolpage .tt-bar{padding:6px}
+ body.g-terminal.g-toolpage .tt-bar>a,.g-terminal.g-toolpage .tt-menu>summary{min-height:34px;padding-inline:9px;font-size:8px}
+ body.g-terminal.g-toolpage .view .section-head{align-items:flex-start;flex-direction:column}
+ body.g-terminal.g-toolpage .view .section-head>.btn{width:100%}
+ body.g-terminal.g-toolpage .gbc-mobile-nav{min-height:58px;padding:5px 5px}
+ body.g-terminal.g-toolpage .gbc-mobile-nav>a{font-size:7px}
+ body.g-terminal.g-toolpage .gbc-mobile-nav>a.gbc-home{flex-basis:39px;width:39px;height:39px}
+}
+@media(prefers-reduced-motion:reduce){body.g-terminal.g-toolpage *{scroll-behavior:auto!important;transition:none!important}}
