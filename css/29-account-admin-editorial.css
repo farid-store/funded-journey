@@ -1,0 +1,95 @@
+/* Account Dashboard + Admin Control editorial layer — presentation only */
+:root{--gbc-ed-gold:#d0b783;--gbc-ed-line:rgba(208,183,131,.16);--gbc-ed-muted:#92999d}
+body.g-terminal.g-toolpage #ttDirectory,
+body.g-terminal.g-toolpage .layout>.stage{min-width:0}
+body.g-terminal.g-toolpage .account-strip,
+body.g-terminal.g-toolpage .ea-strip{border:1px solid var(--gbc-ed-line)!important;border-radius:10px!important;background:linear-gradient(145deg,#171c20,#121619)!important;color:#c5c8c5!important}
+body.g-terminal.g-toolpage .account-strip span{color:#969d9f!important}
+body.g-terminal.g-toolpage .account-strip b{color:#e0c997!important}
+body.g-terminal.g-toolpage .section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:22px 0 12px;padding:0 0 12px;border-bottom:1px solid var(--gbc-ed-line)}
+body.g-terminal.g-toolpage .section-head h2{font:650 clamp(15px,1.6vw,19px)/1.25 Inter,Arial,sans-serif!important;letter-spacing:-.025em;color:#e5e2d9!important}
+body.g-terminal.g-toolpage .section-head p{max-width:760px;color:#92999d!important;font:400 11px/1.65 Inter,Arial,sans-serif!important}
+body.g-terminal.g-toolpage .kpis,
+body.g-terminal.g-toolpage .cro-kpis{gap:10px!important}
+body.g-terminal.g-toolpage .kpis>*,
+body.g-terminal.g-toolpage .cro-kpis>*{min-width:0;border:1px solid var(--gbc-ed-line)!important;border-radius:10px!important;background:linear-gradient(145deg,#1a2024,#13181c)!important;box-shadow:0 8px 24px rgba(0,0,0,.13)!important}
+body.g-terminal.g-toolpage .cro-wrap{display:grid;gap:12px}
+body.g-terminal.g-toolpage .cro-panel{border:1px solid var(--gbc-ed-line)!important;border-radius:11px!important;background:linear-gradient(145deg,#171c20,#121619)!important;box-shadow:0 8px 26px rgba(0,0,0,.14)!important}
+body.g-terminal.g-toolpage .cro-ph{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:11px;border-bottom:1px solid rgba(255,255,255,.07)}
+body.g-terminal.g-toolpage .cro-ph h3{color:#e0d9ca!important;font:650 13px Inter,Arial,sans-serif!important}
+body.g-terminal.g-toolpage .cro-ph span,
+body.g-terminal.g-toolpage .cro-note{color:#92999d!important;font:10px/1.6 Inter,Arial,sans-serif!important}
+body.g-terminal.g-toolpage .cro-tools{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+body.g-terminal.g-toolpage .cro-fx{display:flex;align-items:center;gap:7px;color:#b5b8b5;font-size:10px}
+body.g-terminal.g-toolpage .cro-in,
+body.g-terminal.g-toolpage .cro-fx input{min-height:36px;border:1px solid rgba(208,183,131,.2)!important;border-radius:7px!important;background:#101519!important;color:#e0e2df!important;padding:8px 10px}
+body.g-terminal.g-toolpage .cro-form{gap:10px!important}
+body.g-terminal.g-toolpage .cro-field label{color:#a9afad!important;font-size:10px!important}
+body.g-terminal.g-toolpage .cro-grid{gap:12px!important}
+body.g-terminal.g-toolpage .cro-search{max-width:240px}
+body.g-terminal.g-toolpage #croLedger,
+body.g-terminal.g-toolpage #croFirmTable,
+body.g-terminal.g-toolpage #croWdLog{overflow-x:auto}
+body.g-terminal.g-toolpage .chart,
+body.g-terminal.g-toolpage [id^="cro"]:not(input):not(button){min-width:0}
+body.g-terminal.g-toolpage .modal-overlay .modal{border:1px solid var(--gbc-ed-line)!important;border-radius:12px!important;background:#151a1e!important}
+body.g-terminal.g-toolpage .modal-head{border-bottom:1px solid var(--gbc-ed-line)!important}
+body.g-terminal.g-toolpage .modal-head h3{color:#e4dfd3!important}
+body.g-terminal.g-toolpage .info{border:1px solid rgba(208,183,131,.12)!important;border-radius:8px!important;background:#171d21!important}
+body.g-terminal.g-toolpage .info small{color:#92999d!important}
+body.g-terminal.g-toolpage .info input,
+body.g-terminal.g-toolpage .info select{background:#101519!important;color:#e1e3df!important;border-color:rgba(208,183,131,.2)!important}
+body.gbc-admin{background:#0c1013!important;color:#e5e4df!important}
+body.gbc-admin .ad-shell{background:transparent!important}
+body.gbc-admin .ad-sidebar{background:#11171b!important;border-right:1px solid var(--gbc-ed-line)!important}
+body.gbc-admin .ad-brand{color:#e0c997!important;letter-spacing:.12em}
+body.gbc-admin .ad-brand span,
+body.gbc-admin .ad-nav-group>small,
+body.gbc-admin .ad-sidebar-foot{color:#858e91!important}
+body.gbc-admin .ad-nav button{border:1px solid transparent!important;border-radius:7px!important;color:#aeb5b3!important;transition:background .18s,border-color .18s,color .18s}
+body.gbc-admin .ad-nav button:hover{background:rgba(208,183,131,.07)!important;border-color:rgba(208,183,131,.13)!important;color:#e6dfcf!important}
+body.gbc-admin .ad-nav button.active{background:rgba(208,183,131,.12)!important;border-color:rgba(208,183,131,.34)!important;color:#e0c997!important}
+body.gbc-admin .ad-main{min-width:0}
+body.gbc-admin .ad-top{border-bottom:1px solid var(--gbc-ed-line)!important}
+body.gbc-admin .ad-top h1{color:#e8e4da!important;letter-spacing:-.035em}
+body.gbc-admin .ad-top p,
+body.gbc-admin .ad-muted{color:#929b9d!important}
+body.gbc-admin .ad-card,
+body.gbc-admin .ad-stat,
+body.gbc-admin .ad-table-wrap{border:1px solid var(--gbc-ed-line)!important;border-radius:10px!important;background:linear-gradient(145deg,#171d21,#12171a)!important;box-shadow:0 10px 28px rgba(0,0,0,.13)!important}
+body.gbc-admin .ad-stat small{color:#929b9d!important}
+body.gbc-admin .ad-stat b{color:#e0c997!important;font-variant-numeric:tabular-nums}
+body.gbc-admin .ad-card h2,
+body.gbc-admin .ad-card h3{color:#e4e0d6!important}
+body.gbc-admin .ad-toolbar{gap:9px!important}
+body.gbc-admin input:not([type=checkbox]):not([type=radio]),
+body.gbc-admin select,
+body.gbc-admin textarea{min-height:37px;border:1px solid rgba(208,183,131,.2)!important;border-radius:7px!important;background:#101519!important;color:#e2e4e0!important;box-shadow:none!important}
+body.gbc-admin input:focus,
+body.gbc-admin select:focus,
+body.gbc-admin textarea:focus{outline:0!important;border-color:rgba(208,183,131,.62)!important;box-shadow:0 0 0 3px rgba(208,183,131,.08)!important}
+body.gbc-admin .ad-btn{min-height:36px;border-radius:7px!important;background:#c8ad77!important;color:#17191a!important;font:700 9px Inter,Arial,sans-serif!important;letter-spacing:.07em}
+body.gbc-admin .ad-btn.secondary{background:#1c2428!important;border:1px solid rgba(208,183,131,.2)!important;color:#d2c7ad!important}
+body.gbc-admin .ad-btn.danger{background:rgba(155,65,65,.16)!important;border:1px solid rgba(210,105,105,.35)!important;color:#e5a5a0!important}
+body.gbc-admin table{min-width:680px;border-collapse:separate;border-spacing:0}
+body.gbc-admin th{background:#151c20!important;color:#b7aa8d!important;font:700 9px JetBrains Mono,monospace!important;letter-spacing:.09em}
+body.gbc-admin td{border-top:1px solid rgba(255,255,255,.055)!important;color:#c6cbc8!important;font-size:11px}
+body.gbc-admin tr:hover td{background:rgba(208,183,131,.035)!important}
+body.gbc-admin .ad-login{background:radial-gradient(ellipse at 50% 0,rgba(208,183,131,.08),transparent 48%),#0c1013!important}
+body.gbc-admin .ad-login-card{border:1px solid var(--gbc-ed-line)!important;border-radius:13px!important;background:#151a1e!important;box-shadow:0 24px 80px rgba(0,0,0,.35)!important}
+body.gbc-admin .ad-login-card h1{color:#e8e4da!important}
+@media(max-width:900px){
+ body.gbc-admin .ad-top{align-items:flex-start;flex-wrap:wrap;gap:10px}
+ body.gbc-admin .ad-toolbar>*{max-width:100%}
+ body.g-terminal.g-toolpage .section-head{align-items:flex-start;flex-direction:column}
+ body.g-terminal.g-toolpage .cro-ph{align-items:flex-start;flex-direction:column}
+}
+@media(max-width:600px){
+ body.gbc-admin .ad-main{padding:16px 12px!important}
+ body.gbc-admin .ad-card{padding:14px!important}
+ body.g-terminal.g-toolpage .cro-tools>*{max-width:100%}
+ body.g-terminal.g-toolpage .cro-tools .cro-fx{width:100%}
+ body.g-terminal.g-toolpage .cro-grid{grid-template-columns:1fr!important}
+ body.g-terminal.g-toolpage .cro-search{max-width:100%;width:100%}
+}
+@media(prefers-reduced-motion:reduce){body.gbc-admin *,body.g-terminal.g-toolpage .cro-panel{transition:none!important;animation:none!important}}
