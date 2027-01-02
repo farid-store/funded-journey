@@ -94,7 +94,7 @@
     console.error(what, err);
     diag.error = what + ': ' + (err && err.code ? err.code + ' ' : '') + ((err && err.message) || err);
     const hint = err && err.code === 'permission-denied'
-      ? 'Firestore Rules menolak pembacaan. Deploy firestore.rules (allow read) atau aktifkan Authentication → Anonymous.' : 'Cek koneksi internet dan firebaseConfig.';
+      ? 'Login dengan email terverifikasi dan pastikan Admin telah memberi level akses MT5. Akun tanpa hak akses tidak ditampilkan.' : 'Cek koneksi internet dan firebaseConfig.';
     const st = $('state');
     if (st && st.style.display !== 'none') st.innerHTML = `<h2>Gagal membaca ${esc(what)}</h2><p>${esc((err && err.message) || String(err))}<br><br>${hint}</p>`;
     if (window.__FXUI) window.__FXUI.diagChanged();
@@ -180,6 +180,61 @@
       } catch (e) { diag.auth = 'SDK auth tidak tersedia'; fin(); }
       setTimeout(() => { if (!done) diag.auth = 'timeout — lanjut tanpa login'; fin(); }, ms || 4000);
     });
+  }
+
+  const ACCOUNT_OWNER_EMAIL = 'farid04siddiq@gmail.com';
+  let accountAccess = { ready:false, allowed:false, owner:false, memberLevel:-1, uid:'' };
+  let memberAccessUnsub = null;
+
+  async function loadAccountAccess(){
+    const user = firebase.auth().currentUser;
+    accountAccess = { ready:true, allowed:false, owner:false, memberLevel:-1, uid:user && user.uid || '' };
+    if (!user || user.isAnonymous || !user.email || !user.emailVerified) {
+      diag.auth = user && !user.isAnonymous ? 'email belum terverifikasi' : 'login email diperlukan';
+      return false;
+    }
+    const isOwner = String(user.email).toLowerCase() === ACCOUNT_OWNER_EMAIL;
+    if (isOwner) {
+      accountAccess = { ready:true, allowed:true, owner:true, memberLevel:100, uid:user.uid };
+      diag.auth = 'owner terverifikasi';
+      return true;
+    }
+    try {
+      const token = await user.getIdToken(true);
+      const response = await fetch(API_BASE + '/api/license', {
+        method:'POST', credentials:'same-origin', cache:'no-store',
+        headers:{ 'Content-Type':'application/json', Authorization:'Bearer '+token },
+        body:JSON.stringify({ action:'member:touch', newSession:false })
+      });
+      const data = await response.json().catch(()=>({}));
+      if (!response.ok || data.ok !== true) throw new Error(data.error || ('HTTP '+response.status));
+      const profile = await db.collection('gbcRegisteredMembers').doc(user.uid).get();
+      const level = profile.exists && Number.isInteger(profile.data().memberLevel) ? profile.data().memberLevel : -1;
+      accountAccess = { ready:true, allowed:level>=0, owner:false, memberLevel:level, uid:user.uid };
+      diag.auth = level>=0 ? ('member level '+level) : 'akses MT5 belum diberikan';
+      return level>=0;
+    } catch(error) {
+      accountAccess = { ready:true, allowed:false, owner:false, memberLevel:-1, uid:user.uid };
+      diag.auth = 'akses akun ditolak';
+      console.warn('MT5 access profile could not be loaded:', error && error.message || error);
+      return false;
+    }
+  }
+
+  function watchMemberAccess(uid){
+    if(memberAccessUnsub){ try{memberAccessUnsub();}catch(_){} memberAccessUnsub=null; }
+    if(!uid || accountAccess.owner) return;
+    memberAccessUnsub = db.collection('gbcRegisteredMembers').doc(uid).onSnapshot(doc => {
+      const next = doc.exists && Number.isInteger((doc.data()||{}).memberLevel) ? (doc.data()||{}).memberLevel : -1;
+      if(next === accountAccess.memberLevel) return;
+      accountAccess.memberLevel = next;
+      accountAccess.allowed = next >= 0;
+      accountsMeta = {};
+      currentAccountId = null; currentAccount = null; selSig = '';
+      clearAccountListeners();
+      if(accountsUnsub){ try{accountsUnsub();}catch(_){} accountsUnsub=null; }
+      accountsUnsub = listenAccounts();
+    }, error => console.warn('Member access-level listener:', error && error.message || error));
   }
   let accountsMeta = {};
   let currentAccountId = null;
@@ -349,10 +404,24 @@
   function clearAccountListeners(){ activeUnsubs.forEach(u=>{try{u()}catch(e){}}); activeUnsubs=[]; }
 
   let selSig = '';
-  function listenAccounts(){ return ECO.watch(db.collection('accounts'), 'list', snap => {
+  function listenAccounts(){
+    if (!accountAccess.ready || !accountAccess.allowed) {
+      const state = $('state');
+      if (state) {
+        state.style.display='block';
+        state.innerHTML = '<h2>Akses akun MT5 belum tersedia</h2><p>Login menggunakan email terverifikasi. Jika sudah login, minta Owner menetapkan Member Access Level pada Admin Dashboard.</p>';
+      }
+      diag.accounts = 0;
+      if (window.__FXUI) window.__FXUI.diagChanged();
+      return null;
+    }
+    const accountQuery = accountAccess.owner
+      ? db.collection('accounts')
+      : db.collection('accounts').where('memberLevel', '<=', accountAccess.memberLevel);
+    return ECO.watch(accountQuery, 'list', snap => {
     snap.docChanges().forEach(ch => {
       const id = ch.doc.id;
-      if (ch.type === 'removed') { delete accountsMeta[id]; return; }
+      if (ch.type === 'removed') { delete accountsMeta[id]; if (id === currentAccountId) { currentAccountId = null; currentAccount = null; clearAccountListeners(); } return; }
       if (id === currentAccountId && accountsMeta[id]) return;     // akun aktif diumpan lewat listener dokumennya (sudah lewat guard)
       const raw = normalizeAccount(ch.doc.data(), false);
       if (guardSnapshot(id, raw) || !accountsMeta[id]) accountsMeta[id] = raw;
@@ -368,8 +437,20 @@
       ids.forEach(id => { const opt = document.createElement('option'); opt.value = id; opt.textContent = `${accountsMeta[id].accountLabel || ('MT5 ' + id)} (${id})`; sel.appendChild(opt); });
     }
     if (ids.length) {
-      const stored = localStorage.getItem('faridfx_last_account');
-      const pick = ids.includes(currentAccountId) ? currentAccountId : (ids.includes(prev) ? prev : (ids.includes(stored) ? stored : ids[0]));
+      const stamp = id => {
+        const value = accountsMeta[id] && accountsMeta[id].updatedAt;
+        const time = value && typeof value.toMillis === 'function' ? value.toMillis() : Date.parse(value || '') || 0;
+        return time;
+      };
+      const now = Date.now();
+      const ranked = ids.slice().sort((a,b) => {
+        const ta = stamp(a), tb = stamp(b);
+        const liveA = ta > 0 && (now - ta) <= STALE_SEC * 1000;
+        const liveB = tb > 0 && (now - tb) <= STALE_SEC * 1000;
+        if (liveA !== liveB) return liveA ? -1 : 1;
+        return tb - ta;
+      });
+      const pick = ranked[0];
       sel.value = pick;
       if (pick !== currentAccountId) selectAccount(pick);
     }
@@ -377,7 +458,7 @@
     if (window.__FXUI) window.__FXUI.diagChanged();
   }, err => { onListenError('daftar akun', err); setTimeout(listenAccounts, 4000); }); }
 
-  $('accountSelect').addEventListener('change', e => selectAccount(e.target.value));
+  const accountSelector = $('accountSelect'); if (accountSelector) { accountSelector.style.display = 'none'; accountSelector.setAttribute('aria-hidden','true'); }
 
   function selectAccount(id){
     if (!id) return;
@@ -1649,7 +1730,19 @@
   applyAdminVisibility();
   verifyOwnerSession();
   ECO.onChange = () => { try { if (accountsUnsub) accountsUnsub(); } catch (e) { /* abaikan */ } accountsUnsub = listenAccounts(); if (currentAccountId) selectAccount(currentAccountId); };
-  waitAuth(4000).then(() => { accountsUnsub = listenAccounts(); watchWalletConfig(); });
+  waitAuth(4000).then(async () => {
+    await loadAccountAccess();
+    accountsUnsub = listenAccounts();
+    if (!accountAccess.owner) watchMemberAccess(accountAccess.uid);
+    watchWalletConfig();
+  });
+  window.addEventListener('gbc-auth-returned', async () => {
+    await loadAccountAccess();
+    if (accountsUnsub) { try{accountsUnsub();}catch(_){} }
+    accountsMeta = {}; currentAccountId = null; currentAccount = null; selSig = '';
+    accountsUnsub = listenAccounts();
+    watchMemberAccess(accountAccess.uid);
+  });
   setInterval(refreshWallets, 60000);
 })();
 
