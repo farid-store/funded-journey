@@ -48,7 +48,13 @@ async function load(force){
   if(!force && id === lastAcc && Date.now() - lastFetch < 170000) return;
   lastAcc = id; lastFetch = Date.now(); if(!remote.length) state = 'loading';
   try {
-    const r = await fetch(EP + '?calendar=1&acc=' + encodeURIComponent(id), { cache:'no-store' });
+    const authUser = window.firebase && firebase.auth ? firebase.auth().currentUser : null;
+    if (!authUser || authUser.isAnonymous || !authUser.emailVerified) throw new Error('Login dengan email terverifikasi diperlukan.');
+    const token = await authUser.getIdToken();
+    const r = await fetch(EP + '?calendar=1&acc=' + encodeURIComponent(id), {
+      cache:'no-store',
+      headers: { Authorization: 'Bearer ' + token }
+    });
     if(!r.ok) throw new Error('HTTP ' + r.status);
     const j = await r.json();
     remote = Array.isArray(j.events) ? j.events.filter(e => e && e.t > 0 && e.title) : []; updatedAt = j.updatedAt || null;
