@@ -428,11 +428,13 @@
           const touchData=await touch.json().catch(()=>({}));
           if(!touch.ok||touchData.ok!==true)throw new Error(touchData.error||'Member profile unavailable');
           const profile=await db.collection('gbcRegisteredMembers').doc(user.uid).get();
-          const memberLevel=profile.exists&&Number.isInteger(profile.data().memberLevel)?profile.data().memberLevel:-1;
+          const rawLevel=profile.exists?Number(profile.data().memberLevel):-1;
+          const memberLevel=Number.isInteger(rawLevel)&&rawLevel>=-1&&rawLevel<=100?rawLevel:-1;
           if(memberLevel<0)throw new Error('MT5 member access level has not been assigned');
           accountQuery=accountQuery.where('memberLevel','<=',memberLevel);
           memberAccessUnsub=db.collection('gbcRegisteredMembers').doc(user.uid).onSnapshot(doc=>{
-            const next=doc.exists&&Number.isInteger((doc.data()||{}).memberLevel)?(doc.data()||{}).memberLevel:-1;
+            const rawLevel=doc.exists?Number((doc.data()||{}).memberLevel):-1;
+            const next=Number.isInteger(rawLevel)&&rawLevel>=-1&&rawLevel<=100?rawLevel:-1;
             if(next!==memberLevel){stop(true);if(next>=0)connect();}
           },()=>{stop(true);});
         }
