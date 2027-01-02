@@ -739,11 +739,16 @@ async function adminAction(req, res, body, services) {
     const items = [];
     const pending = [];
     const now = new Date().toISOString();
+    const asIso = value => value && typeof value.toDate === 'function'
+      ? value.toDate().toISOString()
+      : (typeof value === 'string' ? value : null);
     for (const doc of snap.docs) {
       const data = doc.data() || {};
       let memberLevel = data.memberLevel;
+      let memberLevelUpdatedAt = asIso(data.memberLevelUpdatedAt);
       if (!Number.isInteger(memberLevel) || memberLevel < 0 || memberLevel > 100) {
         memberLevel = 100;
+        memberLevelUpdatedAt = now;
         pending.push(batch => batch.set(doc.ref, {
           memberLevel: 100,
           memberLevelUpdatedAt: now,
@@ -755,8 +760,8 @@ async function adminAction(req, res, body, services) {
         login: String(data.login || doc.id),
         accountLabel: String(data.accountLabel || ('MT5 ' + doc.id)),
         memberLevel,
-        memberLevelUpdatedAt: data.memberLevelUpdatedAt || null,
-        updatedAt: data.updatedAt || null
+        memberLevelUpdatedAt,
+        updatedAt: asIso(data.updatedAt)
       });
     }
     for (let i = 0; i < pending.length; i += 400) {
