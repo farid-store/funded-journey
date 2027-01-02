@@ -439,7 +439,7 @@ async function handler(req, res) {
       }
       try {
         const snap = await db.collection('accounts').doc(calAcc).collection('meta').doc('calendar').get();
-        res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=300');
+        res.setHeader('Cache-Control', 'private, no-store, max-age=0');
         if (!snap.exists) return res.status(200).json({ ok: true, events: [], updatedAt: null });
         const d = snap.data() || {};
         return res.status(200).json({ ok: true, events: d.events || [], updatedAt: d.updatedAt && d.updatedAt.toMillis ? d.updatedAt.toMillis() : null, source: d.source || 'mt5' });
