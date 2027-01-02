@@ -5,7 +5,7 @@ const esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>'
 const val=(x,...keys)=>{for(const k of keys)if(x&&x[k]!==undefined&&x[k]!==''&&x[k]!==null)return x[k];return '—'};
 const money=v=>{const n=Number(String(v||'').replace(/[^0-9.]/g,''));return Number.isFinite(n)&&n?('$'+n.toLocaleString('en-US')):v||'—'};
 const marketName=m=>({'Forex & CFD':'Forex & CFD','Futures':'Futures','Crypto Spot':'Crypto Spot','Perps':'Perps'}[m]||m||'—');
-function go(tab,updateUrl=true){if(!document.getElementById('panel-'+tab))tab='overview';state.tab=tab;const labels={bestSeller:'BEST SELLER',verify:'FIRM VERIFICATION',rules:'RULES & RESTRICTIONS',payouts:'PAYOUT INTELLIGENCE',redflags:'RISK MONITOR',news:'NEWS',reviews:'TRADER REVIEWS',knowledge:'KNOWLEDGE CENTER',blocked:'ACCESS STATUS',newsletter:'NEWSLETTER',methodology:'METHODOLOGY',access:'MEMBER ACCESS'};const label=$('fjMoreLabel'),trigger=$('fjMoreTrigger'),menu=$('fjMoreMenu');if(label)label.textContent=labels[tab]||'MORE RESEARCH';if(trigger){trigger.classList.toggle('active',!!labels[tab]);trigger.setAttribute('aria-expanded','false');}if(menu)menu.hidden=true;document.querySelectorAll('.fj-panel').forEach(x=>x.classList.toggle('active',x.id==='panel-'+tab));document.querySelectorAll('[data-fj-tab]').forEach(x=>x.classList.toggle('active',x.dataset.fjTab===tab));if(updateUrl&&location.hash!=='#'+tab)history.pushState({tab},'','#'+tab);renderTab();const panel=document.getElementById('panel-'+tab);if(panel&&updateUrl)panel.scrollIntoView({behavior:'smooth',block:'start'});}
+function go(tab,updateUrl=true){if(!document.getElementById('panel-'+tab))tab='overview';state.tab=tab;const labels={bestSeller:'BEST SELLER',verify:'FIRM VERIFICATION',rules:'RULES & RESTRICTIONS',payouts:'PAYOUT INTELLIGENCE',redflags:'RISK MONITOR',news:'NEWS',reviews:'TRADER REVIEWS',knowledge:'KNOWLEDGE CENTER',blocked:'ACCESS STATUS',newsletter:'NEWSLETTER',methodology:'METHODOLOGY',portfolio:'LIVE PORTFOLIO',access:'MEMBER ACCESS'};const label=$('fjMoreLabel'),trigger=$('fjMoreTrigger'),menu=$('fjMoreMenu');if(label)label.textContent=labels[tab]||'MORE RESEARCH';if(trigger){trigger.classList.toggle('active',!!labels[tab]);trigger.setAttribute('aria-expanded','false');}if(menu)menu.hidden=true;document.querySelectorAll('.fj-panel').forEach(x=>x.classList.toggle('active',x.id==='panel-'+tab));document.querySelectorAll('[data-fj-tab]').forEach(x=>x.classList.toggle('active',x.dataset.fjTab===tab));if(updateUrl&&location.hash!=='#'+tab)history.pushState({tab},'','#'+tab);renderTab();const panel=document.getElementById('panel-'+tab);if(panel&&updateUrl)panel.scrollIntoView({behavior:'smooth',block:'start'});}
 function applyPortalSettings(){const p=state.data.portalSettings||{};const set=(id,v)=>{const el=$(id);if(el&&v)el.textContent=v;};set('fjHeroEyebrow',p.heroEyebrow);set('fjHeroTitle',p.heroTitle);set('fjHeroSubtitle',p.heroSubtitle);const brand=document.querySelector('.fj-brand');if(brand&&p.brandName)brand.firstChild.textContent=p.brandName;const root=document.documentElement;if(/^#[0-9a-f]{6}$/i.test(p.accentColor||''))root.style.setProperty('--fj-gold',p.accentColor);const ann=$('fjAnnouncement');if(ann){ann.textContent=p.announcement||'';ann.hidden=!(p.showAnnouncement&&p.announcement);}const stats=document.querySelector('.fj-hero-stats');if(stats)stats.hidden=p.showHeroStats===false;const coverage=document.querySelector('#panel-overview .fj-market-coverage-wrap');if(coverage)coverage.hidden=p.showMarketCoverage===false;if($('partnerFilterWrap'))$('partnerFilterWrap').hidden=p.showPartnerOnlyToggle!==true;}
 const LANDING_DEFAULTS={
  eyebrow:'GOLDEN BREAK CAPITAL · TRADING INTELLIGENCE',
@@ -54,6 +54,94 @@ async function loadSiteNotice(){
    footer.appendChild(link);
   }
  }catch(error){console.warn('[Funded Journey] gagal memuat pengumuman publik.',error);}
+}
+function initPublicPortfolio(){
+ const content=$('publicPortfolioContent'),empty=$('publicPortfolioEmpty'),unavailable=$('publicPortfolioUnavailable'),status=$('publicPortfolioStatus');
+ if(!content||!empty||!unavailable)return;
+ let loading=false,hasRendered=false;
+ const setText=(id,value)=>{const node=$(id);if(node)node.textContent=value;};
+ const number=value=>{const parsed=Number(value);return Number.isFinite(parsed)?parsed:0;};
+ const money=(value,currency)=>{
+  const code=/^[A-Z]{3}$/.test(String(currency||''))?String(currency).toUpperCase():'USD';
+  try{return new Intl.NumberFormat('id-ID',{style:'currency',currency:code,maximumFractionDigits:2}).format(number(value));}
+  catch(_){return number(value).toLocaleString('id-ID',{maximumFractionDigits:2})+' '+code;}
+ };
+ const dateLabel=value=>{
+  if(!value)return '—';
+  const date=new Date(value);
+  return Number.isNaN(date.getTime())?'—':date.toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'});
+ };
+ function renderCurve(raw){
+  const points=(Array.isArray(raw)?raw:[]).map(point=>({ts:number(point.ts),balance:number(point.balance),equity:number(point.equity)})).filter(point=>point.ts>0);
+  const area=$('publicPortfolioEquityArea'),equityLine=$('publicPortfolioEquityLine'),balanceLine=$('publicPortfolioBalanceLine'),chartEmpty=$('publicPortfolioChartEmpty');
+  if(!area||!equityLine||!balanceLine)return;
+  if(points.length<2){
+   area.setAttribute('d','');equityLine.setAttribute('d','');balanceLine.setAttribute('d','');
+   if(chartEmpty)chartEmpty.hidden=false;
+   setText('publicPortfolioCurveStart','—');setText('publicPortfolioCurveEnd','—');
+   return;
+  }
+  if(chartEmpty)chartEmpty.hidden=true;
+  const values=points.flatMap(point=>[point.balance,point.equity]).filter(Number.isFinite);
+  let min=Math.min(...values),max=Math.max(...values);
+  if(max-min<0.000001){const pad=Math.max(Math.abs(max)*0.01,1);min-=pad;max+=pad;}
+  const x=index=>20+(index/(points.length-1))*960;
+  const y=value=>225-((value-min)/(max-min))*205;
+  const toPath=key=>points.map((point,index)=>(index?'L':'M')+x(index).toFixed(2)+' '+y(point[key]).toFixed(2)).join(' ');
+  const equityPath=toPath('equity'),balancePath=toPath('balance');
+  area.setAttribute('d',equityPath+' L 980 235 L 20 235 Z');
+  equityLine.setAttribute('d',equityPath);
+  balanceLine.setAttribute('d',balancePath);
+  setText('publicPortfolioCurveStart',dateLabel(points[0].ts));
+  setText('publicPortfolioCurveEnd',dateLabel(points[points.length-1].ts));
+ }
+ function render(data){
+  const p=data.portfolio||{};
+  content.hidden=false;empty.hidden=true;unavailable.hidden=true;hasRendered=true;
+  setText('publicPortfolioName',p.displayName||'Golden Break Capital · Live Portfolio');
+  setText('publicPortfolioBalance',money(p.balance,p.currency));
+  setText('publicPortfolioEquity',money(p.equity,p.currency));
+  setText('publicPortfolioFloating',money(p.floatingPnl,p.currency));
+  setText('publicPortfolioRealized',money(p.realizedPnl,p.currency));
+  setText('publicPortfolioWinRate',p.winRate===null||p.winRate===undefined?'—':number(p.winRate).toFixed(1)+'%');
+  setText('publicPortfolioTrades',number(p.totalTrades).toLocaleString('id-ID'));
+  setText('publicPortfolioWins',number(p.wins).toLocaleString('id-ID'));
+  setText('publicPortfolioLosses',number(p.losses).toLocaleString('id-ID'));
+  setText('publicPortfolioFreshness','Snapshot terakhir: '+dateLabel(p.updatedAt));
+  setText('publicPortfolioCoverage',p.metricsCoverage||'METRIC COVERAGE');
+  setText('publicPortfolioUpdated',p.updatedAt?'Updated '+dateLabel(p.updatedAt):'Snapshot belum memiliki timestamp');
+  const stateName=String(p.accountStatus||'OFFLINE').toUpperCase();
+  setText('publicPortfolioState',stateName);
+  if(status){status.textContent=stateName;status.className='fj-tag fj-portfolio-status '+stateName.toLowerCase();}
+  renderCurve(p.equityCurve);
+ }
+ async function refresh(){
+  if(loading||document.hidden)return;
+  loading=true;
+  try{
+   const response=await fetch('/api/license',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'public:portfolio'})});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok||data.ok!==true)throw new Error(data.error||'Public portfolio request failed');
+   if(data.enabled!==true){
+    content.hidden=true;unavailable.hidden=true;empty.hidden=false;
+    if(status){status.textContent='NOT PUBLISHED';status.className='fj-tag fj-portfolio-status offline';}
+    setText('publicPortfolioUpdated','Belum diaktifkan oleh Owner');
+   }else if(data.available!==true){
+    content.hidden=true;empty.hidden=true;unavailable.hidden=false;
+    setText('publicPortfolioUnavailableText',data.message||'Snapshot akun publik belum tersedia. Data akan muncul setelah akun MT5 mengirim pembaruan.');
+    if(status){status.textContent='DATA UNAVAILABLE';status.className='fj-tag fj-portfolio-status offline';}
+   }else render(data);
+  }catch(error){
+   if(!hasRendered){
+    content.hidden=true;empty.hidden=true;unavailable.hidden=false;
+    setText('publicPortfolioUnavailableText','Tidak dapat memuat portfolio saat ini. '+String(error.message||'Silakan coba kembali.'));
+   }
+   if(status){status.textContent='CONNECTION ISSUE';status.className='fj-tag fj-portfolio-status offline';}
+  }finally{loading=false;}
+ }
+ refresh();
+ window.setInterval(refresh,30000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
 }
 async function load(){try{const r=await fetch('/api/prop-intel?action=public',{cache:'no-store'});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Gagal memuat database');state.data=d.data||state.data;applyPortalSettings();}catch(e){console.warn('[Funded Journey]',e);$('dataStatus').textContent='Database belum terhubung. Admin perlu mempublikasikan data terlebih dahulu.';}renderAll();await loadSiteNotice();}
 function firmName(x){return val(x,'firm','name','company')}
@@ -214,5 +302,5 @@ setInterval(()=>{
  });
 },5200);['filterSize','filterType','filterDD','filterBudget','filterNews','filterEA','filterWeekend','filterCrypto','sortChallenge'].forEach(id=>$(id)?.addEventListener('change',renderChallenges));
 document.querySelectorAll('[data-market]').forEach(b=>b.addEventListener('click',()=>{state.market=b.dataset.market;document.querySelectorAll('[data-market]').forEach(x=>x.classList.toggle('active',x===b));renderChallenges()}));
-$('newsletterForm').addEventListener('submit',async e=>{e.preventDefault();const status=$('newsletterStatus');try{const r=await fetch('/api/prop-intel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'newsletter:subscribe',email:$('newsletterEmail').value,consent:$('newsletterConsent').checked})});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Subscription gagal');status.textContent='Berhasil berlangganan.';$('newsletterForm').reset();}catch(x){status.textContent=x.message;}});$('refreshData').addEventListener('click',load);$('compareOpen').addEventListener('click',()=>{});window.addEventListener('popstate',()=>go(location.hash.slice(1)||'overview',false));go(location.hash.slice(1)||'overview',false);load();
+$('newsletterForm').addEventListener('submit',async e=>{e.preventDefault();const status=$('newsletterStatus');try{const r=await fetch('/api/prop-intel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'newsletter:subscribe',email:$('newsletterEmail').value,consent:$('newsletterConsent').checked})});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Subscription gagal');status.textContent='Berhasil berlangganan.';$('newsletterForm').reset();}catch(x){status.textContent=x.message;}});$('refreshData').addEventListener('click',load);$('compareOpen').addEventListener('click',()=>{});window.addEventListener('popstate',()=>go(location.hash.slice(1)||'overview',false));initPublicPortfolio();go(location.hash.slice(1)||'overview',false);load();
 })();

@@ -187,6 +187,7 @@ function defaultSettings() {
       supportUrl: ''
     },
     announcement: { enabled: false, title: '', body: '' },
+    publicPortfolio: { enabled: false, accountId: '', displayName: 'Golden Break Capital · Live Portfolio' },
     features,
     plans: [{
       id: 'full',
@@ -210,6 +211,13 @@ function normalizeSettings(input) {
   if (!input || typeof input !== 'object') return base;
   const landing = input.landing && typeof input.landing === 'object' ? input.landing : {};
   const announcement = input.announcement && typeof input.announcement === 'object' ? input.announcement : {};
+  const publicPortfolioInput = input.publicPortfolio && typeof input.publicPortfolio === 'object' ? input.publicPortfolio : {};
+  const publicPortfolioAccountId = String(publicPortfolioInput.accountId || '').trim();
+  const publicPortfolio = {
+    enabled: publicPortfolioInput.enabled === true,
+    accountId: /^[A-Za-z0-9_-]{1,64}$/.test(publicPortfolioAccountId) ? publicPortfolioAccountId : '',
+    displayName: cleanText(publicPortfolioInput.displayName, 90, 'Golden Break Capital · Live Portfolio')
+  };
   const savedFeatures = Array.isArray(input.features) ? input.features : [];
   const features = base.features.map(f => {
     const found = savedFeatures.find(x => x && x.id === f.id);
@@ -247,6 +255,7 @@ function normalizeSettings(input) {
       title: cleanText(announcement.title, 90, ''),
       body: cleanText(announcement.body, 260, '')
     },
+    publicPortfolio,
     features,
     plans: plans.length ? plans : base.plans
   };
@@ -1039,6 +1048,25 @@ async function adminAction(req, res, body, services) {
     return { ok: true };
   }
 
+  if (action === 'admin:public-portfolio-save') {
+    const enabled = body.enabled === true;
+    const accountId = String(body.accountId || '').trim();
+    if (enabled && !/^[A-Za-z0-9_-]{1,64}$/.test(accountId)) fail('Pilih satu akun MT5 yang valid untuk ditampilkan secara publik.', 400);
+    if (accountId && !/^[A-Za-z0-9_-]{1,64}$/.test(accountId)) fail('ID akun MT5 tidak valid.', 400);
+    if (enabled) {
+      const accountSnap = await db.collection('accounts').doc(accountId).get();
+      if (!accountSnap.exists) fail('Akun MT5 yang dipilih tidak ditemukan.', 404);
+    }
+    const publicPortfolio = {
+      enabled,
+      accountId: enabled ? accountId : '',
+      displayName: cleanText(body.displayName, 90, 'Golden Break Capital · Live Portfolio')
+    };
+    await db.collection(SETTINGS).doc('portal').set({ publicPortfolio, updatedAt: new Date().toISOString(), updatedBy: 'owner' }, { merge: true });
+    await writeAudit(db, 'public-portfolio.settings', enabled ? accountId : 'disabled', { enabled, displayName: publicPortfolio.displayName });
+    return { ok: true, publicPortfolio };
+  }
+
   if (action === 'admin:settings:get') return { ok: true, settings: await getSettings(db) };
 
   if (action === 'admin:settings:save') {
@@ -1129,7 +1157,127 @@ module.exports = async function handler(req, res) {
       });
       return res.status(200).json({ ok:true, accessTier });
     }
-    if (action === 'public:settings') {
+    if (action === 'public:portfolio') {
+      const settings = await getSettings(services.db);
+      const config = settings.publicPortfolio || {};
+      res.setHeader('Cache-Control', 'public, max-age=10, stale-while-revalidate=20');
+      if (config.enabled !== true || !config.accountId) {
+        result = { ok: true, enabled: false, available: false };
+      } else {
+        await enforceRateLimit(services.db, req, 'public-portfolio', 120, 5 * 60 * 1000);
+        const accountRef = services.db.collection('accounts').doc(config.accountId);
+        const accountSnap = await accountRef.get();
+        if (!accountSnap.exists) {
+          result = { ok: true, enabled: true, available: false, message: 'Akun publik belum tersedia.' };
+        } else {
+          const account = accountSnap.data() || {};
+          const historyRef = accountRef.collection('history');
+          const [historySnap, dailySnap, equitySnap] = await Promise.all([
+            historyRef.orderBy('closeTime', 'desc').limit(5000).get(),
+            accountRef.collection('dailyPnl').get(),
+            accountRef.collection('equityCurve').orderBy('ts', 'desc').limit(240).get()
+          ]);
+          const safeNumber = value => {
+            const parsed = Number(value);
+            return Number.isFinite(parsed) ? parsed : 0;
+          };
+          const toMillis = value => {
+            if (value && typeof value.toMillis === 'function') return value.toMillis();
+            if (value && typeof value.toDate === 'function') return value.toDate().getTime();
+            if (value instanceof Date) return value.getTime();
+            if (value && typeof value.seconds === 'number') return value.seconds * 1000;
+            const parsed = Number(value);
+            if (Number.isFinite(parsed) && parsed > 0) return parsed < 1e12 ? parsed * 1000 : parsed;
+            const date = Date.parse(value || '');
+            return Number.isFinite(date) ? date : 0;
+          };
+          const trades = historySnap.docs.map(doc => doc.data() || {});
+          const daily = dailySnap.docs.map(doc => doc.data() || {}).sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+          let realizedPnl = 0, totalTrades = 0, wins = 0, losses = 0;
+          let metricsCoverage = 'LATEST HISTORY SNAPSHOT';
+          if (daily.length) {
+            metricsCoverage = 'DAILY PNL AGGREGATES';
+            daily.forEach(day => {
+              realizedPnl += safeNumber(day.pnl);
+              totalTrades += safeNumber(day.trades);
+              wins += safeNumber(day.wins);
+              losses += safeNumber(day.losses);
+            });
+          } else {
+            trades.forEach(trade => {
+              const pnl = safeNumber(trade.netProfit);
+              realizedPnl += pnl;
+              totalTrades += 1;
+              if (pnl > 0) wins += 1;
+              else if (pnl < 0) losses += 1;
+            });
+            metricsCoverage = historySnap.size < 5000 ? 'ALL AVAILABLE CLOSED TRADES' : 'LATEST 5,000 CLOSED TRADES';
+          }
+          const balance = safeNumber(account.balance);
+          const equity = safeNumber(account.equity);
+          const floatingPnl = Number.isFinite(Number(account.floatingProfit)) ? Number(account.floatingProfit) : equity - balance;
+          const updatedAtMs = toMillis(account.updatedAt || account.receivedAt || account.webhookReceivedAt);
+          const ageMs = updatedAtMs ? Math.max(0, Date.now() - updatedAtMs) : Infinity;
+          const accountStatus = ageMs <= 45000 ? 'LIVE' : ageMs <= 120000 ? 'STALE' : 'OFFLINE';
+          const currencyRaw = String(account.currency || 'USD').toUpperCase();
+          const currency = /^[A-Z]{3}$/.test(currencyRaw) ? currencyRaw : 'USD';
+          let equityCurve = equitySnap.docs.map(doc => {
+            const point = doc.data() || {};
+            return {
+              ts: toMillis(point.ts || point.updatedAt || point.date),
+              balance: safeNumber(point.balance),
+              equity: safeNumber(point.equity || point.balance)
+            };
+          }).filter(point => point.ts > 0).sort((a, b) => a.ts - b.ts);
+          if (!equityCurve.length) {
+            const startingBalance = safeNumber(account.startingBalance) || Math.max(0, balance - realizedPnl);
+            let running = startingBalance;
+            if (daily.length) {
+              daily.forEach(day => {
+                running += safeNumber(day.pnl);
+                const ts = Date.parse(String(day.date || '') + 'T12:00:00Z');
+                if (Number.isFinite(ts)) equityCurve.push({ ts, balance: running, equity: running });
+              });
+            } else {
+              trades.slice().sort((a, b) => safeNumber(a.closeTime) - safeNumber(b.closeTime)).forEach(trade => {
+                running += safeNumber(trade.netProfit);
+                const rawTime = safeNumber(trade.closeTime);
+                const ts = rawTime > 0 ? (rawTime < 1e12 ? rawTime * 1000 : rawTime) : 0;
+                if (ts) equityCurve.push({ ts, balance: running, equity: running });
+              });
+            }
+          }
+          if (updatedAtMs && (!equityCurve.length || updatedAtMs > equityCurve[equityCurve.length - 1].ts)) {
+            equityCurve.push({ ts: updatedAtMs, balance, equity });
+          }
+          if (equityCurve.length > 180) {
+            const source = equityCurve;
+            equityCurve = Array.from({ length: 180 }, (_, index) => source[Math.round(index * (source.length - 1) / 179)]);
+          }
+          result = {
+            ok: true,
+            enabled: true,
+            available: true,
+            portfolio: {
+              displayName: config.displayName,
+              accountStatus,
+              updatedAt: updatedAtMs ? new Date(updatedAtMs).toISOString() : null,
+              currency,
+              balance,
+              equity,
+              floatingPnl,
+              realizedPnl,
+              totalTrades,
+              wins,
+              losses,
+              winRate: wins + losses > 0 ? wins / (wins + losses) * 100 : null,
+              metricsCoverage,
+              equityCurve
+            }
+          };
+        }
+      }
+    } else if (action === 'public:settings') {
       const settings = await getSettings(services.db);
       result = {
         ok: true,

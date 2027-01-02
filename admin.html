@@ -118,6 +118,16 @@
         <label class="ad-field full">Announcement body<textarea id="announceBody" maxlength="260"></textarea></label>
         <div class="ad-field full"><div class="ad-actions"><button class="ad-btn" type="submit">SAVE LANDING SETTINGS</button><button class="ad-btn secondary" id="reloadLandingSettings" type="button">RELOAD FROM SERVER</button></div><div id="landingMessage" class="ad-message"></div></div>
       </form></div>
+      <div class="ad-card">
+        <h2>Public Live Portfolio</h2>
+        <p class="ad-muted">Pilih satu akun MT5 yang boleh menjadi bukti performa publik sebelum pengunjung mendaftar. Pengunjung hanya menerima ringkasan balance, equity, PnL, win rate, jumlah trade, status data, dan equity curve. Login ID, posisi terbuka, riwayat per tiket, dan data internal akun tidak dikirim ke browser publik.</p>
+        <form id="publicPortfolioForm" class="ad-form">
+          <label class="ad-field"><span><input id="publicPortfolioEnabled" type="checkbox"> Tampilkan Public Live Portfolio di homepage</span></label>
+          <label class="ad-field">Akun MT5 publik<select id="publicPortfolioAccount"><option value="">Pilih akun MT5…</option></select></label>
+          <label class="ad-field full">Nama tampilan publik<input id="publicPortfolioName" maxlength="90" placeholder="Golden Break Capital · Live Portfolio"></label>
+          <div class="ad-field full"><div class="ad-actions"><button class="ad-btn" type="submit">SAVE PUBLIC PORTFOLIO</button></div><div id="publicPortfolioMessage" class="ad-message"></div></div>
+        </form>
+      </div>
     </section>
     <section class="ad-section" data-section="logs">
       <div class="ad-toolbar"><button class="ad-btn secondary" id="refreshLogs">REFRESH LOGS</button></div>

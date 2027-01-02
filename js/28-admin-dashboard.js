@@ -66,7 +66,7 @@ function render(){
  const x=S.stats||{};
  $('statTotal').textContent=x.total??0;$('statActive').textContent=x.active??0;$('statPaused').textContent=x.paused??0;$('statRevoked').textContent=(x.revoked??0)+' revoked';$('statActivations').textContent=x.activations??0;
  $('overviewLogs').innerHTML=S.logs.slice(0,6).map(v=>'<div style="padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06)"><span class="ad-mono">'+esc(v.action)+'</span><span class="ad-muted"> · '+esc(date(v.createdAt))+'</span><div class="ad-muted">'+esc(v.targetId||'—')+'</div></div>').join('')||'<div class="ad-empty">Belum ada aktivitas.</div>';
- renderLicenses();renderRegisteredMembers();renderAccountAccess();renderMembers();renderRequests();renderPlans();renderFeatures();fillLanding();renderLogs();
+ renderLicenses();renderRegisteredMembers();renderAccountAccess();renderMembers();renderRequests();renderPlans();renderFeatures();fillLanding();fillPublicPortfolio();renderLogs();
 }
 function renderLicenses(){
  const q=$('licenseSearch').value.trim().toLowerCase(),f=$('licenseFilter').value;
@@ -142,6 +142,21 @@ function fillLanding(){
  $('landDescription').value=l.description||'';$('landCta').value=l.ctaLabel||'';$('landSupport').value=l.supportUrl||'';
  $('globalEnabled').checked=s.globalEnabled!==false;$('maintenance').checked=s.maintenance===true;
  $('announceEnabled').checked=a.enabled===true;$('announceTitle').value=a.title||'';$('announceBody').value=a.body||'';
+}
+function fillPublicPortfolio(){
+ const config=(S.settings&&S.settings.publicPortfolio)||{};
+ const select=$('publicPortfolioAccount');
+ if(!select)return;
+ const chosen=String(config.accountId||'');
+ const options=(S.accounts||[]).slice().sort((a,b)=>String(a.accountLabel||a.id).localeCompare(String(b.accountLabel||b.id))).map(account=>{
+  const label=String(account.accountLabel||('MT5 '+account.id));
+  const tier=String(account.minimumAccessTier||'OWNER_ONLY');
+  return '<option value="'+esc(account.id)+'">'+esc(label)+' · '+esc(tier)+'</option>';
+ });
+ select.innerHTML='<option value="">Pilih akun MT5…</option>'+options.join('');
+ if(chosen&&(S.accounts||[]).some(account=>String(account.id)===chosen))select.value=chosen;
+ $('publicPortfolioEnabled').checked=config.enabled===true;
+ $('publicPortfolioName').value=config.displayName||'Golden Break Capital · Live Portfolio';
 }
 function renderTodo(){
  const count=S.requests.filter(x=>x.status==='pending').length,host=document.querySelector('[data-section="overview"]');
@@ -299,6 +314,22 @@ $('reloadLandingSettings')?.addEventListener('click',async()=>{
  try{const r=await api('admin:settings:get');S.settings=r.settings;fillLanding();msg('landingMessage','Pengaturan terakhir dari server berhasil dimuat.');}
  catch(e){msg('landingMessage','Gagal memuat: '+e.message,true);}
  finally{b.disabled=false;b.textContent=old;}
+});
+$('publicPortfolioForm')?.addEventListener('submit',async e=>{
+ e.preventDefault();
+ const b=e.currentTarget.querySelector('button[type="submit"]'),old=b?.textContent;
+ const payload={enabled:$('publicPortfolioEnabled').checked,accountId:$('publicPortfolioAccount').value,displayName:$('publicPortfolioName').value.trim()};
+ if(payload.enabled&&!payload.accountId){msg('publicPortfolioMessage','Pilih akun MT5 terlebih dahulu.',true);return;}
+ if(b){b.disabled=true;b.textContent='SAVING…';}
+ msg('publicPortfolioMessage','Menyimpan pengaturan portfolio publik…');
+ try{
+  await api('admin:public-portfolio-save',payload);
+  const refreshed=await api('admin:settings:get');
+  S.settings=refreshed.settings||S.settings;
+  fillPublicPortfolio();
+  msg('publicPortfolioMessage',payload.enabled?'Public Live Portfolio aktif. Homepage akan menampilkan ringkasan akun yang dipilih.':'Public Live Portfolio dinonaktifkan.');
+ }catch(error){msg('publicPortfolioMessage','Gagal menyimpan: '+error.message,true);}
+ finally{if(b){b.disabled=false;b.textContent=old||'SAVE PUBLIC PORTFOLIO';}}
 });
 boot();
 })();
