@@ -704,7 +704,7 @@ async function adminAction(req, res, body, services) {
           const lastLoginAt = u.metadata && u.metadata.lastSignInTime ? new Date(u.metadata.lastSignInTime).toISOString() : '';
           if (!lastLoginAt) continue;
           const old = merged.get(u.uid) || {};
-          merged.set(u.uid, { ...old, id: u.uid, uid: u.uid, email: String(u.email || old.email || '').toLowerCase(), displayName: u.displayName || old.displayName || '', photoURL: u.photoURL || old.photoURL || '', providerIds: (u.providerData || []).map(p => p.providerId).filter(Boolean), emailVerified: !!u.emailVerified, createdAt: old.createdAt || (u.metadata.creationTime ? new Date(u.metadata.creationTime).toISOString() : ''), lastLoginAt: old.lastLoginAt || lastLoginAt, lastSeenAt: old.lastSeenAt || lastLoginAt, loginCount: Number(old.loginCount || 0) });
+          merged.set(u.uid, { ...old, id: u.uid, uid: u.uid, email: String(u.email || old.email || '').toLowerCase(), displayName: u.displayName || old.displayName || '', photoURL: u.photoURL || old.photoURL || '', providerIds: (u.providerData || []).map(p => p.providerId).filter(Boolean), emailVerified: !!u.emailVerified, memberLevel: Number.isInteger(old.memberLevel) ? old.memberLevel : -1, createdAt: old.createdAt || (u.metadata.creationTime ? new Date(u.metadata.creationTime).toISOString() : ''), lastLoginAt: old.lastLoginAt || lastLoginAt, lastSeenAt: old.lastSeenAt || lastLoginAt, loginCount: Number(old.loginCount || 0) });
         }
         pageToken = batch.pageToken;
         if (!pageToken) break;
@@ -713,6 +713,76 @@ async function adminAction(req, res, body, services) {
     const items = [...merged.values()].sort((a, b) => Date.parse(b.lastSeenAt || 0) - Date.parse(a.lastSeenAt || 0)).slice(0, 500);
     return { ok: true, items };
   }
+  if (action === 'admin:member-level-update') {
+    const uid = String(body.uid || '').trim();
+    const memberLevel = Number(body.memberLevel);
+    if (!uid || uid.length > 128 || uid.includes('/') || !Number.isInteger(memberLevel) || memberLevel < -1 || memberLevel > 100) {
+      fail('UID atau member level tidak valid. Gunakan level -1 sampai 100.', 400);
+    }
+    const authUser = await services.auth.getUser(uid).catch(error => {
+      if (error && error.code === 'auth/user-not-found') return null;
+      throw error;
+    });
+    if (!authUser || !authUser.email || !authUser.emailVerified) fail('Member harus memiliki akun dengan email terverifikasi.', 400);
+    const now = new Date().toISOString();
+    await db.collection(REGISTERED_MEMBERS).doc(uid).set({
+      uid, email: String(authUser.email).toLowerCase(), emailVerified: true,
+      displayName: authUser.displayName || '', memberLevel,
+      memberLevelUpdatedAt: now, memberLevelUpdatedBy: 'owner', updatedAt: now
+    }, { merge: true });
+    await writeAudit(db, 'member.access-level.update', uid, { memberLevel });
+    return { ok: true, uid, memberLevel };
+  }
+
+  if (action === 'admin:account-access-list') {
+    const snap = await db.collection('accounts').get();
+    const items = [];
+    const pending = [];
+    const now = new Date().toISOString();
+    for (const doc of snap.docs) {
+      const data = doc.data() || {};
+      let memberLevel = data.memberLevel;
+      if (!Number.isInteger(memberLevel) || memberLevel < 0 || memberLevel > 100) {
+        memberLevel = 100;
+        pending.push(batch => batch.set(doc.ref, {
+          memberLevel: 100,
+          memberLevelUpdatedAt: now,
+          memberLevelUpdatedBy: 'owner'
+        }, { merge: true }));
+      }
+      items.push({
+        id: doc.id,
+        login: String(data.login || doc.id),
+        accountLabel: String(data.accountLabel || ('MT5 ' + doc.id)),
+        memberLevel,
+        memberLevelUpdatedAt: data.memberLevelUpdatedAt || null,
+        updatedAt: data.updatedAt || null
+      });
+    }
+    for (let i = 0; i < pending.length; i += 400) {
+      const batch = db.batch();
+      pending.slice(i, i + 400).forEach(write => write(batch));
+      await batch.commit();
+    }
+    items.sort((a, b) => a.accountLabel.localeCompare(b.accountLabel, 'en'));
+    return { ok: true, items, defaultedToOwnerOnly: pending.length };
+  }
+
+  if (action === 'admin:account-access-update') {
+    const id = String(body.accountId || '').trim();
+    const memberLevel = Number(body.memberLevel);
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(id) || !Number.isInteger(memberLevel) || memberLevel < 0 || memberLevel > 100) {
+      fail('ID akun atau minimum member level tidak valid. Gunakan level 0 sampai 100.', 400);
+    }
+    const ref = db.collection('accounts').doc(id);
+    const snap = await ref.get();
+    if (!snap.exists) fail('Akun MT5 tidak ditemukan.', 404);
+    const now = new Date().toISOString();
+    await ref.set({ memberLevel, memberLevelUpdatedAt: now, memberLevelUpdatedBy: 'owner' }, { merge: true });
+    await writeAudit(db, 'mt5.account-access.update', id, { memberLevel });
+    return { ok: true, accountId: id, memberLevel };
+  }
+
   if (action === 'admin:member-delete') {
     const uid = String(body.uid || '').trim();
     if (!uid || uid.length > 128 || uid.includes('/')) fail('UID member tidak valid.', 400);
@@ -1032,12 +1102,12 @@ module.exports = async function handler(req, res) {
 
     if (action === 'member:touch') {
       const user = await requireUser(req, services.auth);
-      if (user.isAnonymous || !user.uid || !String(user.email || '').trim()) fail('Hanya akun dengan email yang dapat dicatat sebagai Registered Member.', 401);
+      if (user.isAnonymous || !user.uid || !String(user.email || '').trim() || user.email_verified !== true) fail('Login dengan email terverifikasi diperlukan untuk mengakses data akun.', 401);
       const now = new Date().toISOString(), ref = services.db.collection(REGISTERED_MEMBERS).doc(user.uid);
       const authRecord = await services.auth.getUser(user.uid).catch(() => null);
       const providers = authRecord && Array.isArray(authRecord.providerData) ? authRecord.providerData.map(p => p.providerId).filter(Boolean) : [String(user.firebase?.sign_in_provider || 'unknown')];
       const patch = { uid:user.uid, email:String(user.email||'').toLowerCase(), emailVerified:user.email_verified===true, displayName:String((authRecord&&authRecord.displayName)||user.name||''), photoURL:String((authRecord&&authRecord.photoURL)||''), providerIds:providers, lastSeenAt:now, updatedAt:now };
-      await services.db.runTransaction(async tx => { const snap=await tx.get(ref); if(!snap.exists)patch.createdAt=now; if(body.newSession===true){patch.lastLoginAt=now;patch.loginCount=services.FieldValue.increment(1);} tx.set(ref,patch,{merge:true}); });
+      await services.db.runTransaction(async tx => { const snap=await tx.get(ref); const old=snap.exists?(snap.data()||{}):{}; if(!snap.exists)patch.createdAt=now; patch.memberLevel=Number.isInteger(old.memberLevel)?old.memberLevel:-1; if(body.newSession===true){patch.lastLoginAt=now;patch.loginCount=services.FieldValue.increment(1);} tx.set(ref,patch,{merge:true}); });
       return res.status(200).json({ ok:true });
     }
     if (action === 'public:settings') {
