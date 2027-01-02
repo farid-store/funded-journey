@@ -123,3 +123,36 @@ body.g-terminal.g-toolpage .gbc-site-footer{display:none!important}
  body.g-terminal.g-toolpage .gbc-mobile-nav>a.gbc-home{flex-basis:39px;width:39px;height:39px}
 }
 @media(prefers-reduced-motion:reduce){body.g-terminal.g-toolpage *{scroll-behavior:auto!important;transition:none!important}}
+
+/* The embedded Terminal view on the landing page uses the same design layer. */
+body.g-terminal:not(.g-toolpage) #gbcTerminalView .app{width:min(100%,1600px);margin:0 auto;padding:0 clamp(12px,2vw,28px) 24px;box-sizing:border-box}
+body.g-terminal:not(.g-toolpage) #gbcTerminalView .world{opacity:.16;pointer-events:none}
+body.g-terminal:not(.g-toolpage) #gbcTerminalView .hud{gap:10px;margin:18px 0 12px}
+body.g-terminal:not(.g-toolpage) #gbcTerminalView .gpanel{border:1px solid rgba(208,183,131,.15)!important;border-radius:11px;background:linear-gradient(145deg,rgba(24,29,34,.97),rgba(16,20,24,.98))!important;box-shadow:0 8px 28px rgba(0,0,0,.14)}
+body.g-terminal:not(.g-toolpage) #gbcTerminalView .hud .res{gap:8px}
+body.g-terminal:not(.g-toolpage) #gbcTerminalView .hud .rchip{border:1px solid rgba(255,255,255,.055);border-radius:8px;background:rgba(255,255,255,.018)}
+body.g-terminal:not(.g-toolpage) #gbcTerminalView .top-actions{display:flex;flex-wrap:wrap;gap:7px;padding:10px;border:1px solid rgba(208,183,131,.15);border-radius:10px;background:#13171b}
+body.g-terminal:not(.g-toolpage) #gbcTerminalView .top-actions .btn{min-height:36px;border-radius:7px;border-color:rgba(255,255,255,.09);background:#191e23;color:#c6c9c6;font:600 9px Inter,Arial,sans-serif}
+body.g-terminal:not(.g-toolpage) #gbcTerminalView .top-actions .btn.primary{background:rgba(208,183,131,.13);border-color:rgba(208,183,131,.42);color:#e0c997}
+body.g-terminal:not(.g-toolpage) #gbcTerminalView .tt-bar{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 15px;padding:8px;border:1px solid rgba(208,183,131,.15);border-radius:10px;background:rgba(18,22,26,.92)}
+body.g-terminal:not(.g-toolpage) #gbcTerminalView .tt-bar>a,
+body.g-terminal:not(.g-toolpage) #gbcTerminalView .tt-menu>summary{min-height:36px;padding:0 11px;border-radius:7px;border:1px solid rgba(255,255,255,.09);background:#191e23;color:#c6c9c6;font:600 9px Inter,Arial,sans-serif}
+body.g-terminal:not(.g-toolpage) #gbcTerminalView .tt-menu>nav{border:1px solid rgba(208,183,131,.22);border-radius:10px;background:#11161b;box-shadow:0 18px 50px rgba(0,0,0,.48)}
+body.g-terminal:not(.g-toolpage) #gbcTerminalView .layout>.stage{min-width:0}
+body.g-terminal:not(.g-toolpage) #gbcTerminalView .view .card,
+body.g-terminal:not(.g-toolpage) #gbcTerminalView .view .panel,
+body.g-terminal:not(.g-toolpage) #gbcTerminalView .view .table-card{border-color:rgba(208,183,131,.13)!important;border-radius:10px;background:linear-gradient(145deg,#171c20,#12161a)!important}
+body.g-terminal:not(.g-toolpage) #gbcTerminalView .view .section-head h2,
+body.g-terminal:not(.g-toolpage) #gbcTerminalView .view .panel-title h3{color:#e5e5df;letter-spacing:-.025em}
+body.g-terminal:not(.g-toolpage) #gbcTerminalView .view .section-head p,
+body.g-terminal:not(.g-toolpage) #gbcTerminalView .view .panel-title span{color:#929ba4;line-height:1.65}
+body.g-terminal:not(.g-toolpage) #gbcTerminalView .view :is(input,select,textarea,.search,.select,.sel){border-color:rgba(255,255,255,.1);border-radius:7px;background:#0e1317;color:#e0e2df}
+body.g-terminal:not(.g-toolpage) #gbcTerminalView .view .btn{border-radius:7px}
+body.g-terminal:not(.g-toolpage) #gbcTerminalView .view .btn.primary{border-color:rgba(208,183,131,.48);background:rgba(208,183,131,.14);color:#e4d0a5}
+body.g-terminal:not(.g-toolpage) #gbcTerminalView .view table th{background:#1b2025;color:#cbb98f;border-bottom-color:rgba(208,183,131,.17)}
+body.g-terminal:not(.g-toolpage) #gbcTerminalView .gbc-mobile-nav{border:1px solid rgba(208,183,131,.23);border-radius:13px;background:rgba(14,18,22,.96);box-shadow:0 12px 38px rgba(0,0,0,.48);backdrop-filter:blur(16px)}
+body.g-terminal:not(.g-toolpage) #gbcTerminalView .gbc-mobile-nav>a{color:#98a0a5}
+body.g-terminal:not(.g-toolpage) #gbcTerminalView .gbc-mobile-nav>a>span{color:#c5b184}
+body.g-terminal:not(.g-toolpage) #gbcTerminalView .gbc-mobile-nav>a.gbc-home{border:1px solid rgba(208,183,131,.5);background:#1a1c1d;color:#e2c995}
+@media(max-width:900px){body.g-terminal:not(.g-toolpage) #gbcTerminalView .app{padding-inline:12px}body.g-terminal:not(.g-toolpage) #gbcTerminalView .hud{gap:8px}}
+@media(max-width:560px){body.g-terminal:not(.g-toolpage) #gbcTerminalView .app{padding:0 9px 20px}body.g-terminal:not(.g-toolpage) #gbcTerminalView .hud{margin-top:12px}}
