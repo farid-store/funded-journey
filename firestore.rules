@@ -22,14 +22,27 @@ service cloud.firestore {
       return get(memberProfilePath()).data.memberLevel;
     }
 
+    function hasValidMemberLevel() {
+      return exists(memberProfilePath())
+        && memberLevel() is int
+        && memberLevel() >= -1
+        && memberLevel() <= 100;
+    }
+
+    function hasValidAccountLevel(accountId) {
+      let accountPath = /databases/$(database)/documents/accounts/$(accountId);
+      return exists(accountPath)
+        && get(accountPath).data.memberLevel is int
+        && get(accountPath).data.memberLevel >= 0
+        && get(accountPath).data.memberLevel <= 101;
+    }
+
     function canReadAccount(accountId) {
       let accountPath = /databases/$(database)/documents/accounts/$(accountId);
       return isOwner() || (
         isVerifiedMember()
-        && exists(memberProfilePath())
-        && exists(accountPath)
-        && get(memberProfilePath()).data.memberLevel is int
-        && get(accountPath).data.memberLevel is int
+        && hasValidMemberLevel()
+        && hasValidAccountLevel(accountId)
         && get(accountPath).data.memberLevel <= memberLevel()
       );
     }
@@ -41,9 +54,10 @@ service cloud.firestore {
       allow get: if canReadAccount(accountId);
       allow list: if isOwner() || (
         isVerifiedMember()
-        && exists(memberProfilePath())
-        && get(memberProfilePath()).data.memberLevel is int
+        && hasValidMemberLevel()
         && resource.data.memberLevel is int
+        && resource.data.memberLevel >= 0
+        && resource.data.memberLevel <= 101
         && resource.data.memberLevel <= memberLevel()
       );
       allow write: if false;
