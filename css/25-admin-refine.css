@@ -42,3 +42,20 @@ body.gbc-admin .ad-modal-card{border-radius:14px;max-height:90dvh}
 }
 /* sidebar berhenti di bawah header (tinggi header 67px) */
 @media(min-width:761px){body.gbc-admin .ad-sidebar{top:67px;height:calc(100vh - 67px);height:calc(100dvh - 67px)}}
+
+
+/* Institutional layout refinement — Admin workspace */
+html body.gbc-admin{background:#0c0e11!important;color:#e9e7e1!important}
+body.gbc-admin .ad-shell{grid-template-columns:250px minmax(0,1fr)!important;gap:0!important}
+body.gbc-admin .ad-sidebar{background:#111418!important;border-right:1px solid rgba(203,177,132,.15)!important}
+body.gbc-admin .ad-main{width:100%;max-width:1480px!important;padding:clamp(18px,2.5vw,36px)!important}
+body.gbc-admin .ad-nav button{border-radius:8px!important;min-height:36px}
+body.gbc-admin .ad-nav button.active{background:rgba(203,177,132,.09)!important;color:#cbb184!important}
+body.gbc-admin :is(.ad-card,.ad-stat,.ad-notice){background:#14171b!important;border:1px solid rgba(203,177,132,.14)!important;border-radius:12px!important;box-shadow:none!important}
+body.gbc-admin .ad-grid{gap:12px!important}
+body.gbc-admin .ad-table-wrap{border:1px solid rgba(203,177,132,.15);border-radius:10px}
+body.gbc-admin .ad-table-wrap th{background:#191d22!important}
+body.gbc-admin :is(input,select,textarea){border-radius:8px!important}
+body.gbc-admin .ad-btn{border-radius:8px!important}
+@media(max-width:980px){body.gbc-admin .ad-shell{grid-template-columns:minmax(0,1fr)!important}}
+@media(max-width:760px){body.gbc-admin .ad-main{padding:16px 12px 42px!important}body.gbc-admin .ad-card,body.gbc-admin .ad-stat{padding:15px!important}}
