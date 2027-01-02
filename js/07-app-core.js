@@ -188,7 +188,7 @@
 
   async function loadAccountAccess(){
     const user = firebase.auth().currentUser;
-    accountAccess = { ready:true, allowed:false, owner:false, memberLevel:-1, uid:user && user.uid || '' };
+    accountAccess = { ready:true, allowed:false, owner:false, memberLevel:-1, uid:'' };
     if (!user || user.isAnonymous || !user.email || !user.emailVerified) {
       diag.auth = user && !user.isAnonymous ? 'email belum terverifikasi' : 'login email diperlukan';
       return false;
@@ -214,7 +214,7 @@
       diag.auth = level>=0 ? ('member level '+level) : 'akses MT5 belum diberikan';
       return level>=0;
     } catch(error) {
-      accountAccess = { ready:true, allowed:false, owner:false, memberLevel:-1, uid:user.uid };
+      accountAccess = { ready:true, allowed:false, owner:false, memberLevel:-1, uid:'' };
       diag.auth = 'akses akun ditolak';
       console.warn('MT5 access profile could not be loaded:', error && error.message || error);
       return false;
