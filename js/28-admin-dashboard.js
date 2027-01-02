@@ -112,8 +112,8 @@ function renderRegisteredMembers(){
 }
 function renderAccountAccess(){
  $('accountAccessRows').innerHTML=S.accounts.map(x=>{
-  const level=Number.isInteger(x.memberLevel)?x.memberLevel:100;
-  return '<tr><td><b>'+esc(x.accountLabel||('MT5 '+x.id))+'</b></td><td class="ad-mono">'+esc(x.login||x.id)+'</td><td><input type="number" min="0" max="100" step="1" value="'+level+'" data-account-level-input="'+esc(x.id)+'" style="width:90px;min-width:90px;padding:7px"></td><td>'+esc(date(x.memberLevelUpdatedAt||x.updatedAt))+'</td><td><button class="ad-btn secondary" data-account-level-save="'+esc(x.id)+'">SAVE ACCESS</button></td></tr>';
+  const level=Number.isInteger(x.memberLevel)?x.memberLevel:101;
+  return '<tr><td><b>'+esc(x.accountLabel||('MT5 '+x.id))+'</b></td><td class="ad-mono">'+esc(x.login||x.id)+'</td><td><input type="number" min="0" max="101" step="1" value="'+level+'" data-account-level-input="'+esc(x.id)+'" style="width:90px;min-width:90px;padding:7px"></td><td>'+esc(date(x.memberLevelUpdatedAt||x.updatedAt))+'</td><td><button class="ad-btn secondary" data-account-level-save="'+esc(x.id)+'">SAVE ACCESS</button></td></tr>';
  }).join('')||'<tr><td colspan="5" class="ad-empty">Belum ada akun MT5.</td></tr>';
 }
 
@@ -215,7 +215,7 @@ $('deleteAllNoEmail').addEventListener('click',async e=>{
 $('accountAccessRows').addEventListener('click',async e=>{
  const b=e.target.closest('[data-account-level-save]');if(!b)return;
  const accountId=b.dataset.accountLevelSave,input=document.querySelector('[data-account-level-input="'+accountId+'"]'),memberLevel=Number(input?.value);
- if(!Number.isInteger(memberLevel)||memberLevel<0||memberLevel>100){$('globalMessage').textContent='Minimum member level harus bilangan bulat 0 sampai 100.';return;}
+ if(!Number.isInteger(memberLevel)||memberLevel<0||memberLevel>101){$('globalMessage').textContent='Minimum member level harus bilangan bulat 0 sampai 101.';return;}
  b.disabled=true;const old=b.textContent;b.textContent='SAVING…';
  try{await api('admin:account-access-update',{accountId,memberLevel});$('globalMessage').textContent='MT5 account access level berhasil disimpan.';await loadAccountAccess();}
  catch(error){$('globalMessage').textContent=error.message;}
