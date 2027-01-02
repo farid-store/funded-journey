@@ -1333,7 +1333,9 @@
   $('limitsForm').addEventListener('submit', e => { e.preventDefault(); $('limitsModalOverlay').classList.remove('show'); });
 
   // ================= PAYOUT WALLET (live crypto tracking) =================
-  const isAdmin = new URLSearchParams(location.search).get('admin') === '1';
+  // UI admin state is granted only after the server validates the signed owner session.
+  // URL flags such as ?admin=1 are presentation hints, never proof of authorization.
+  let isAdmin = false;
   const USDT_CONTRACTS = {
     eth: { contract:'0xdAC17F958D2ee523a2206206994597C13D831ec', decimals:6, chainId:1, txUrl: h=>`https://etherscan.io/tx/${h}` },
     bnb: { contract:'0x55d398326f99059fF775485246999027B3197955', decimals:18, txUrl: h=>`https://bscscan.com/tx/${h}` },
@@ -1351,6 +1353,25 @@
 
   function applyAdminVisibility(){
     document.querySelectorAll('.admin-only').forEach(el => el.style.display = isAdmin ? 'inline-flex' : 'none');
+  }
+
+  async function verifyOwnerSession(){
+    isAdmin = false;
+    applyAdminVisibility();
+    try {
+      const response = await fetch(API_BASE + '/api/license?action=admin:session', {
+        method: 'GET',
+        credentials: 'include',
+        cache: 'no-store'
+      });
+      const data = await response.json().catch(() => null);
+      isAdmin = !!(response.ok && data && data.authenticated === true && data.role === 'owner');
+    } catch (error) {
+      isAdmin = false;
+      console.warn('Owner session verification failed:', error && error.message || error);
+    }
+    applyAdminVisibility();
+    renderWalletsAdminList();
   }
 
   async function rpcCall(url, method, p){
@@ -1626,6 +1647,7 @@
     fmt: { money, pct, num, esc, date, dur, valClass },
   };
   applyAdminVisibility();
+  verifyOwnerSession();
   ECO.onChange = () => { try { if (accountsUnsub) accountsUnsub(); } catch (e) { /* abaikan */ } accountsUnsub = listenAccounts(); if (currentAccountId) selectAccount(currentAccountId); };
   waitAuth(4000).then(() => { accountsUnsub = listenAccounts(); watchWalletConfig(); });
   setInterval(refreshWallets, 60000);
