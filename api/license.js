@@ -704,7 +704,7 @@ async function adminAction(req, res, body, services) {
           const lastLoginAt = u.metadata && u.metadata.lastSignInTime ? new Date(u.metadata.lastSignInTime).toISOString() : '';
           if (!lastLoginAt) continue;
           const old = merged.get(u.uid) || {};
-          merged.set(u.uid, { ...old, id: u.uid, uid: u.uid, email: String(u.email || old.email || '').toLowerCase(), displayName: u.displayName || old.displayName || '', photoURL: u.photoURL || old.photoURL || '', providerIds: (u.providerData || []).map(p => p.providerId).filter(Boolean), emailVerified: !!u.emailVerified, memberLevel: Number.isInteger(old.memberLevel) ? old.memberLevel : -1, createdAt: old.createdAt || (u.metadata.creationTime ? new Date(u.metadata.creationTime).toISOString() : ''), lastLoginAt: old.lastLoginAt || lastLoginAt, lastSeenAt: old.lastSeenAt || lastLoginAt, loginCount: Number(old.loginCount || 0) });
+          merged.set(u.uid, { ...old, id: u.uid, uid: u.uid, email: String(u.email || old.email || '').toLowerCase(), displayName: u.displayName || old.displayName || '', photoURL: u.photoURL || old.photoURL || '', providerIds: (u.providerData || []).map(p => p.providerId).filter(Boolean), emailVerified: !!u.emailVerified, memberLevel: Number.isInteger(old.memberLevel) && old.memberLevel >= -1 && old.memberLevel <= 100 ? old.memberLevel : -1, createdAt: old.createdAt || (u.metadata.creationTime ? new Date(u.metadata.creationTime).toISOString() : ''), lastLoginAt: old.lastLoginAt || lastLoginAt, lastSeenAt: old.lastSeenAt || lastLoginAt, loginCount: Number(old.loginCount || 0) });
         }
         pageToken = batch.pageToken;
         if (!pageToken) break;
@@ -1112,7 +1112,7 @@ module.exports = async function handler(req, res) {
       const authRecord = await services.auth.getUser(user.uid).catch(() => null);
       const providers = authRecord && Array.isArray(authRecord.providerData) ? authRecord.providerData.map(p => p.providerId).filter(Boolean) : [String(user.firebase?.sign_in_provider || 'unknown')];
       const patch = { uid:user.uid, email:String(user.email||'').toLowerCase(), emailVerified:user.email_verified===true, displayName:String((authRecord&&authRecord.displayName)||user.name||''), photoURL:String((authRecord&&authRecord.photoURL)||''), providerIds:providers, lastSeenAt:now, updatedAt:now };
-      await services.db.runTransaction(async tx => { const snap=await tx.get(ref); const old=snap.exists?(snap.data()||{}):{}; if(!snap.exists)patch.createdAt=now; patch.memberLevel=Number.isInteger(old.memberLevel)?old.memberLevel:-1; if(body.newSession===true){patch.lastLoginAt=now;patch.loginCount=services.FieldValue.increment(1);} tx.set(ref,patch,{merge:true}); });
+      await services.db.runTransaction(async tx => { const snap=await tx.get(ref); const old=snap.exists?(snap.data()||{}):{}; if(!snap.exists)patch.createdAt=now; patch.memberLevel=Number.isInteger(old.memberLevel)&&old.memberLevel>=-1&&old.memberLevel<=100?old.memberLevel:-1; if(body.newSession===true){patch.lastLoginAt=now;patch.loginCount=services.FieldValue.increment(1);} tx.set(ref,patch,{merge:true}); });
       return res.status(200).json({ ok:true });
     }
     if (action === 'public:settings') {
