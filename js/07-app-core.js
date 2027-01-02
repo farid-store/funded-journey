@@ -225,7 +225,8 @@
     if(memberAccessUnsub){ try{memberAccessUnsub();}catch(_){} memberAccessUnsub=null; }
     if(!uid || accountAccess.owner) return;
     memberAccessUnsub = db.collection('gbcRegisteredMembers').doc(uid).onSnapshot(doc => {
-      const next = doc.exists && Number.isInteger((doc.data()||{}).memberLevel) ? (doc.data()||{}).memberLevel : -1;
+      const rawLevel = doc.exists ? Number((doc.data()||{}).memberLevel) : -1;
+      const next = Number.isInteger(rawLevel) && rawLevel >= -1 && rawLevel <= 100 ? rawLevel : -1;
       if(next === accountAccess.memberLevel) return;
       accountAccess.memberLevel = next;
       accountAccess.allowed = next >= 0;
