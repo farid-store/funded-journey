@@ -201,7 +201,7 @@
     }
     try {
       const token = await user.getIdToken(true);
-      const response = await fetch(API_BASE + '/api/license', {
+      const response = await fetch('/api/license', {
         method:'POST', credentials:'same-origin', cache:'no-store',
         headers:{ 'Content-Type':'application/json', Authorization:'Bearer '+token },
         body:JSON.stringify({ action:'member:touch', newSession:false })
@@ -1440,7 +1440,7 @@
     isAdmin = false;
     applyAdminVisibility();
     try {
-      const response = await fetch(API_BASE + '/api/license?action=admin:session', {
+      const response = await fetch('/api/license?action=admin:session', {
         method: 'GET',
         credentials: 'include',
         cache: 'no-store'
