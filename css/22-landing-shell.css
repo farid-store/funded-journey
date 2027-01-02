@@ -304,3 +304,24 @@ html.gbc-license-pending .gbc-mobile-nav { position: fixed; }
 ::view-transition-old(gbc-global-footer),::view-transition-new(gbc-global-footer),
 ::view-transition-old(gbc-global-mobile-nav),::view-transition-new(gbc-global-mobile-nav){animation-duration:1ms}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:100ms}
+
+
+/* Institutional layout refinement — shared terminal and tool presentation only */
+:root{--gb-bg:#0c0e11;--gb-panel:#14171b;--gb-line:rgba(203,177,132,.15);--gb-gold:#cbb184;--gb-soft:#a4a5a2;--gb-ink:#e9e7e1}
+html{scroll-padding-top:94px}
+body.g-terminal,body.g-toolpage{background:#0c0e11!important;color:#e9e7e1!important}
+body.g-terminal .app,body.g-toolpage .app{width:min(100%,1440px)!important;max-width:1440px!important;padding:clamp(14px,2.5vw,30px) clamp(12px,2.5vw,32px) 110px!important}
+body.g-terminal :is(.card,.gpanel,.nav,.card.panel,.card.kpi),body.g-toolpage :is(.card,.gpanel,.panel,.kpi,.widget){background:#14171b!important;border:1px solid rgba(203,177,132,.14)!important;border-radius:12px!important;box-shadow:0 10px 30px rgba(0,0,0,.13)!important;min-width:0}
+body.g-terminal :is(button,.btn),body.g-toolpage :is(button,.btn){border-radius:8px!important;transition:background .16s,border-color .16s,transform .16s}
+body.g-terminal :is(input,select,textarea),body.g-toolpage :is(input,select,textarea){border-radius:8px!important}
+body.g-terminal :is(h1,h2,h3),body.g-toolpage :is(h1,h2,h3){letter-spacing:-.02em}
+body.g-terminal :is(th,td),body.g-toolpage :is(th,td){padding:10px 12px}
+.g-head{background:rgba(12,14,17,.96)!important;border-bottom-color:rgba(203,177,132,.14)!important}
+.g-head nav{gap:4px!important}
+.g-head nav a{border:1px solid transparent;border-radius:8px;min-height:36px;padding:8px 10px!important}
+.g-head nav a:hover{background:rgba(255,255,255,.035);border-color:rgba(203,177,132,.14)}
+.g-head nav a[aria-current]{background:rgba(203,177,132,.08);border:1px solid rgba(203,177,132,.2)!important;color:#cbb184!important}
+.g-head .g-cta{border-radius:8px!important;border-color:rgba(203,177,132,.3)!important;background:rgba(203,177,132,.07)!important;color:#cbb184!important}
+.g-foot{background:#0c0e11!important;border-top-color:rgba(203,177,132,.14)!important}
+@media(max-width:760px){body.g-terminal .app,body.g-toolpage .app{padding-inline:12px!important}.g-head nav{justify-content:flex-start!important;overflow-x:auto;scrollbar-width:none}}
+@media(prefers-reduced-motion:reduce){body.g-terminal *,body.g-toolpage *{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
