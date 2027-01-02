@@ -1069,7 +1069,7 @@ async function handler(req, res) {
       ...base,
       login: accountId,
       accountLabel,
-      memberLevel: Number.isInteger(existing?.memberLevel) && existing.memberLevel >= 0 && existing.memberLevel <= 100 ? existing.memberLevel : 100,
+      memberLevel: Number.isInteger(existing?.memberLevel) && existing.memberLevel >= 0 && existing.memberLevel <= 101 ? existing.memberLevel : 101,
       memberLevelUpdatedAt: existing?.memberLevelUpdatedAt || null,
       memberLevelUpdatedBy: existing?.memberLevelUpdatedBy || null,
       marginLevel: num(account.margin) > 0 && account.marginLevel != null ? num(account.marginLevel) : null,
