@@ -1,3 +1,4 @@
+@import url("../../css/28-terminal-tools-editorial.css");
 /* Khusus trading-tools.html dan tool-*.html. index.html tidak memuat file ini. */
 .layout > nav.nav { display: none !important; }
 .layout { display: block !important; }
