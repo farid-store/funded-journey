@@ -427,8 +427,10 @@ async function handler(req, res) {
             db.collection('gbcRegisteredMembers').doc(user.uid).get(),
             db.collection('accounts').doc(calAcc).get()
           ]);
-          const level = memberSnap.exists ? Number((memberSnap.data() || {}).memberLevel) : -1;
-          const minimum = accountSnap.exists ? Number((accountSnap.data() || {}).memberLevel) : NaN;
+          const rawLevel = memberSnap.exists ? (memberSnap.data() || {}).memberLevel : -1;
+          const rawMinimum = accountSnap.exists ? (accountSnap.data() || {}).memberLevel : NaN;
+          const level = Number.isInteger(rawLevel) ? rawLevel : -1;
+          const minimum = Number.isInteger(rawMinimum) ? rawMinimum : NaN;
           if (!Number.isInteger(level) || !Number.isInteger(minimum) || level < -1 || level > 100 || minimum < 0 || minimum > 101 || level < minimum) {
             return res.status(403).json({ ok: false, error: 'account access denied' });
           }
