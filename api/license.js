@@ -1164,7 +1164,7 @@ module.exports = async function handler(req, res) {
       if (config.enabled !== true || !config.accountId) {
         result = { ok: true, enabled: false, available: false };
       } else {
-        await enforceRateLimit(services.db, req, 'public-portfolio', 120, 5 * 60 * 1000);
+        await enforceRateLimit(services.db, req, 'public-portfolio', 300, 5 * 60 * 1000);
         const accountRef = services.db.collection('accounts').doc(config.accountId);
         const accountSnap = await accountRef.get();
         if (!accountSnap.exists) {
@@ -1172,11 +1172,13 @@ module.exports = async function handler(req, res) {
         } else {
           const account = accountSnap.data() || {};
           const historyRef = accountRef.collection('history');
-          const [historySnap, dailySnap, equitySnap] = await Promise.all([
-            historyRef.orderBy('closeTime', 'desc').limit(5000).get(),
+          const [dailySnap, equitySnap] = await Promise.all([
             accountRef.collection('dailyPnl').get(),
             accountRef.collection('equityCurve').orderBy('ts', 'desc').limit(240).get()
           ]);
+          const historySnap = dailySnap.size
+            ? { docs: [], size: 0 }
+            : await historyRef.orderBy('closeTime', 'desc').limit(5000).get();
           const safeNumber = value => {
             const parsed = Number(value);
             return Number.isFinite(parsed) ? parsed : 0;

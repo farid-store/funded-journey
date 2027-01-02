@@ -33,6 +33,7 @@ async function loadAccountAccess(){
   const result=await api('admin:account-access-list');
   S.accounts=result.items||[];
   renderAccountAccess();
+  fillPublicPortfolio();
   if(result.defaultedToOwnerOnly) $('globalMessage').textContent=result.defaultedToOwnerOnly+' akun lama dikunci ke OWNER_ONLY; periksa minimum tier aksesnya.';
  }catch(e){$('globalMessage').textContent='Gagal memuat konfigurasi akses akun MT5: '+e.message;}
 }
