@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
-const S={stats:null,licenses:[],members:[],registeredMembers:[],requests:[],settings:null,logs:[]};
+const S={stats:null,licenses:[],members:[],registeredMembers:[],accounts:[],requests:[],settings:null,logs:[]};
 const titles={overview:'Overview',licenses:'License Keys',activations:'Members & Activations',requests:'License Requests',plans:'Plans',features:'Feature Access',landing:'Landing & Notice',partners:'Partners & Promo', 'best-seller':'Best Seller','manage-verify':'Firm Verification','manage-rules':'Rules & Restrictions','manage-payouts':'Payout Intelligence','manage-risk':'Risk Monitor','manage-indonesia':'Indonesia Access Status','manage-news':'News','manage-reviews':'Trader Reviews','manage-knowledge':'Knowledge Center','manage-newsletter':'Newsletter','manage-methodology':'Methodology & Disclosure',research:'Bulk Dataset Import',content:'Portal Content',portal:'Portal Appearance',logs:'Audit Logs'};
 let busy=false,createdKeys='';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -28,6 +28,14 @@ async function loadRegisteredMembers(){
   renderRegisteredMembers();
  }catch(e){$('globalMessage').textContent='Gagal memuat Registered Members: '+e.message;}
 }
+async function loadAccountAccess(){
+ try{
+  const result=await api('admin:account-access-list');
+  S.accounts=result.items||[];
+  renderAccountAccess();
+  if(result.defaultedToOwnerOnly) $('globalMessage').textContent=result.defaultedToOwnerOnly+' akun lama dikunci ke level 100 (Owner only) sampai level akses diatur.';
+ }catch(e){$('globalMessage').textContent='Gagal memuat konfigurasi akses akun MT5: '+e.message;}
+}
 async function enter(){ $('adminLogin').hidden=true; $('adminShell').hidden=false; await loadAll(); }
 async function boot(){
  try{await api('admin:session');await enter();}
@@ -48,8 +56,8 @@ async function login(){
 async function loadAll(){
  if(busy)return;busy=true;$('globalMessage').textContent='Memuat dashboard…';
  try{
-  const r=await Promise.all([api('admin:stats'),api('admin:list'),api('admin:members'),api('admin:registered-members'),api('admin:requests'),api('admin:settings:get'),api('admin:audit')]);
-  S.stats=r[0];S.licenses=r[1].items||[];S.members=r[2].items||[];S.registeredMembers=r[3].items||[];S.requests=r[4].items||[];S.settings=r[5].settings;S.logs=r[6].items||[];
+  const r=await Promise.all([api('admin:stats'),api('admin:list'),api('admin:members'),api('admin:registered-members'),api('admin:account-access-list'),api('admin:requests'),api('admin:settings:get'),api('admin:audit')]);
+  S.stats=r[0];S.licenses=r[1].items||[];S.members=r[2].items||[];S.registeredMembers=r[3].items||[];S.accounts=r[4].items||[];S.requests=r[5].items||[];S.settings=r[6].settings;S.logs=r[7].items||[];
   render();$('globalMessage').textContent='';
  }catch(e){$('globalMessage').textContent=e.message;if(e.status===401)showLogin();}
  finally{busy=false;}
@@ -58,7 +66,7 @@ function render(){
  const x=S.stats||{};
  $('statTotal').textContent=x.total??0;$('statActive').textContent=x.active??0;$('statPaused').textContent=x.paused??0;$('statRevoked').textContent=(x.revoked??0)+' revoked';$('statActivations').textContent=x.activations??0;
  $('overviewLogs').innerHTML=S.logs.slice(0,6).map(v=>'<div style="padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06)"><span class="ad-mono">'+esc(v.action)+'</span><span class="ad-muted"> · '+esc(date(v.createdAt))+'</span><div class="ad-muted">'+esc(v.targetId||'—')+'</div></div>').join('')||'<div class="ad-empty">Belum ada aktivitas.</div>';
- renderLicenses();renderRegisteredMembers();renderMembers();renderRequests();renderPlans();renderFeatures();fillLanding();renderLogs();
+ renderLicenses();renderRegisteredMembers();renderAccountAccess();renderMembers();renderRequests();renderPlans();renderFeatures();fillLanding();renderLogs();
 }
 function renderLicenses(){
  const q=$('licenseSearch').value.trim().toLowerCase(),f=$('licenseFilter').value;
@@ -94,10 +102,21 @@ function renderRegisteredMembers(){
  const q=($('registeredSearch')?.value||'').trim().toLowerCase();
  const rows=S.registeredMembers.filter(x=>[x.uid,x.email,x.displayName,(x.providerIds||[]).join(' ')].join(' ').toLowerCase().includes(q));
  $('registeredRows').innerHTML=rows.map(x=>{
-  const hasEmail=!!String(x.email||'').trim();
-  return '<tr><td><b>'+esc(x.displayName||'—')+'</b><div class="ad-muted">'+esc(x.email||'—')+'</div><small class="ad-muted ad-mono">'+esc(x.uid)+'</small></td><td>'+esc((x.providerIds||[]).join(', ')||'—')+'</td><td>'+esc(date(x.createdAt))+'</td><td>'+esc(date(x.lastLoginAt))+'</td><td>'+esc(date(x.lastSeenAt))+'</td><td>'+Number(x.loginCount||0)+'</td><td><span class="ad-pill '+(hasEmail?(x.emailVerified?'active':'paused'):'revoked')+'">'+(hasEmail?(x.emailVerified?'VERIFIED':'UNVERIFIED'):'NO EMAIL')+'</span></td><td>'+(hasEmail?'—':'<button class="ad-btn danger" data-rm-delete="'+esc(x.uid)+'">DELETE MEMBER</button>')+'</td></tr>';
- }).join('')||'<tr><td colspan="8" class="ad-empty">Belum ada registered member.</td></tr>';
+  const hasEmail=!!String(x.email||'').trim(),verified=hasEmail&&x.emailVerified===true;
+  const level=Number.isInteger(x.memberLevel)?x.memberLevel:-1;
+  const levelControl=verified
+   ?'<div style="display:flex;gap:6px;align-items:center;min-width:130px"><input type="number" min="-1" max="100" step="1" value="'+level+'" data-member-level-input="'+esc(x.uid)+'" style="width:68px;min-width:68px;padding:7px"><button class="ad-btn secondary" data-member-level-save="'+esc(x.uid)+'">SAVE</button></div>'
+   :'<span class="ad-muted">'+(hasEmail?'Verify email first':'—')+'</span>';
+  return '<tr><td><b>'+esc(x.displayName||'—')+'</b><div class="ad-muted">'+esc(x.email||'—')+'</div><small class="ad-muted ad-mono">'+esc(x.uid)+'</small></td><td>'+esc((x.providerIds||[]).join(', ')||'—')+'</td><td>'+esc(date(x.createdAt))+'</td><td>'+esc(date(x.lastLoginAt))+'</td><td>'+esc(date(x.lastSeenAt))+'</td><td>'+Number(x.loginCount||0)+'</td><td><span class="ad-pill '+(hasEmail?(verified?'active':'paused'):'revoked')+'">'+(hasEmail?(verified?'VERIFIED':'UNVERIFIED'):'NO EMAIL')+'</span></td><td>'+levelControl+'</td><td>'+(hasEmail?'—':'<button class="ad-btn danger" data-rm-delete="'+esc(x.uid)+'">DELETE MEMBER</button>')+'</td></tr>';
+ }).join('')||'<tr><td colspan="9" class="ad-empty">Belum ada registered member.</td></tr>';
 }
+function renderAccountAccess(){
+ $('accountAccessRows').innerHTML=S.accounts.map(x=>{
+  const level=Number.isInteger(x.memberLevel)?x.memberLevel:100;
+  return '<tr><td><b>'+esc(x.accountLabel||('MT5 '+x.id))+'</b></td><td class="ad-mono">'+esc(x.login||x.id)+'</td><td><input type="number" min="0" max="100" step="1" value="'+level+'" data-account-level-input="'+esc(x.id)+'" style="width:90px;min-width:90px;padding:7px"></td><td>'+esc(date(x.memberLevelUpdatedAt||x.updatedAt))+'</td><td><button class="ad-btn secondary" data-account-level-save="'+esc(x.id)+'">SAVE ACCESS</button></td></tr>';
+ }).join('')||'<tr><td colspan="5" class="ad-empty">Belum ada akun MT5.</td></tr>';
+}
+
 function renderMembers(){
  const q=$('activationSearch').value.trim().toLowerCase();
  const rows=S.members.filter(x=>[x.uid,x.email,x.keyMask,x.planName,x.planId].join(' ').toLowerCase().includes(q));
@@ -169,7 +188,7 @@ async function licenseAction(b){
  finally{b.disabled=false;}
 }
 $('adminLoginForm').addEventListener('submit',e=>{e.preventDefault();login();});
-$('adminNav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){section(b.dataset.tab);if(b.dataset.tab==='activations')loadRegisteredMembers();}});
+$('adminNav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){section(b.dataset.tab);if(b.dataset.tab==='activations'){loadRegisteredMembers();loadAccountAccess();}}});
 $('openOwnerTerminal').addEventListener('click',()=>{location.href='/#terminal';});
 $('adminLogout').addEventListener('click',async()=>{try{await api('admin:logout');}catch(_){}location.reload();});
 $('createLicenseOpen').addEventListener('click',()=>{$('createdKeys').hidden=true;$('createLicenseForm').reset();$('createLicenseMessage').textContent='';$('createCount').value=1;renderPlans();$('createLicenseModal').classList.add('open');});
@@ -178,7 +197,7 @@ $('createLicenseModal').addEventListener('click',e=>{if(e.target.id==='createLic
 $('requestRows').addEventListener('click',async e=>{const b=e.target.closest('[data-rq]');if(!b)return;const action=b.dataset.rq;if(action==='rejected'&&!confirm('Tolak request lisensi ini?'))return;if(action==='approve-send'&&!confirm('Setujui request, terbitkan satu license key, lalu kirim ke email pemohon?'))return;if(action==='resend'&&!confirm('Kirim ulang email dengan license key yang sama?'))return;const waWindow=action==='whatsapp'?window.open('about:blank','_blank'):null;if(action==='whatsapp'&&!waWindow){$('globalMessage').textContent='Izinkan pop-up untuk membuka WhatsApp.';return;}b.disabled=true;const label=b.textContent;b.textContent='PROCESSING…';try{if(action==='approve-send')await api('admin:request-approve-send',{id:b.dataset.id});else if(action==='resend')await api('admin:request-resend',{id:b.dataset.id});else if(action==='whatsapp'){const result=await api('admin:request-whatsapp-link',{id:b.dataset.id});waWindow.location.href=result.url;}else await api('admin:request-update',{id:b.dataset.id,status:action});await loadAll();}catch(x){if(waWindow)waWindow.close();$('globalMessage').textContent=x.message;await loadAll();}finally{b.disabled=false;b.textContent=label;}});
 $('requestSearch').addEventListener('input',renderRequests);
 $('refreshRequests').addEventListener('click',loadAll);
-$('licenseSearch').addEventListener('input',renderLicenses);$('licenseFilter').addEventListener('change',renderLicenses);$('activationSearch').addEventListener('input',renderMembers);$('registeredSearch').addEventListener('input',renderRegisteredMembers);$('refreshRegistered').addEventListener('click',loadRegisteredMembers);
+$('licenseSearch').addEventListener('input',renderLicenses);$('licenseFilter').addEventListener('change',renderLicenses);$('activationSearch').addEventListener('input',renderMembers);$('registeredSearch').addEventListener('input',renderRegisteredMembers);$('refreshRegistered').addEventListener('click',loadRegisteredMembers);$('refreshAccountAccess').addEventListener('click',loadAccountAccess);
 ['refreshLicenses','refreshActivations','refreshLogs'].forEach(id=>$(id).addEventListener('click',loadAll));
 $('licenseRows').addEventListener('click',e=>{const b=e.target.closest('[data-la]');if(b)licenseAction(b);});
 $('deleteAllNoEmail').addEventListener('click',async e=>{
@@ -193,7 +212,26 @@ $('deleteAllNoEmail').addEventListener('click',async e=>{
  }catch(x){$('globalMessage').textContent=x.message;}
  finally{b.disabled=false;b.textContent=old;}
 });
+$('accountAccessRows').addEventListener('click',async e=>{
+ const b=e.target.closest('[data-account-level-save]');if(!b)return;
+ const accountId=b.dataset.accountLevelSave,input=document.querySelector('[data-account-level-input="'+accountId+'"]'),memberLevel=Number(input?.value);
+ if(!Number.isInteger(memberLevel)||memberLevel<0||memberLevel>100){$('globalMessage').textContent='Minimum member level harus bilangan bulat 0 sampai 100.';return;}
+ b.disabled=true;const old=b.textContent;b.textContent='SAVING…';
+ try{await api('admin:account-access-update',{accountId,memberLevel});$('globalMessage').textContent='MT5 account access level berhasil disimpan.';await loadAccountAccess();}
+ catch(error){$('globalMessage').textContent=error.message;}
+ finally{b.disabled=false;b.textContent=old;}
+});
 $('registeredRows').addEventListener('click',async e=>{
+ const levelButton=e.target.closest('[data-member-level-save]');
+ if(levelButton){
+  const uid=levelButton.dataset.memberLevelSave,input=document.querySelector('[data-member-level-input="'+uid+'"]'),memberLevel=Number(input?.value);
+  if(!Number.isInteger(memberLevel)||memberLevel < -1||memberLevel > 100){$('globalMessage').textContent='Level member harus bilangan bulat -1 sampai 100.';return;}
+  levelButton.disabled=true;
+  try{await api('admin:member-level-update',{uid,memberLevel});$('globalMessage').textContent='Member access level disimpan.';await loadRegisteredMembers();}
+  catch(error){$('globalMessage').textContent=error.message;}
+  finally{levelButton.disabled=false;}
+  return;
+ }
  const b=e.target.closest('[data-rm-delete]');if(!b)return;
  const uid=b.dataset.rmDelete;
  if(!confirm('Hapus member tanpa email ini? Akun Anonymous Firebase akan ikut dihapus jika memang merupakan akun Anonymous. Akun dengan email tidak dapat dihapus melalui aksi ini.'))return;
