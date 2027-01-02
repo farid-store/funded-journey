@@ -746,11 +746,11 @@ async function adminAction(req, res, body, services) {
       const data = doc.data() || {};
       let memberLevel = data.memberLevel;
       let memberLevelUpdatedAt = asIso(data.memberLevelUpdatedAt);
-      if (!Number.isInteger(memberLevel) || memberLevel < 0 || memberLevel > 100) {
-        memberLevel = 100;
+      if (!Number.isInteger(memberLevel) || memberLevel < 0 || memberLevel > 101) {
+        memberLevel = 101;
         memberLevelUpdatedAt = now;
         pending.push(batch => batch.set(doc.ref, {
-          memberLevel: 100,
+          memberLevel: 101,
           memberLevelUpdatedAt: now,
           memberLevelUpdatedBy: 'owner'
         }, { merge: true }));
@@ -776,8 +776,8 @@ async function adminAction(req, res, body, services) {
   if (action === 'admin:account-access-update') {
     const id = String(body.accountId || '').trim();
     const memberLevel = Number(body.memberLevel);
-    if (!/^[A-Za-z0-9_-]{1,64}$/.test(id) || !Number.isInteger(memberLevel) || memberLevel < 0 || memberLevel > 100) {
-      fail('ID akun atau minimum member level tidak valid. Gunakan level 0 sampai 100.', 400);
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(id) || !Number.isInteger(memberLevel) || memberLevel < 0 || memberLevel > 101) {
+      fail('ID akun atau minimum member level tidak valid. Gunakan level 0 sampai 101.', 400);
     }
     const ref = db.collection('accounts').doc(id);
     const snap = await ref.get();
