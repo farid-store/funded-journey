@@ -209,7 +209,7 @@
       const data = await response.json().catch(()=>({}));
       if (!response.ok || data.ok !== true) throw new Error(data.error || ('HTTP '+response.status));
       const profile = await db.collection('gbcRegisteredMembers').doc(user.uid).get();
-      const level = profile.exists && Number.isInteger(profile.data().memberLevel) ? profile.data().memberLevel : -1;
+      const level = profile.exists && Number.isInteger(profile.data().memberLevel) && profile.data().memberLevel >= -1 && profile.data().memberLevel <= 100 ? profile.data().memberLevel : -1;
       accountAccess = { ready:true, allowed:level>=0, owner:false, memberLevel:level, uid:user.uid };
       diag.auth = level>=0 ? ('member level '+level) : 'akses MT5 belum diberikan';
       return level>=0;
