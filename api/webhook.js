@@ -410,7 +410,7 @@ async function handler(req, res) {
 
     if (calAcc) {
       const authorization = String(req.headers.authorization || '');
-      const bearer = authorization.match(/^Bearer\\s+(.+)$/i);
+      const bearer = authorization.match(/^Bearer\s+(.+)$/i);
       if (!bearer) return res.status(401).json({ ok: false, error: 'login required' });
       let user;
       try { user = await admin.auth().verifyIdToken(bearer[1].trim()); }
