@@ -396,7 +396,7 @@ const flagList = (f) => String(f || '').split(',').filter(Boolean).map(flagText)
 async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 
   if (req.method === 'OPTIONS') return res.status(200).end();
 
@@ -409,6 +409,34 @@ async function handler(req, res) {
     } catch (e) {}
 
     if (calAcc) {
+      const authorization = String(req.headers.authorization || '');
+      const bearer = authorization.match(/^Bearer\\s+(.+)$/i);
+      if (!bearer) return res.status(401).json({ ok: false, error: 'login required' });
+      let user;
+      try { user = await admin.auth().verifyIdToken(bearer[1].trim()); }
+      catch (_) { return res.status(401).json({ ok: false, error: 'invalid session' }); }
+      const owner = !user.isAnonymous
+        && String(user.email || '').toLowerCase() === 'farid04siddiq@gmail.com'
+        && user.email_verified === true;
+      if (!owner) {
+        if (user.isAnonymous || !user.uid || !user.email || user.email_verified !== true) {
+          return res.status(403).json({ ok: false, error: 'verified member required' });
+        }
+        try {
+          const [memberSnap, accountSnap] = await Promise.all([
+            db.collection('gbcRegisteredMembers').doc(user.uid).get(),
+            db.collection('accounts').doc(calAcc).get()
+          ]);
+          const level = memberSnap.exists ? Number((memberSnap.data() || {}).memberLevel) : -1;
+          const minimum = accountSnap.exists ? Number((accountSnap.data() || {}).memberLevel) : NaN;
+          if (!Number.isInteger(level) || !Number.isInteger(minimum) || level < -1 || minimum < 0 || level < minimum) {
+            return res.status(403).json({ ok: false, error: 'account access denied' });
+          }
+        } catch (error) {
+          console.warn('[calendar-access]', error && error.message || error);
+          return res.status(403).json({ ok: false, error: 'account access denied' });
+        }
+      }
       try {
         const snap = await db.collection('accounts').doc(calAcc).collection('meta').doc('calendar').get();
         res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=300');
@@ -1041,6 +1069,9 @@ async function handler(req, res) {
       ...base,
       login: accountId,
       accountLabel,
+      memberLevel: Number.isInteger(existing?.memberLevel) && existing.memberLevel >= 0 && existing.memberLevel <= 100 ? existing.memberLevel : 100,
+      memberLevelUpdatedAt: existing?.memberLevelUpdatedAt || null,
+      memberLevelUpdatedBy: existing?.memberLevelUpdatedBy || null,
       marginLevel: num(account.margin) > 0 && account.marginLevel != null ? num(account.marginLevel) : null,
       dailyLossLimitPct: dLimit,
       overallLossLimitPct: oLimit,
